@@ -18,6 +18,7 @@ Copy this into `.opencode/STACK.md` and fill it. One short file per project.
 - Typecheck: <tsc|vue-tsc|svelte-check|mypy|null|flutter-analyze>
 - Build: <command>
 - Dev server: <command> on <port>
+- Verify mode: <auto|ask|off>   # persisted by DEVELOPMENT.md Phase 4 checkpoint; default ask
 ```
 
 If `docs/STACK.md` exists it is authoritative; `.opencode/STACK.md` records what

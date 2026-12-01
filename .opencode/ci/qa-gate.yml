@@ -48,7 +48,7 @@ jobs:
           fi
       - name: Install puppeteer-core (render tier)
         if: steps.ui.outputs.has_ui == 'true'
-        run: npm install --no-save puppeteer-core
+        run: npm install --global puppeteer-core@25.19.0
       # For an SPA, add a step here that starts the app (e.g. uvicorn / npm start)
       # and export its URL into QA_UI_URL above. Left out, the gate scans files.
       - name: Design floor (qa-gate)
@@ -61,7 +61,7 @@ jobs:
   perf-g6:
     runs-on: ubuntu-latest
     env:
-      QA_PERF_TARGET: out/          # folder to sweep when no URL is given
+      QA_PERF_TARGET: ""            # auto-detected: dist/ out/ build/ public/ . (override to pin)
       QA_PERF_URL: ""               # set to a preview URL for an SPA
       QA_PERF_ASSET_ROOT: ""        # set when pages live in a subfolder served from /
     steps:
@@ -79,20 +79,36 @@ jobs:
           fi
       - name: Install puppeteer-core (render tier)
         if: steps.ui.outputs.has_ui == 'true'
-        run: npm install --no-save puppeteer-core
+        run: npm install --global puppeteer-core@25.19.0
+      - name: Resolve UI target
+        if: steps.ui.outputs.has_ui == 'true' && env.QA_PERF_URL == ''
+        run: |
+          if [ -n "$QA_PERF_TARGET" ] && [ -e "$QA_PERF_TARGET" ]; then
+            echo "target=$QA_PERF_TARGET" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for d in dist out build public .; do
+            if [ -d "$d" ]; then
+              echo "target=$d" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::No UI build folder found (dist/out/build/public). Set QA_PERF_TARGET."
+          exit 1
+        id: perf_target
       - name: G6 perf + a11y (all pages)
         if: steps.ui.outputs.has_ui == 'true'
         run: |
           if [ -n "$QA_PERF_URL" ]; then
             node .opencode/scripts/qa-perf.mjs --url "$QA_PERF_URL"
           else
-            node .opencode/scripts/qa-perf.mjs "$QA_PERF_TARGET" ${QA_PERF_ASSET_ROOT:+--asset-root "$QA_PERF_ASSET_ROOT"}
+            node .opencode/scripts/qa-perf.mjs "${{ steps.perf_target.outputs.target }}" ${QA_PERF_ASSET_ROOT:+--asset-root "$QA_PERF_ASSET_ROOT"}
           fi
 
   api:
     runs-on: ubuntu-latest
     env:
-      QA_API_DIR: server   # backend root containing qa-api.config.json; multiple backends -> one job each
+      QA_API_DIR: ""   # optional override; empty = every qa-api.config.json in the repo
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -101,17 +117,61 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Backend gate (only if a backend declares a smoke contract)
+      - name: Backend gate (every declared backend)
         run: |
-          if [ ! -f "$QA_API_DIR/qa-api.config.json" ]; then
-            echo "No $QA_API_DIR/qa-api.config.json — no backend gate configured. Skipping."
+          dirs=()
+          if [ -n "$QA_API_DIR" ]; then
+            dirs+=("$QA_API_DIR")
+          else
+            while IFS= read -r -d '' f; do dirs+=("$(dirname "$f")"); done < <(git ls-files -z '*qa-api.config.json')
+          fi
+          backend=0
+          has_pattern() {
+            pattern="$1"; shift
+            for f in "$@"; do
+              if [ -f "$f" ] && grep -qiE "$pattern" "$f"; then return 0; fi
+            done
+            return 1
+          }
+          mapfile -t python_manifests < <(git ls-files 'requirements*.txt' '*pyproject.toml')
+          mapfile -t node_manifests < <(git ls-files '*package.json')
+          mapfile -t go_manifests < <(git ls-files '*go.mod')
+          mapfile -t rust_manifests < <(git ls-files '*Cargo.toml')
+          if has_pattern 'fastapi|django|flask' "${python_manifests[@]}"; then backend=1; fi
+          if has_pattern '"(express|fastify|@nestjs/core|hono)"' "${node_manifests[@]}"; then backend=1; fi
+          if has_pattern 'gin-gonic|gofiber|labstack/echo' "${go_manifests[@]}"; then backend=1; fi
+          if has_pattern 'axum|actix-web|rocket|warp' "${rust_manifests[@]}"; then backend=1; fi
+          if [ "${#dirs[@]}" -eq 0 ]; then
+            if [ "$backend" = "1" ]; then
+              echo "::error::G3b: a backend manifest exists but no qa-api.config.json. Create it (stacks/_backend.md)."
+              exit 1
+            fi
+            echo "No qa-api.config.json — no backend gate configured. Skipping."
             exit 0
           fi
-          # Install Python deps when present so a pytest-based backend can run.
-          if [ -f requirements.txt ]; then python -m pip install -q -r requirements.txt; fi
-          if [ -f "$QA_API_DIR/requirements.txt" ]; then python -m pip install -q -r "$QA_API_DIR/requirements.txt"; fi
           python -m pip install -q pytest pytest-cov
-          node .opencode/scripts/qa-api.mjs --dir "$QA_API_DIR" --python python
+          for dir in "${dirs[@]}"; do
+            echo "== backend: $dir =="
+            if [ -f "$dir/package.json" ]; then
+              if [ -f "$dir/package-lock.json" ]; then
+                npm ci --prefix "$dir"
+              elif [ -f "$dir/pnpm-lock.yaml" ]; then
+                corepack enable
+                pnpm --dir "$dir" install --frozen-lockfile
+              elif [ -f "$dir/yarn.lock" ]; then
+                corepack enable
+                yarn --cwd "$dir" install --immutable
+              else
+                echo "::error::G2: $dir/package.json has no supported lockfile."
+                exit 1
+              fi
+            fi
+            if [ -f "$dir/requirements.txt" ]; then python -m pip install -q -r "$dir/requirements.txt"; fi
+            if [ -f "$dir/pyproject.toml" ]; then python -m pip install -q -e "$dir"; fi
+            if [ -f "$dir/go.mod" ]; then (cd "$dir" && go mod download); fi
+            if [ -f "$dir/Cargo.toml" ]; then cargo fetch --manifest-path "$dir/Cargo.toml"; fi
+            node .opencode/scripts/qa-api.mjs --dir "$dir" --python python
+          done
 
   g2-build-and-test:
     runs-on: ubuntu-latest
@@ -131,6 +191,7 @@ jobs:
       G2_INSTALL: ""
       G2_AUDIT: ""
       G2_LOCKED: ""
+      G2_ALLOW_EMPTY: "false"   # "true" only for a repo with no mechanical checks; records the gap loudly
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -165,11 +226,16 @@ jobs:
             echo "ERROR: $G2_LOCKED not in repo — cannot pin dependencies."
             exit 1
           fi
-      - name: Loud-skip when G2 env is empty
+      - name: Fail when G2 is unconfigured
         if: steps.detect.outputs.project != 'none'
         run: |
           if [ -z "$G2_BUILD" ] && [ -z "$G2_TYPECHECK" ] && [ -z "$G2_LINT" ] && [ -z "$G2_TEST" ]; then
-            echo "::warning::G9: G2 env empty — build/typecheck/lint/test did not run. Set G2_* in job env to enforce the mechanical gate."
+            if [ "$G2_ALLOW_EMPTY" = "true" ]; then
+              echo "::warning::G9 waiver: no G2 mechanical checks configured."
+            else
+              echo "::error::G9: G2 env empty — set G2_BUILD/G2_TYPECHECK/G2_LINT/G2_TEST for this stack."
+              exit 1
+            fi
           else
             echo "G2 checks configured."
           fi
@@ -199,10 +265,20 @@ jobs:
           node-version: 20
       - name: Generate SBOM (CycloneDX)
         run: |
-          npm install --no-save @cyclonedx/cyclonedx-npm@latest
-          npx cyclonedx-npm --output-format JSON --output-file sbom.json
+          npm install --global @cyclonedx/cyclonedx-npm@7.0.1
+          cyclonedx-npm --output-format JSON --output-file sbom.json
       - name: Upload SBOM
         uses: actions/upload-artifact@v4
         with:
           name: sbom
           path: sbom.json
+
+  sop-consistency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: SOP consistency
+        run: node .opencode/scripts/eval-consistency.mjs

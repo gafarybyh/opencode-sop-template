@@ -70,15 +70,14 @@ unavailable in the spawn runtime (verified 2026-11-27).
 
 If `ctx_*` fails, fall back to `Read` and say so once — do not loop on the error.
 
-> **`ctx_* unavailable in runtime` in a subagent is expected on some machines.**
+> **`ctx_* unavailable in runtime` in a subagent is expected.**
 > It means the context-mode plugin did not inherit into the subagent session
-> (OpenCode loads the plugin in the primary parent session).
-> Primary agent ctx_* verified (2026-11-27): `ctx_execute`
-> exists-check `true`, `ctx_batch` git/eval PASS, `ctx_search`
-> "Spawn trigger" / "Gate 9" hits = proven. Subagents fall back to
-> Read/Grep/Glob. Fix attempt: `opencode.json` -> `"plugins": ["context-mode"]`
-> plus `npm i -g context-mode`, then restart OpenCode. Script:
-> `.opencode/scripts/install-opencode-config.ps1 -Project "<project>"`.
+> (OpenCode loads the plugin in the primary parent session). Primary agent ctx_*
+> verified (2026-11-27): `ctx_execute` exists-check `true`, `ctx_batch` git/eval
+> PASS, `ctx_search` "Spawn trigger" / "Gate 9" hits = proven. Per-agent V2
+> permissions may allow the tool (`action: "ctx_*", resource: "*"`), but they
+> cannot make a plugin load inside a child runtime. Use the fallback:
+> Read/Grep/Glob, and emit `CTX: UNAVAILABLE — reason`.
 
 `ctx_batch` `commands` is a list of raw shell strings (there is no `label` field
 and no `concurrency` parameter — the tool runs them in one sandbox call).

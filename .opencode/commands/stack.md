@@ -1,7 +1,7 @@
 ---
 description: "Detect the project stack, write .opencode/STACK.md, and report which MCP servers and skills apply. Use at the start of a session, when the stack is unclear, or after switching projects."
 agent: develop
-subtask: false
+subagent: false
 ---
 
 Read `.opencode/sops/STACKS.md` and execute phase 0b only (stack detection).

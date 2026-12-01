@@ -1,7 +1,7 @@
 ---
 description: "Audit existing UI for slop, hierarchy, spacing, type, colour, a11y and performance, with real screenshots per class (C: 1280 only; D: 320/768/1280/1440). Reports findings ranked by severity. Use when a UI looks off, feels generated, or before shipping a page."
 agent: ui-designer
-subtask: false
+subagent: false
 ---
 
 Audit only. Do not rewrite unless the user asks for the fix afterwards.
@@ -21,14 +21,17 @@ Framework, Tailwind version, tokens, component library, dark mode
 ### 2. Deterministic pass
 
 ```bash
-node .opencode/skills/hallmark/scripts/sloplint.mjs <target> --render
+node .opencode/scripts/qa-gate.mjs <target>
 ```
 
 If the target is a dev-server route rather than a file:
 
 ```bash
-node .opencode/skills/hallmark/scripts/sloplint.mjs --url <url> --render
+node .opencode/scripts/qa-gate.mjs <ui-dir> --url <url>
 ```
+
+This writes `.opencode/gate-status.json`; raw `sloplint` is only for debugging
+the linter itself.
 
 For exported HTML/CSS, add the independent second opinion:
 
@@ -85,7 +88,7 @@ Apply the anti-slop test from `.opencode/sops/DESIGN_LAW.md`:
 - ...
 
 ## Numbers
-sloplint: N FAIL / N REFLEX / N WARN
+qa-gate: N FAIL / N REFLEX / N WARN
 a11y: N critical
 LCP: x.x s   CLS: 0.0x
 Screenshots: <paths>

@@ -37,8 +37,10 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
 - **Phased procedure (0a → 7).** Requirements → detect → understand → spec → plan
   → build → mechanical verify → visual verify → review. Each phase has an exit
   condition.
-- **Evidence, not adjectives.** Done means `qa-gate` PASS (`sloplint`), screenshots
-  at 320 / 768 / 1280 / 1440, and LCP < 2.5 s / CLS < 0.1 — not "looks good".
+- **Evidence, not adjectives.** Done means the gates for the declared class pass:
+  `qa-gate` PASS (`sloplint`), screenshots per class (C: 1280; D: 320 / 768 / 1280 / 1440),
+  and LCP < 2.5 s / CLS < 0.1 for class D — not "looks good". Classes A/B and
+  native class E substitute their own gates (see `QUALITY_GATE.md`).
 - **Anti-slop design floor.** A deterministic linter (`sloplint`) plus a 151-rule
   design rulebook and a concrete ban catalogue.
 - **Small context, on demand.** `AGENTS.md` is a thin router; detailed SOPs and
@@ -219,7 +221,7 @@ my-app/
 | `.opencode/plugins/qa-gate-guard.js` | Prepends a one-line reminder to run `qa-gate` before claiming a UI done (same echo mechanism as graphify; silent when the gate is fresh and clean) |
 | `.opencode/mcp/` | Why these MCP servers, the config snippet, install steps |
 | `.opencode/scripts/` | Install (via `Setup.bat`) + quality gates (`qa-gate`, `qa-perf`, `qa-api`, `eval-*`) + hooks. List lengkap di folder. |
-| `.opencode/ci/` | `qa-gate.yml` — CI backstop that runs `qa-gate` on push/PR (no-op for UI-less repos) |
+| `.opencode/ci/` | `qa-gate.yml` — CI backstop for G2 build/test, G3b API, G4 design, G6 perf/a11y, and release SBOM |
 | `eval/` | Trial results for the compliance eval (`.opencode/sops/EVAL.md`); create with `node .opencode/scripts/eval-score.mjs --init`. Per-machine, gitignored |
 
 ---
@@ -345,10 +347,10 @@ gates. Every gate passes or is **explicitly waived with a user-accepted reason**
 a waived gate is never reported as passed.
 
 UI changes are also gated **mechanically**, not just by discipline: `qa-gate`
-writes `.opencode/gate-status.json`, and a pre-commit hook
-(`.opencode/scripts/install-git-hooks.ps1`) plus a CI workflow
-(`.opencode/ci/qa-gate.yml`) block a commit/push that touches UI without a fresh
-clean gate. `copy-to-project.ps1` installs both into a new project (hook via
+writes `.opencode/gate-status.json`; a pre-commit hook
+(`.opencode/scripts/install-git-hooks.ps1`) blocks the commit, and CI
+(`.opencode/ci/qa-gate.yml`) blocks push/PR when UI or backend evidence is stale.
+`copy-to-project.ps1` installs both into a new project (hook via
 `core.hooksPath`, workflow into `.github/workflows/`); to (re)install by hand:
 `powershell -NoProfile -ExecutionPolicy Bypass -File .opencode/scripts/install-git-hooks.ps1`.
 

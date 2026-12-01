@@ -14,16 +14,17 @@ equivalent of `qa-gate`. It:
 2. runs coverage and enforces a **line-coverage floor** (default 70%, TRD target);
 3. boots the **real HTTP server** on an ephemeral port and hits a declared
    **smoke contract** (`qa-api.config.json`) over a real socket — status codes
-   must match, including the 401/404 paths;
+   must match, including 404 and 401 when the API has auth;
 4. scans shipped source for **hardcoded secrets** (test fixtures are skipped).
 
-It is **polyglot**: `framework` in the config (`node` | `python`) selects the
-default test/coverage commands and the output parser. Any runner that prints
-"N passed" and a coverage percentage works (pytest, vitest, jest, `node --test`).
+It is **polyglot**: `framework` in the config (`node` | `python` | `go` | `rust`)
+selects the default test/coverage commands and parser. Rust has no built-in
+coverage command, so its config must name an existing runner such as
+`cargo llvm-cov`. Missing coverage is INCOMPLETE, never a pass.
 
 Exit `0`/`1`/`3` like `qa-gate`. A missing test runner, a server that never
 becomes ready, or a smoke check that cannot run is **INCOMPLETE (3)** — never a
-silent PASS. It writes `.opencode/api-status.json` (with a `srcHash`), and the
+silent PASS. It writes `.opencode/api-status/<backend>.json` (with a `srcHash`), and the
 pre-commit hook blocks a stale/missing backend gate when `qa-api.config.json`
 exists — the same enforcement the UI gets from `gate-status.json`.
 
@@ -43,7 +44,9 @@ Rules the agent must follow:
   < 500 once it is up.
 - `smoke` MUST include at least: one 200 happy path, one 400 invalid input,
   one 404 unknown resource, and one 401 on a protected route (if the API has
-  auth). These are the paths a screenshot/unit test alone will not prove.
+  auth). These are the paths a screenshot/unit test alone will not prove. When
+  the API has no auth yet, delete the 401 row and say so in the handoff; never
+  fake a protected route.
 - Keep it in sync: a new route or a changed start command updates this file
   in the same commit, or the smoke silently tests a stale surface.
 
@@ -61,6 +64,8 @@ Node (default):
   "coverageMin": 70,
   "smoke": [
     { "method": "GET", "path": "/api/products", "expect": 200 },
+    { "method": "POST", "path": "/api/products", "body": {}, "expect": 400 },
+    { "method": "GET", "path": "/api/products/nope", "expect": 404 },
     { "method": "GET", "path": "/api/admin/products", "expect": 401 }
   ]
 }
@@ -79,7 +84,48 @@ Python (FastAPI / Flask / Django):
   "smoke": [
     { "method": "GET", "path": "/api/items", "expect": 200 },
     { "method": "POST", "path": "/api/items", "body": {}, "expect": 400 },
-    { "method": "GET", "path": "/api/items/nope", "expect": 404 }
+    { "method": "GET", "path": "/api/items/nope", "expect": 404 },
+    { "method": "GET", "path": "/api/admin/items", "expect": 401 }
+  ]
+}
+```
+
+Go:
+
+```json
+{
+  "framework": "go",
+  "test": ["go", "test", "./..."],
+  "coverage": ["go", "test", "-cover", "./..."],
+  "start": ["go", "run", "./cmd/server"],
+  "readyPath": "/health",
+  "coverageMin": 70,
+  "smoke": [
+    { "method": "GET", "path": "/api/items", "expect": 200 },
+    { "method": "POST", "path": "/api/items", "body": {}, "expect": 400 },
+    { "method": "GET", "path": "/api/items/nope", "expect": 404 },
+    { "method": "GET", "path": "/api/admin/items", "expect": 401 }
+  ]
+}
+```
+
+Rust requires an explicit coverage runner because Cargo does not ship one. Use
+the project's existing `cargo llvm-cov` or equivalent command; missing coverage
+is INCOMPLETE, never a pass:
+
+```json
+{
+  "framework": "rust",
+  "test": ["cargo", "test"],
+  "coverage": ["cargo", "llvm-cov", "--summary-only"],
+  "start": ["cargo", "run", "--bin", "server"],
+  "readyPath": "/health",
+  "coverageMin": 70,
+  "smoke": [
+    { "method": "GET", "path": "/api/items", "expect": 200 },
+    { "method": "POST", "path": "/api/items", "body": {}, "expect": 400 },
+    { "method": "GET", "path": "/api/items/nope", "expect": 404 },
+    { "method": "GET", "path": "/api/admin/items", "expect": 401 }
   ]
 }
 ```
@@ -100,8 +146,10 @@ A throwaway `DB_PATH` is passed to the server only when `start`/`env` references
 
 ## Database & migrations
 
-- One migration per change; never edit an applied migration. Forward-only is
-  fine if the stack does not support down-migrations — say so.
+- One migration per change; never edit an applied migration. A schema change
+  ships an up and down migration. If the stack cannot express down-migrations,
+  ship a written rollback plan instead; saying "forward-only" without recovery
+  steps is not enough.
 - A schema change ships with: the migration, the seed update if needed, and a
   test that exercises the new column/constraint (CHECK, FK, unique).
 - Prove it: apply migrations to a fresh DB in the test run, then run the suite

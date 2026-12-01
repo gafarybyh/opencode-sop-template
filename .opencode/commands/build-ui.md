@@ -1,7 +1,7 @@
 ---
 description: "Build or redesign a page with the Hallmark anti-slop skill: pick a design direction, build the hero first, lint in a real browser, then expand. Use for new pages, landing pages, redesigns, and any UI that must not look AI-generated."
 agent: ui-designer
-subtask: false
+subagent: false
 ---
 
 Load `.opencode/skills/hallmark/SKILL.md` and follow its Flow. This command pins the
@@ -28,8 +28,12 @@ say so.
    freely when the user asks for custom.
 4. Load only: the chosen theme file, `references/gates.md` 1-4, plus
    layout / imagery / craft / genre as needed.
-5. Build the hero alone. Render it. Review it cold. Then the rest of the page.
-6. Sweep:
+5. Build the hero alone. Render it during implementation for feedback. Then build
+   the rest of the page. This tracer render is not Phase 6 evidence.
+6. Before the full sweep, apply the Phase 4 verify checkpoint from
+   `DEVELOPMENT.md` (`verify: auto | ask | off`). For `ask`, prompt once for full /
+   defer / lint-only. Only full verify proceeds to the sweep below.
+7. Sweep:
 
 ```bash
 node .opencode/scripts/qa-gate.mjs <output>

@@ -31,26 +31,21 @@
    - `reviewer`
    - `ui-designer`
 
-   If `agents.<name>.permissions` exists as an array, append:
+   The script ensures this V2 rule:
    ```jsonc
-   { "action": "ctx_*", "effect": "allow" }
+   { "action": "ctx_*", "resource": "*", "effect": "allow" }
    ```
-   If `permissions` is missing, create it with that one rule.
-   Old `permission.bash` object form (`{ "ctx_*": "allow" }`) is shell permission,
-   NOT MCP tool permission - do not use it for ctx_*.
+   `resource` and `effect` are required. It also removes the stale
+   `permission.bash.ctx_*` form, which is a shell rule, not a tool rule.
+   Tool inheritance into a subagent is still a runtime property of the plugin;
+   when unavailable, use the fallback in `CONTEXT.md` (`CTX: UNAVAILABLE`,
+   Read/Grep/Glob).
 
-3. **Plugin entry (not MCP server)** - context-mode ships as a plugin:
-   ```jsonc
-   "plugins": ["context-mode"]
-   ```
-   It is NOT an entry under `mcp.servers`. This is the **actual fix** for
-   "ctx_* unavailable in runtime" - SOP text alone cannot change runtime toolset.
-
-4. **Backup** — before any write: `opencode.jsonc.bak.<yyyyMMddHHmmss>` in same dir.
+3. **Backup** — before any write: `opencode.jsonc.bak.<yyyyMMddHHmmss>` in same dir.
    Never overwrite without backup.
 
-5. **Changelog** - prints `[OK] patched agent planner: ctx_* allow` etc.
-   or `[OK] already correct` per key.
+4. **Changelog** - prints `[OK] agents.reviewer permissions set to allow ctx_*`
+   or `[OK] agents.reviewer permissions already allow ctx_*`.
 
 ## What it does NOT do
 
@@ -64,11 +59,12 @@
 
 Script detects absence and prints:
 ```
-[FAIL] context-mode plugin not found on this machine.
-       Run: bootstrap-windows.ps1  (installs rtk, rg, context-mode)
-       Then re-run install-opencode-config.ps1
+[WARN] context-mode plugin not found yet.
+       Run bootstrap-windows.ps1 first (installs rtk, rg, context-mode),
+       then re-run install-opencode-config.ps1.
 ```
-It never pretends tools exist.
+It still writes valid config so the next bootstrap can install the plugin. It
+never claims the runtime tools already exist.
 
 ## Manual equivalent (if you prefer not to run script)
 
@@ -80,10 +76,10 @@ or `<project>/opencode.jsonc`):
    "plugins": ["context-mode"]
    ```
    (use whatever entry your machine already has; script normalizes only the flag)
-2. Per agent (each of planner/explore/reviewer/ui-designer):
+2. Per agent (`planner`, `explore`, `reviewer`, `ui-designer`):
    ```jsonc
    "permissions": [
-     { "action": "ctx_*", "effect": "allow" }
+     { "action": "ctx_*", "resource": "*", "effect": "allow" }
    ]
    ```
 
@@ -91,8 +87,8 @@ or `<project>/opencode.jsonc`):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .opencode\scripts\install-opencode-config.ps1 -Project "C:\path" -DryRun
-# expect: [OK] plugins already includes context-mode, [OK] already allow ctx_* x4
+# expect: [OK] plugins already includes context-mode, [OK] agents.* permissions already allow ctx_*
 ```
 Then restart OpenCode and test ctx_* in the PRIMARY session.
 It should report `ctx_execute / ctx_batch` OK. Subagents fall back to
-Read/Grep/Glob when ctx_* is unavailable — that is expected.
+Read/Grep/Glob when ctx_* is unavailable — that is expected and supported.

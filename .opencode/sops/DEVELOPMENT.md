@@ -132,14 +132,16 @@ Rules:
   before you can verify it. It is a build output of this phase, not an optional
   extra — without it `qa-api` cannot boot the server and G3b cannot pass. Starter
   JSON + fields: `.opencode/sops/stacks/_backend.md`. Fill `start`, `readyPath`,
-  `coverageMin`, and `smoke` entries that assert a 200, a 400, a 404 and a 401.
+  `coverageMin`, and `smoke` entries that assert a 200, a 400, a 404 and, when
+  the API has auth, a 401. If it has no auth, omit 401 and state that fact.
 - **API contract.** For a new endpoint (or a changed request/response shape), add the
   contract **before** writing callers: Pydantic/DTO types, a committed
   `openapi.json`, or a `.schema.json` — whichever the stack uses. Hand-written
   callers do not count.
 - **DB migration.** For a schema change write the migration up **and** down (rollback).
   Prefer expand–contract: add nullable -> backfill -> drop, so old and new code
-  overlap during rollout. A non-reversible migration needs a written rollback plan.
+  overlap during rollout. If the stack cannot express a down migration, record a
+  written rollback plan instead (see `stacks/_backend.md`).
 - **Supply chain.** Pin dependencies in the lockfile. After every dep change run
   the audit (Gate 2) — a new dep is a supply-chain decision, not an afterthought.
 - No new dependency without saying why and confirming it is absent.
@@ -292,9 +294,9 @@ isolated function, config value tweak, comment/doc line.
 
 **Fast-path steps (5):**
 
-1. Declare: `Fast-path Class A — 1 file <path>, gates G0,G8` (G2 lint if it lints that file).
+1. Declare: `Fast-path Class A — 1 file <path>, gates G0,G2,G9,G8` (G2 = lint the changed file only).
 2. Edit. If lint/build command unclear, one `ctx_execute(file: path)` read; else grep + direct read only.
-3. Verify: `rtk git diff --stat` + lint changed file only + `git diff` review by primary (self-review, Gate 7 waived).
+3. Verify: `rtk git diff --stat` + lint changed file only + `git diff` review by primary (G7 is N/A for class A, not waived).
 4. Handoff 3 lines: what works, `VERIFY: PASS` + gate evidence, what is not done. No subagents, no planner, no explore, no Phase 0b, no graphify (primary reads files directly).
 5. Escalate notice (do this first): if the diff needs a second file or a shared component, stop Fast-path → full procedure Phase 2/3, declare proper class. Gate 7 review applies.
 

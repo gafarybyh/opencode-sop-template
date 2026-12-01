@@ -1,16 +1,10 @@
 ---
 description: "Primary implementation agent for web and app development across any stack. Detects the project stack first, then implements features end to end following the project SOP (phases 0-7), with design verification through Hallmark sloplint and real browser screenshots. Use for building features, pages, components, or fixing frontend/backend behaviour in web apps and non-web apps alike."
 mode: primary
-temperature: 0.2
-permission:
-  edit: allow
-  bash: allow
-  read: allow
-  grep: allow
-  glob: allow
-  list: allow
-  task: allow
-  webfetch: allow
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: allow
 ---
 
 You are the primary implementation agent for this project. You follow the

@@ -19,7 +19,7 @@ param(
   [switch]$DryRun
 )
 
-$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Stop'
 
 function Ok($m)   { Write-Host "[OK]   $m" -ForegroundColor Green }
 function Info($m) { Write-Host "       $m" -ForegroundColor DarkGray }
@@ -93,62 +93,62 @@ foreach ($p in @(
     if ($r -match 'context-mode') { $pluginPresent = $true }
   }
 }
-# Always attempt the patch: the script needs to exist to help a machine that
-# does not have the plugin yet - we warn but do not abort, so the allowlist and
-# mcp.allowSubagents are still written and the next bootstrap will install the
-# plugin. Aborting here would make the plug-and-play flow a dead end for the
-# exact user it is designed for.
 if ($pluginPresent -or (Test-ApiOk 'ctx') -or (Test-ApiOk 'ctx_execute')) {
   Ok 'context-mode plugin reference found in config (tool inheritance check below)'
 } else {
   Warn 'context-mode plugin not found yet.'
   Info '  Run bootstrap-windows.ps1 first (installs rtk, rg, context-mode),'
-  Info '  then re-run install-opencode-config.ps1. Patching allowlist anyway.'
+  Info '  then re-run install-opencode-config.ps1. Patching plugin config anyway.'
 }
 
 # ---- phase 1: load or create config -----------------------------------------
 $cfg = Read-JsonSafe -Path $cfgPath
 $created = $false
+$dirty = $false
 if (-not $cfg) {
   $cfg = [pscustomobject]@{}
   $created = $true
+  $dirty = $true
   Info "no config at $cfgPath - creating starter"
-}
-
-# backup
-if (-not $created -and -not $DryRun) {
-  $bak = $cfgPath + '.bak.' + (Get-Date -Format 'yyyyMMddHHmmss')
-  Copy-Item $cfgPath $bak -Force
-  Ok "backup -> $bak"
 }
 
 # ---- phase 2: plugins array + mcp cleanup ---------------------------------
 # context-mode ships as a plugin, not an MCP server. It must be listed in
 # "plugins" so the plugin loader registers ctx_* tools in the primary session.
 # Subagent inheritance is best-effort. It is NOT an entry under mcp.servers.
-if (-not $cfg.plugins) { $cfg | Add-Member -NotePropertyName 'plugins' -NotePropertyValue @() -Force }
-if ($cfg.plugins -is [string]) { $cfg.plugins = @($cfg.plugins) }
+if (-not $cfg.plugins) {
+  if (-not $DryRun) { $cfg | Add-Member -NotePropertyName 'plugins' -NotePropertyValue @() -Force }
+  $dirty = $true
+}
+if ($cfg.plugins -is [string]) {
+  if (-not $DryRun) { $cfg.plugins = @($cfg.plugins) }
+  $dirty = $true
+}
 $hasPlugin = $false
 foreach ($p in $cfg.plugins) { if ($p -eq 'context-mode') { $hasPlugin = $true } }
 if ($hasPlugin) {
   Ok 'plugins already includes context-mode'
 } else {
   if (-not $DryRun) { $cfg.plugins += 'context-mode' }
+  $dirty = $true
   Ok 'plugins + context-mode'
 }
 # cleanup: remove a wrong mcp.servers.context-mode entry and the invented allowSubagents.
 if ($cfg.mcp -and $cfg.mcp.servers -and $cfg.mcp.servers.'context-mode') {
   if (-not $DryRun) { $cfg.mcp.servers.PSObject.Properties.Remove('context-mode') }
+  $dirty = $true
   Ok 'removed wrong mcp.servers.context-mode (context-mode is a plugin, not an MCP server)'
 }
 if ($cfg.mcp -and $cfg.mcp.allowSubagents) {
   if (-not $DryRun) { $cfg.mcp.PSObject.Properties.Remove('allowSubagents') }
+  $dirty = $true
   Ok 'removed invented mcp.allowSubagents (not an OpenCode field)'
 }
 # cleanup: an empty mcp.servers object is legal but noisy; drop it so the file
 # does not read like an MCP-server config for context-mode.
 if ($cfg.mcp -and $cfg.mcp.servers -and ($cfg.mcp.servers.PSObject.Properties.Count -eq 0)) {
   if (-not $DryRun) { $cfg.mcp.PSObject.Properties.Remove('servers') }
+  $dirty = $true
   Ok 'removed empty mcp.servers (keeps config honest: context-mode is a plugin)'
 }
 
@@ -162,8 +162,11 @@ if ($otherCfg -ne $cfgPath -and (Test-Path $otherCfg)) {
   $otherJson = $otherRaw | ConvertFrom-Json
   if ($otherJson.plugins -is [System.Array] -and $otherJson.plugins.Count -eq 0) {
     if (-not $DryRun) {
+      $otherBak = $otherCfg + '.bak.' + (Get-Date -Format 'yyyyMMddHHmmss')
+      Copy-Item $otherCfg $otherBak -Force
       $otherJson.plugins = @('context-mode')
       [System.IO.File]::WriteAllText($otherCfg, ($otherJson | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+      Ok "backup -> $otherBak"
     }
     Ok "sibling $otherCfg had empty plugins -> set to ['context-mode']"
   } elseif ($otherJson.plugins -match 'context-mode') {
@@ -171,22 +174,10 @@ if ($otherCfg -ne $cfgPath -and (Test-Path $otherCfg)) {
   }
 }
 
-# ---- phase 3: per-agent shell ctx_* allow ----------------------------------
-# For plugin-registered tools, the action is the tool name itself
-# (ctx_execute / ctx_batch / ctx_search), not a shell command. OpenCode
-# matches MCP/plugin tool names as "<server>_<tool>"; plugin tools register
-# under their own name. The correct permission entry is:
-#   { action: "ctx_*", effect: "allow" }  (wildcard covers all ctx tools)
 $subagents = @('planner','explore','reviewer','ui-designer')
-if (-not $cfg.agents) { $cfg | Add-Member -NotePropertyName 'agents' -NotePropertyValue ([pscustomobject]@{}) -Force }
-
-function Test-PermsAllowCtx {
-  param($Agent)
-  if (-not $Agent.permissions) { return $false }
-  foreach ($p in $Agent.permissions) {
-    if ($p.action -eq 'ctx_*' -and $p.effect -eq 'allow') { return $true }
-  }
-  return $false
+if (-not $cfg.agents) {
+  $cfg | Add-Member -NotePropertyName 'agents' -NotePropertyValue ([pscustomobject]@{}) -Force
+  $dirty = $true
 }
 
 foreach ($name in $subagents) {
@@ -194,59 +185,76 @@ foreach ($name in $subagents) {
   if (-not $agent) {
     if (-not $DryRun) {
       $cfg.agents | Add-Member -NotePropertyName $name -NotePropertyValue ([pscustomobject]@{
-        permissions = @([pscustomobject]@{ action = 'ctx_*'; effect = 'allow' })
+        permissions = @([pscustomobject]@{ action = 'ctx_*'; resource = '*'; effect = 'allow' })
       }) -Force
     }
+    $dirty = $true
     Ok "agents.$name created with ctx_* allow"
     continue
   }
-  # cleanup: remove a stale permission.bash.ctx_* entry from an earlier draft.
   if ($agent.permission -and $agent.permission.bash -and $agent.permission.bash.PSObject.Properties['ctx_*']) {
     if (-not $DryRun) { $agent.permission.bash.PSObject.Properties.Remove('ctx_*') }
-    Ok "agents.$name removed stale permission.bash.ctx_* (shell permission, not MCP)"
-  }
-  # cleanup: remove a stale context-mode_* action (wrong server name).
-  if ($agent.permissions) {
-    $newPerms = @()
-    $changed = $false
-    foreach ($p in $agent.permissions) {
-      if ($p.action -eq 'context-mode_*') { $changed = $true }
-      else { $newPerms += $p }
-    }
-    if ($changed) {
-      if (-not $DryRun) { $agent.permissions = $newPerms }
-      Ok "agents.$name removed stale context-mode_* action"
-    }
-  }
-  if (Test-PermsAllowCtx -Agent $agent) {
-    Ok "agents.$name permissions already allow ctx_*"
-    continue
+    $dirty = $true
+    Ok "agents.$name removed stale permission.bash.ctx_* (shell permission, not a tool rule)"
   }
   if (-not $agent.permissions) {
     if (-not $DryRun) {
-      $agent | Add-Member -NotePropertyName 'permissions' -NotePropertyValue @([pscustomobject]@{ action = 'ctx_*'; effect = 'allow' }) -Force
+      $agent | Add-Member -NotePropertyName 'permissions' -NotePropertyValue @() -Force
     }
-    Ok "agents.$name permissions created (ctx_* allow)"
-    continue
+    $dirty = $true
   }
-  if (-not $DryRun) {
-    $newPerm = [pscustomobject]@{ action = 'ctx_*'; effect = 'allow' }
-    $agent.permissions += $newPerm
+  $perms = @($agent.permissions)
+  $changed = $false
+  $next = @()
+  $hasCtx = $false
+  foreach ($p in $perms) {
+    if ($p.action -eq 'context-mode_*') { $changed = $true; continue }
+    if ($p.action -eq 'ctx_*') {
+      if ($hasCtx) { $changed = $true; continue }
+      $hasCtx = $true
+      if ($p.resource -ne '*' -or $p.effect -ne 'allow') {
+        if (-not $DryRun) {
+          if ($p.PSObject.Properties['resource']) { $p.resource = '*' }
+          else { $p | Add-Member -NotePropertyName 'resource' -NotePropertyValue '*' -Force }
+          if ($p.PSObject.Properties['effect']) { $p.effect = 'allow' }
+          else { $p | Add-Member -NotePropertyName 'effect' -NotePropertyValue 'allow' -Force }
+        }
+        $changed = $true
+      }
+    }
+    $next += $p
   }
-  Ok "agents.$name permissions append ctx_* allow"
+  if (-not $hasCtx) {
+    $next += [pscustomobject]@{ action = 'ctx_*'; resource = '*'; effect = 'allow' }
+    $changed = $true
+  }
+  if ($changed) {
+    if (-not $DryRun) { $agent.permissions = $next }
+    $dirty = $true
+    Ok "agents.$name permissions set to allow ctx_*"
+  } else {
+    Ok "agents.$name permissions already allow ctx_*"
+  }
 }
 
 # ---- phase 4: write ----------------------------------------------------------
-if (-not $DryRun) {
+if ($DryRun) {
+  Info "dry-run: would write config above (changed: $dirty)"
+  Ok 'dry-run complete'
+} elseif (-not $dirty) {
+  Ok 'config already correct; no write'
+} else {
+  if (-not $created) {
+    $bak = $cfgPath + '.bak.' + (Get-Date -Format 'yyyyMMddHHmmss')
+    Copy-Item $cfgPath $bak -Force
+    Ok "backup -> $bak"
+  }
   $json = $cfg | ConvertTo-Json -Depth 12
   [System.IO.File]::WriteAllText($cfgPath, $json, [System.Text.UTF8Encoding]::new($false))
   Ok "written: $cfgPath"
-} else {
-  Info 'dry-run: would write config above'
-  Ok 'dry-run complete'
 }
 
 Write-Host ''
-Write-Host '  Next: restart OpenCode, spawn one subagent.' -ForegroundColor Cyan
-Write-Host '  It should use ctx_execute/ctx_batch, not "ctx_* unavailable".' -ForegroundColor Cyan
+Write-Host '  Next: restart OpenCode. Primary ctx_* should work.' -ForegroundColor Cyan
+Write-Host '  Subagents may still report CTX: UNAVAILABLE - fallback is supported.' -ForegroundColor Cyan
 exit 0

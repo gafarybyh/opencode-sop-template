@@ -96,9 +96,10 @@ silently.
 The UI gates cannot see a server. A backend change is done only when its own
 mechanical gate passes — same rule as G4 for the design floor.
 
-- [ ] The backend declares `qa-api.config.json` in its root (start + readyPath +
-      smoke for 200/400/404/401). If it is missing, the gate cannot run — creating
-      it is part of the change, not an optional extra. Starter: `stacks/_backend.md`.
+- [ ] The backend **must** declare `qa-api.config.json` in its root (start + readyPath +
+      smoke for 200/400/404 and 401 when auth exists). If it is missing, the gate
+      cannot run — creating it is part of the change, not an optional extra.
+      Starter: `stacks/_backend.md`.
 - [ ] `node .opencode/scripts/qa-api.mjs --dir <backend-dir>` prints **PASS
       (exit 0)**: tests pass, coverage ≥ floor (default 70%), smoke endpoints
       match (incl. 401/404), no hardcoded secrets. Paste its PASS line. Details:
@@ -111,7 +112,8 @@ mechanical gate passes — same rule as G4 for the design floor.
       mismatch is reported, not silently resolved.
 - [ ] **Rollback:** the migration ships up **and** down, or an expand–contract plan
       (add nullable -> backfill -> drop) so old/new code overlap during rollout.
-      A non-reversible migration needs a written rollback plan.
+      A stack without down-migrations ships a written rollback plan instead
+      (same rule as `stacks/_backend.md`).
 - [ ] **API contract first:** a new or changed endpoint ships Pydantic/DTO types,
       a committed `openapi.json`, or a `.schema.json` — checked in before callers.
       Hand-written callers (`fetch`) do not count as contract evidence.
@@ -122,7 +124,7 @@ mechanical gate passes — same rule as G4 for the design floor.
       generated on release (`npm sbom` / `pip-audit --format=cyclonedx-json` /
       `cargo audit --format=json`).
 
-`qa-api` writes `.opencode/api-status.json`; the pre-commit hook blocks a stale
+`qa-api` writes `.opencode/api-status/<backend>.json`; the pre-commit hook blocks a stale
 backend gate when `qa-api.config.json` exists — so this is enforced, not
 honor-system. Missing runner / server-never-ready / smoke-cannot-run is INCOMPLETE
 (exit 3), never a pass.
@@ -138,7 +140,7 @@ honor-system. Missing runner / server-never-ready / smoke-cannot-run is INCOMPLE
 - [ ] All Layer-1 floor items in `.opencode/sops/DESIGN_LAW.md` hold.
 - [ ] No item from the `.opencode/sops/DESIGN_LAW.md` ban table.
 - [ ] Enforcement (repo with UI): a pre-commit hook (`.opencode/scripts/install-git-hooks.ps1`)
-      or the CI in `.opencode/ci/qa-gate.yml` blocks a UI commit/push unless
+      blocks the commit, and CI (`.opencode/ci/qa-gate.yml`) blocks push/PR unless
       `gate-status.json` is a clean pass whose `inputHash` matches the tree.
       `copy-to-project.ps1` installs both into a new project; a static-only
       (`--static`) gate does not satisfy the hook — it is a waiver, not evidence.
@@ -197,12 +199,12 @@ claim it passed.
 
 ## Gate 7 — Review (classes B-E, > 1 file)
 
-**This gate also audits gates the machine cannot see (G5/G6).** The pre-commit
-hook and CI enforce only the G4 design floor; screenshots, the a11y tree and
-LCP/CLS are declared. The reviewer checks the declared class against the diff and
-the handoff evidence: a class-D change with no four-viewport screenshots, no
-a11y result, or no LCP/CLS is a blocking finding (or must carry an accepted
-waiver). A class declared lower than the diff warrants is blocking too.
+**This gate also audits evidence the machine cannot judge.** The pre-commit hook
+blocks stale G4/backend evidence; CI backs G2/G3b/G4/G6. G5 screenshots remain
+reviewer-audited. The reviewer checks the declared class against the diff and
+handoff evidence: a class-D change with no four-viewport screenshots, no a11y
+result, or no LCP/CLS is blocking unless it carries an accepted waiver. A class
+declared lower than the diff warrants is blocking too.
 
 - [ ] The `reviewer` agent run; blockers addressed.
 - [ ] Security checked when auth, input parsing, network, file I/O, or
@@ -237,7 +239,10 @@ A change is not Done while it only passes locally. The CI workflow backstop
 
 - [ ] CI runs **build + typecheck + lint + test** on every push and PR (G2 job).
 - [ ] CI runs **qa-api** when `qa-api.config.json` exists (a job per backend).
-- [ ] CI runs **qa-perf** when UI files exist (G6 job).
+- [ ] CI runs **qa-perf** when UI files exist (G6 job). This is a repo-wide
+      backstop: it does not upgrade a change's class. If it fails on legacy pages
+      the change did not touch, record a baseline waiver in the handoff; never
+      mark a class-C diff as G6-passed on that basis.
 - [ ] CI installs with the **frozen lockfile** (`npm ci`, `pip install --frozen`,
       `go mod verify`). No `--no-save` installs in CI steps.
 - [ ] Dependency audit runs in CI on every dep change (`npm audit` / `pip-audit` /

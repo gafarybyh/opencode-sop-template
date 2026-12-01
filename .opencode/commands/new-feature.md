@@ -1,7 +1,7 @@
 ---
 description: "Start a non-trivial feature with the structured feature-dev workflow: explore the codebase, clarify, design, implement, review. Use instead of diving straight into code when the feature touches multiple files."
 agent: develop
-subtask: false
+subagent: false
 ---
 
 Use the local `/new-feature` sequence below as the workflow spine. Do not add
@@ -24,8 +24,10 @@ another orchestrator on top of it.
 
 ## Project gates that always apply
 
-- UI work: `.opencode/skills/hallmark` or `.opencode/skills/refactoring-ui`, plus
-  `qa-gate` (design floor) and screenshots. No exceptions.
+- Web UI classes C/D: `.opencode/skills/hallmark` or
+  `.opencode/skills/refactoring-ui`, then the class-specific `qa-gate` and
+  screenshot evidence in `QUALITY_GATE.md`. Native class E uses G6b instead;
+  browser gates are N/A.
 - `.opencode/sops/QUALITY_GATE.md` is the definition of done.
 - No comments in code unless asked. No commit unless asked.
 

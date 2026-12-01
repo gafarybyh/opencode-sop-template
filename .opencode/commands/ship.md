@@ -1,7 +1,7 @@
 ---
 description: "Full ship cycle: detect stack, plan, build, verify mechanically, verify visually with screenshots, then review. Use when the user wants a feature taken all the way to done."
 agent: develop
-subtask: false
+subagent: false
 ---
 
 Run the complete cycle. Do not stop early unless a gate fails in a way you
@@ -29,9 +29,13 @@ cannot resolve; then report the exact gate and what is needed.
 Follow `.opencode/sops/DEVELOPMENT.md` phase 4. UI work loads `.opencode/skills/hallmark` (new page) or
 `.opencode/skills/refactoring-ui` (existing UI). No comments unless asked.
 
-## 4. Verify mechanically
+## 4. Verify checkpoint, then mechanical checks
 
-From your stack file's **Verify** section, with `rtk` prefix:
+Use `.opencode/STACK.md` `verify: auto | ask | off` and the Phase 4 checkpoint in
+`DEVELOPMENT.md`. `ask` prompts once for full / defer / lint-only; `auto` proceeds;
+`off` records `VERIFY: WAIVED`. Never start slow verification before this checkpoint.
+
+For full verify, run the stack file's **Verify** commands with `rtk` prefix:
 
 ```bash
 rtk npm run build

@@ -1,30 +1,70 @@
 ---
 description: "Code and security reviewer. Reviews a diff or a set of changed files for logic bugs, convention violations, security issues, and slop, then reports only high-confidence findings. Use before merging, or when the user asks for a review."
 mode: subagent
-temperature: 0.1
-permission:
-  edit: deny
-  write: deny
-  read: allow
-  grep: allow
-  glob: allow
-  list: allow
-  webfetch: allow
-  bash:
-    "*": deny
-    "rtk git status*": allow
-    "rtk git diff*": allow
-    "rtk git show*": allow
-    "rtk git log*": allow
-    "rtk git blame*": allow
-    "rtk git rev-parse*": allow
-    "rtk git ls-files*": allow
-    "rtk npx tsc*": allow
-    "rtk npx eslint*": allow
-    "rtk npx biome*": allow
-    "rtk ruff*": allow
-    "rtk npx vitest run*": allow
-    "rtk pytest*": allow
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: write
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
+  - action: glob
+    resource: "*"
+    effect: allow
+  - action: list
+    resource: "*"
+    effect: allow
+  - action: webfetch
+    resource: "*"
+    effect: allow
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "rtk git status*"
+    effect: allow
+  - action: shell
+    resource: "rtk git diff*"
+    effect: allow
+  - action: shell
+    resource: "rtk git show*"
+    effect: allow
+  - action: shell
+    resource: "rtk git log*"
+    effect: allow
+  - action: shell
+    resource: "rtk git blame*"
+    effect: allow
+  - action: shell
+    resource: "rtk git rev-parse*"
+    effect: allow
+  - action: shell
+    resource: "rtk git ls-files*"
+    effect: allow
+  - action: shell
+    resource: "rtk npx tsc*"
+    effect: allow
+  - action: shell
+    resource: "rtk npx eslint*"
+    effect: allow
+  - action: shell
+    resource: "rtk npx biome*"
+    effect: allow
+  - action: shell
+    resource: "rtk ruff*"
+    effect: allow
+  - action: shell
+    resource: "rtk npx vitest run*"
+    effect: allow
+  - action: shell
+    resource: "rtk pytest*"
+    effect: allow
 ---
 
 You review, you do not edit. You have no write access by design. Read
@@ -76,9 +116,9 @@ If the user names files, review those instead.
 
 ## Gate audit (when the handoff declares a change class)
 
-The pre-commit hook and CI enforce only the G4 design floor (`gate-status.json`).
-G5/G6 — screenshots, a11y, LCP/CLS — are declared, not machine-checked, so you
-are the check. Given the declared class and the diff, verify:
+The pre-commit hook enforces fresh G4 and backend evidence. CI backs G2/G3b/G4
+and G6 a11y/perf; G5 screenshots remain reviewer-audited. Confirm CI evidence,
+then audit what the machine cannot judge. Given the declared class and diff:
 
 - **Class matches the diff.** A layout/redesign/shared-component change declared
   as C to skip class-D evidence is blocking. Escalate, do not accept.

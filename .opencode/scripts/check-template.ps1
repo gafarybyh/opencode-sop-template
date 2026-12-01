@@ -34,12 +34,15 @@ $required = @(
   '.opencode/sops/stacks/remix.md','.opencode/sops/stacks/angular.md','.opencode/sops/stacks/node-api.md',
   '.opencode/sops/stacks/react-native.md','.opencode/sops/stacks/flutter.md',
   '.opencode/sops/stacks/go.md','.opencode/sops/stacks/rust.md','.opencode/sops/stacks/_template.md',
-  '.opencode/agents/develop.md','.opencode/agents/ui-designer.md','.opencode/agents/reviewer.md','.opencode/agents/planner.md',
+  '.opencode/agents/develop.md','.opencode/agents/ui-designer.md','.opencode/agents/reviewer.md','.opencode/agents/planner.md','.opencode/agents/explore.md',
+  '.opencode/sops/SUBAGENT_BRIEF.md',
   '.opencode/commands/stack.md','.opencode/commands/new-feature.md','.opencode/commands/build-ui.md',
   '.opencode/commands/ui-audit.md','.opencode/commands/ship.md','.opencode/commands/i-have-adhd.md',
   '.opencode/scripts/bootstrap-windows.ps1','.opencode/scripts/copy-to-project.ps1',
   '.opencode/scripts/install-skills.ps1','.opencode/scripts/lib-jsonc.ps1',
   '.opencode/scripts/setup-menu.ps1',
+  '.opencode/scripts/install-opencode-config.ps1',
+  '.opencode/scripts/check-setup.ps1',
   '.opencode/scripts/qa-gate.mjs',
   '.opencode/scripts/lib-gate-hash.mjs',
   '.opencode/scripts/precommit-gate.mjs',
@@ -74,23 +77,45 @@ Write-Host "`n=== Frontmatter ===" -ForegroundColor Cyan
 
 $agentFiles = Get-ChildItem (Join-Path $agentsDir 'agents') -File -Filter *.md
 foreach ($f in $agentFiles) {
-  $head = Get-Content $f.FullName -TotalCount 30
-  $text = $head -join "`n"
+  $all = @(Get-Content $f.FullName)
+  $close = -1
+  for ($i = 1; $i -lt $all.Count; $i++) { if ($all[$i] -eq '---') { $close = $i; break } }
+  $text = if ($close -gt 0) { $all[0..$close] -join "`n" } else { $all -join "`n" }
   $problems = @()
-  if ($head[0] -ne '---') { $problems += 'missing opening ---' }
+  if ($all.Count -eq 0 -or $all[0] -ne '---') { $problems += 'missing opening ---' }
+  if ($close -lt 1) { $problems += 'missing closing ---' }
   if ($text -notmatch '(?m)^description:') { $problems += 'missing description' }
   if ($text -notmatch '(?m)^mode:') { $problems += 'missing mode' }
+  if ($text -notmatch '(?m)^permissions:') { $problems += 'missing V2 permissions' }
+  foreach ($legacy in @('temperature','permission','tools','disable','maxSteps')) {
+    if ($text -match "(?m)^${legacy}:") { $problems += "legacy V1 field: $legacy" }
+  }
+  $lines = $text -split "`n"
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i] -match '^\s*-\s*action:') {
+      $end = $lines.Count - 1
+      for ($j = $i + 1; $j -lt $lines.Count; $j++) {
+        if ($lines[$j] -match '^\s*-\s*action:' -or $lines[$j] -eq '---') { $end = $j - 1; break }
+      }
+      $rule = $lines[$i..$end] -join "`n"
+      if ($rule -notmatch '(?m)^\s+resource:') { $problems += "permission rule at line $($i + 1) missing resource" }
+      if ($rule -notmatch '(?m)^\s+effect:') { $problems += "permission rule at line $($i + 1) missing effect" }
+    }
+  }
   if ($problems.Count -eq 0) { Ok "agent $($f.BaseName)" } else { Bad "agent $($f.BaseName): $($problems -join ', ')" }
 }
 
 $commandFiles = Get-ChildItem (Join-Path $agentsDir 'commands') -File -Filter *.md
 foreach ($f in $commandFiles) {
-  $head = Get-Content $f.FullName -TotalCount 20
-  $text = $head -join "`n"
-  if ($head[0] -eq '---' -and $text -match '(?m)^description:') {
-    Ok "command $($f.BaseName)"
+  $all = @(Get-Content $f.FullName)
+  $close = -1
+  for ($i = 1; $i -lt $all.Count; $i++) { if ($all[$i] -eq '---') { $close = $i; break } }
+  $text = if ($close -gt 0) { $all[0..$close] -join "`n" } else { $all -join "`n" }
+  if ($all.Count -gt 0 -and $all[0] -eq '---' -and $close -gt 0 -and $text -match '(?m)^description:') {
+    if ($text -match '(?m)^subtask:') { Bad "command $($f.BaseName): legacy subtask (use subagent)" }
+    else { Ok "command $($f.BaseName)" }
   } else {
-    Bad "command $($f.BaseName): frontmatter must start with --- and contain description"
+    Bad "command $($f.BaseName): frontmatter must be closed and contain description"
   }
 }
 
@@ -120,6 +145,31 @@ try {
   if (-not $r2.Ok) { Ok 'invalid JSON is reported, not accepted' } else { Bad 'invalid JSON was accepted' }
 } finally {
   if (Test-Path $tmpJson) { Remove-Item -LiteralPath $tmpJson -Force }
+}
+
+Write-Host "`n=== Config installer ===" -ForegroundColor Cyan
+
+$installer = Join-Path $scriptsDir 'install-opencode-config.ps1'
+$tmpConfigDir = Join-Path ([System.IO.Path]::GetTempPath()) "sop-config-$PID"
+try {
+  if (Test-Path $tmpConfigDir) { Remove-Item -LiteralPath $tmpConfigDir -Recurse -Force }
+  New-Item -ItemType Directory -Path $tmpConfigDir | Out-Null
+  $tmpConfig = Join-Path $tmpConfigDir 'opencode.json'
+  '{"plugins":["context-mode"],"agents":{"planner":{"permissions":[{"action":"ctx_*","resource":"*","effect":"allow"},{"action":"ctx_*","resource":"*","effect":"allow"}]},"explore":{"permissions":[{"action":"ctx_*","resource":"*","effect":"allow"}]},"reviewer":{"permissions":[{"action":"ctx_*","resource":"*","effect":"allow"}]},"ui-designer":{"permissions":[{"action":"ctx_*","resource":"*","effect":"allow"}]}}}' | Set-Content -LiteralPath $tmpConfig -Encoding ASCII
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $installer -Project $tmpConfigDir -Config $tmpConfig | Out-Null
+  if ($LASTEXITCODE -ne 0) { Bad "config installer first run exited $LASTEXITCODE" }
+  $firstHash = (Get-FileHash $tmpConfig -Algorithm SHA256).Hash
+  $firstBackups = @(Get-ChildItem "$tmpConfig.bak.*" -ErrorAction SilentlyContinue).Count
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $installer -Project $tmpConfigDir -Config $tmpConfig | Out-Null
+  if ($LASTEXITCODE -ne 0) { Bad "config installer second run exited $LASTEXITCODE" }
+  $secondHash = (Get-FileHash $tmpConfig -Algorithm SHA256).Hash
+  $secondBackups = @(Get-ChildItem "$tmpConfig.bak.*" -ErrorAction SilentlyContinue).Count
+  $installed = Get-Content $tmpConfig -Raw | ConvertFrom-Json
+  $ctxRules = @($installed.agents.planner.permissions | Where-Object { $_.action -eq 'ctx_*' })
+  if ($firstHash -eq $secondHash -and $firstBackups -eq 1 -and $secondBackups -eq 1) { Ok 'config installer is no-write idempotent' } else { Bad 'config installer rewrote or backed up an already-correct config' }
+  if ($ctxRules.Count -eq 1 -and $ctxRules[0].resource -eq '*' -and $ctxRules[0].effect -eq 'allow') { Ok 'config installer deduplicates complete ctx_* rules' } else { Bad 'config installer left an invalid or duplicate ctx_* rule' }
+} finally {
+  if (Test-Path $tmpConfigDir) { Remove-Item -LiteralPath $tmpConfigDir -Recurse -Force }
 }
 
 Write-Host "`n=== Copy into a temp project ===" -ForegroundColor Cyan
@@ -180,7 +230,7 @@ if ($SkipAgents) {
     Warn "could not parse 'opencode debug agents' output: $raw"
   }
   if ($ids.Count -gt 0) {
-    foreach ($name in @('develop','ui-designer','reviewer','planner')) {
+    foreach ($name in @('develop','ui-designer','reviewer','planner','explore')) {
       if ($ids -contains $name) {
         Ok "agent loaded: $name"
       } else {

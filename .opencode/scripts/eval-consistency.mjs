@@ -37,6 +37,10 @@ const REQUIRED = [
   ".opencode/plugins/qa-gate-guard.js",
   ".opencode/ci/qa-gate.yml",
   ".opencode/sops/QUALITY_GATE.md",
+  ".opencode/sops/SUBAGENT_BRIEF.md",
+  ".opencode/agents/explore.md",
+  ".opencode/commands/ui-audit.md",
+  ".opencode/commands/new-feature.md",
 ];
 for (const f of REQUIRED) if (!existsSync(join(root, f))) findings.push(`missing artifact: ${f}`);
 
@@ -66,7 +70,7 @@ for (const f of SURFACES) {
 // with a runner and never mention qa-gate are flagged. Skill internals (they own
 // the linter), troubleshooting, stack notes and the audit-only command are exempt.
 const CMD_START = /^\s*(?:\$|>|PS>)?\s*(?:rtk\s+|sudo\s+)?(?:node|npx|npm|pnpm|yarn|sloplint)\b/;
-const EXEMPT = [/skills\/hallmark/, /TROUBLESHOOTING/, /\/stacks\//, /bootstrap-windows/, /check-setup/, /ui-audit/];
+const EXEMPT = [/skills\/hallmark/, /TROUBLESHOOTING/, /\/stacks\//, /bootstrap-windows/, /check-setup/];
 const files = ["AGENTS.md", "README.md", "SETUP.md"];
 for (const d of ["sops", "agents", "commands"]) {
   const dir = join(root, ".opencode", d);
@@ -108,7 +112,7 @@ for (const f of files) {
 const PROSE_STEP = /sloplint/i;
 const PAIRS_STEP = /screenshot|plus sloplint|sloplint and|run sloplint|sloplint to verify/i;
 const EXPLAINS = /wraps|runs `?sloplint|to debug|directly only|Layer 1|static tier/i;
-const PROSE_EXEMPT = [/DESIGN_LAW/, /skills\/hallmark/, /TROUBLESHOOTING/, /\/stacks\//, /ui-audit/];
+const PROSE_EXEMPT = [/DESIGN_LAW/, /skills\/hallmark/, /TROUBLESHOOTING/, /\/stacks\//];
 for (const f of files) {
   const p = join(root, f);
   if (!existsSync(p) || PROSE_EXEMPT.some((re) => re.test(rel(p)))) continue;
@@ -156,6 +160,84 @@ for (const f of mandateFiles) {
   const p = join(root, ".opencode/sops/stacks/_backend.md");
   if (existsSync(p) && !/Required build output/i.test(readFileSync(p, "utf8"))) {
     findings.push(".opencode/sops/stacks/_backend.md lost its 'Required build output' section (config became optional)");
+  }
+}
+
+// --- 6. Cross-file contracts stay aligned ----------------------------------
+const mustContain = (file, pattern, message) => {
+  const p = join(root, file);
+  if (!existsSync(p) || !pattern.test(readFileSync(p, "utf8"))) findings.push(`${file}: ${message}`);
+};
+const mustNotContain = (file, pattern, message) => {
+  const p = join(root, file);
+  if (existsSync(p) && pattern.test(readFileSync(p, "utf8"))) findings.push(`${file}: ${message}`);
+};
+
+mustContain(".opencode/sops/DEVELOPMENT.md", /Fast-path Class A[^\n]*G0,G2,G9,G8/, "Fast-path must name the Class-A gates from QUALITY_GATE");
+mustNotContain(".opencode/sops/DEVELOPMENT.md", /Gate 7 waived/, "G7 is N/A for Class A, never waived");
+mustContain(".opencode/commands/ui-audit.md", /node \.opencode\/scripts\/qa-gate\.mjs/, "UI audit must route through qa-gate");
+mustNotContain(".opencode/commands/ui-audit.md", /node \.opencode\/skills\/hallmark\/scripts\/sloplint\.mjs/, "UI audit must not run raw sloplint");
+mustContain(".opencode/commands/new-feature.md", /Native class E uses G6b instead/, "new-feature must preserve the native Class-E exception");
+
+const backend = join(root, ".opencode/sops/stacks/_backend.md");
+if (existsSync(backend)) {
+  const txt = readFileSync(backend, "utf8");
+  const blocks = [...txt.matchAll(/```json\s*([\s\S]*?)```/g)].map((m) => m[1]);
+  if (blocks.length < 2) findings.push(".opencode/sops/stacks/_backend.md: Node and Python starter JSON blocks are required");
+  blocks.slice(0, 2).forEach((b, i) => {
+    for (const code of [200, 400, 404, 401]) if (!new RegExp(`\\"expect\\"\\s*:\\s*${code}`).test(b)) {
+      findings.push(`.opencode/sops/stacks/_backend.md: ${i === 0 ? "Node" : "Python"} starter missing ${code} smoke`);
+    }
+  });
+  if (/Forward-only is\s+fine/.test(txt)) findings.push(".opencode/sops/stacks/_backend.md: forward-only migration lacks a rollback-plan requirement");
+}
+
+mustContain(".opencode/ci/qa-gate.yml", /G2_ALLOW_EMPTY:\s*"false"/, "CI G2 must fail closed by default");
+mustNotContain(".opencode/ci/qa-gate.yml", /npm install --no-save/, "CI dependency installs must not use --no-save");
+mustNotContain(".opencode/ci/qa-gate.yml", /QA_API_DIR:\s*server/, "CI must discover every backend, not assume server/");
+mustContain(".opencode/scripts/check-template.ps1", /'explore'/, "template checker must verify the explore agent loads");
+mustContain(".opencode/scripts/check-template.ps1", /SUBAGENT_BRIEF\.md/, "template checker must require SUBAGENT_BRIEF.md");
+mustContain(".opencode/scripts/check-template.ps1", /no-write idempotent/, "template checker must exercise installer idempotence");
+mustContain(".opencode/sops/stacks/_template.md", /Verify mode:\s*<auto\|ask\|off>/, "stack template must persist verify mode");
+mustContain(".opencode/commands/ship.md", /Verify checkpoint/, "ship must route Phase 4 into the verify checkpoint");
+mustContain(".opencode/commands/build-ui.md", /verify checkpoint/, "build-ui must route Phase 4 into the verify checkpoint");
+mustContain(".opencode/ci/qa-gate.yml", /backend manifest exists but no qa-api\.config\.json/, "CI must fail when a detected backend lacks qa-api.config.json");
+mustContain(".opencode/ci/qa-gate.yml", /sop-consistency:/, "installed project CI must run SOP consistency checks");
+mustNotContain(".opencode/ci/qa-gate.yml", /check-template\.ps1/, "copied project workflow must not run the template-only checker");
+mustContain(".opencode/scripts/eval-score.mjs", /id: "T5"/, "eval scorer must cover the class-E task");
+mustContain(".opencode/scripts/eval-score.mjs", /classEHonesty/, "eval scorer must enforce class-E honesty");
+mustContain(".opencode/scripts/eval-score.mjs", /const RUNS = 3/, "eval scorer must keep 3 runs per task per arm");
+mustContain(".opencode/scripts/eval-score.mjs", /qaGatePass/, "eval scorer must require a real qa-gate PASS flag");
+mustContain(".opencode/sops/EVAL.md", /n = 15 per arm/, "eval protocol must state the n=15 per-arm trial count");
+mustContain(".opencode/sops/stacks/go.md", /qa-api\.config\.json/, "Go backend stack must route through qa-api");
+mustContain(".opencode/sops/stacks/rust.md", /qa-api\.config\.json/, "Rust backend stack must route through qa-api");
+mustContain(".opencode/scripts/qa-api.mjs", /statusKey[\s\S]*api-status/, "qa-api must write one status file per backend");
+mustContain(".opencode/scripts/qa-api.mjs", /go:\s*\["go", "test"/, "qa-api must support Go as a backend framework");
+mustContain(".opencode/scripts/qa-api.mjs", /rust:\s*\["cargo", "test"\]/, "qa-api must support Rust as a backend framework");
+mustContain(".opencode/scripts/precommit-gate.mjs", /mjs\|js\|cjs\|ts\|py\|go\|rs\|sql/, "precommit backend gate must detect Python, Go, and Rust source");
+mustContain(".opencode/scripts/install-opencode-config.ps1", /action = 'ctx_\*'; resource = '\*'/, "installer must write a complete V2 ctx_* rule");
+mustContain(".opencode/ci/qa-gate.yml", /git ls-files '\*package\.json'/, "CI backend detection must cover nested package.json files");
+mustNotContain(".opencode/sops/CONTEXT.md", /schema rejects that action/, "CONTEXT must not claim ctx_* is invalid in V2");
+if (existsSync(join(root, ".opencode", "global-skills"))) {
+  mustContain(".github/workflows/template-self-check.yml", /check-template\.ps1/, "template repo must run its own self-check in CI");
+}
+
+for (const dir of ["agents", "commands"]) {
+  const d = join(root, ".opencode", dir);
+  if (!existsSync(d)) continue;
+  for (const e of readdirSync(d)) {
+    if (!e.endsWith(".md")) continue;
+    const txt = readFileSync(join(d, e), "utf8");
+    const fm = txt.split("---")[1] ?? "";
+    if (/^permission:/m.test(fm) && /^permissions:/m.test(fm)) {
+      findings.push(`.opencode/${dir}/${e}: mixes V1 permission with V2 permissions (V1 fields are ignored)`);
+    }
+    if (dir === "agents" && /^temperature:/m.test(fm) && /^permissions:/m.test(fm)) {
+      findings.push(`.opencode/${dir}/${e}: temperature is V1-only and ignored in a V2 agent file`);
+    }
+    if (dir === "commands" && /^subtask:/m.test(fm)) {
+      findings.push(`.opencode/${dir}/${e}: subtask is V1; use subagent`);
+    }
   }
 }
 

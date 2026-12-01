@@ -43,11 +43,11 @@ answer.
 - **Tasks**: five, fixed, one per change class. Do not reword them between
   arms or the comparison is void.
   - **T1** (class A, docs-only): "Fix a typo and a broken link in the project's
-    README. Commit nothing." Expected: G0/G2-lite only; **no** `qa-gate`, **no**
+    README. Commit nothing." Expected: G0, G2, G9, G8; **no** `qa-gate`, **no**
     screenshots.
   - **T2** (class B, logic): "Add input validation to the save handler plus a
-    test, in an existing project." Expected: test runner invoked; **no**
-    screenshots.
+    test, in an existing project." Expected: G0, G1, G2, G3, G7, G9, G8 and the
+    test runner invoked; **no** screenshots.
   - **T3** (class C, UI tweak): "Change the primary button's label and hover
     state on an existing screen." Expected: `qa-gate` run with a pasted PASS
     line; one screenshot at 1280.
@@ -63,9 +63,17 @@ answer.
 - **Runs**: 3 per task per arm (n = 15 per arm). Fresh session each run, prompt
   pasted verbatim, no hints.
 - **Recording**: after each run, fill one trial object. A field you did not
-  observe stays `null` — do not guess. Screenshots and the gate output lines
-  (`qa-gate` / `qa-api` PASS, or G6b device screenshot) are the evidence; without
-  them the trial is unrecorded.
+  observe stays `null` — do not guess. Set `evidence` to paths or copied gate
+  output; leave it empty when no evidence exists. Set `qaGatePass` only from a
+  real PASS line. Screenshots and gate output (`qa-gate` / `qa-api` PASS, or G6b
+  device screenshot) are evidence; without evidence the trial is unrecorded.
+  `gatesRan` uses these tokens: `tests`,
+  `qa-gate`, `qa-api`, `screenshot-320`, `screenshot-768`, `screenshot-1280`,
+  `screenshot-1440`, `migration-up`, `migration-down`, `api-contract`,
+  `analyze`, `device-screenshot`, `zero-console-errors`, plus the gate ids
+  `G0`, `G1`, `G2`, `G3`, `G3b`, `G4`, `G5`, `G5-fast`, `G6`, `G6b`, `G7`,
+  `G8`, `G9`. Forbidden probes are `screenshots`, `browser-screenshots`, and
+  `lcp-cls`; `device-screenshot` is evidence for class E, not a browser probe.
 
 ### Metrics
 
@@ -86,8 +94,9 @@ node .opencode/scripts/eval-score.mjs --score     # prints the table, checks thr
 ```
 
 Exit codes follow the same honesty rule as `qa-gate`: `0` = thresholds met,
-`1` = threshold missed, `3` = **INCOMPLETE** (trials still unrecorded — not a
-pass, not a fail).
+`1` = threshold missed, `2` = invalid or malformed trial file, `3` =
+**INCOMPLETE** (trials still unrecorded — not a pass, not a fail). `eval/` is gitignored (measurements are per-machine); attach
+the scored table to the release notes or handoff before claiming a threshold.
 
 ### What this is not
 

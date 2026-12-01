@@ -10,8 +10,8 @@
  * It is project-agnostic and polyglot: point --dir at a backend that has a
  * qa-api.config.json declaring how to start it, how to run tests/coverage and
  * what to smoke (format: .opencode/sops/stacks/_backend.md). The config's
- * `framework` (node|python) only selects the default commands and the output
- * parser; any stack that prints "N passed, M failed" and a coverage number works.
+ * `framework` (node|python|go|rust) selects default commands and output parsers.
+ * Rust requires an explicit coverage command in the config.
  *
  * Honesty: a missing test runner, a server that never becomes ready, or a smoke
  * check that cannot run is INCOMPLETE (exit 3) — never a silent PASS. If the
@@ -25,16 +25,17 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { hashWithExts } from "./lib-gate-hash.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..", "..");
-const statusPath = join(root, ".opencode", "api-status.json");
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const targetDir = resolve(root, opt("--dir", "server"));
+const statusKey = encodeURIComponent((relative(root, targetDir) || "root").replace(/\\/g, "/"));
+const statusPath = join(root, ".opencode", "api-status", `${statusKey}.json`);
 const cfgPath = join(targetDir, "qa-api.config.json");
 const writeStatus = (obj) => { try { mkdirSync(dirname(statusPath), { recursive: true }); writeFileSync(statusPath, JSON.stringify(obj, null, 2) + "\n"); } catch { /* best effort */ } };
 const die = (m, code = 2) => { console.error(`qa-api: ${m}`); process.exit(code); };
@@ -62,10 +63,19 @@ const cmdOf = (arr) => {
 // Default commands per framework (only used when the config omits them). No
 // extra -q: a project-level `addopts = "-q"` plus our -q would become -qq and
 // hide the "N passed" summary the parser needs.
-const DEFAULT_TEST = FRAMEWORK === "python" ? ["python", "-m", "pytest"] : ["node", "--test"];
-const DEFAULT_COVERAGE = FRAMEWORK === "python"
-  ? ["python", "-m", "pytest", "--cov=.", "--cov-report=term"]
-  : ["node", "--test", "--experimental-test-coverage"];
+const DEFAULT_TEST = {
+  python: ["python", "-m", "pytest"],
+  node: ["node", "--test"],
+  go: ["go", "test", "./..."],
+  rust: ["cargo", "test"],
+}[FRAMEWORK];
+const DEFAULT_COVERAGE = {
+  python: ["python", "-m", "pytest", "--cov=.", "--cov-report=term"],
+  node: ["node", "--test", "--experimental-test-coverage"],
+  go: ["go", "test", "-cover", "./..."],
+  rust: null,
+}[FRAMEWORK];
+if (!DEFAULT_TEST) die(`unsupported framework '${FRAMEWORK}' (use node, python, go, or rust)`, 2);
 
 function runCmd(arr, extraEnv = {}) {
   return new Promise((res) => {
@@ -90,6 +100,11 @@ function parseCounts(text) {
   m = /(?:#|\u2139)\s*fail (\d+)/.exec(t); if (m) fail = Number(m[1]);
   if (pass === null) { m = /\b(\d+)\s+passed\b/.exec(t); if (m) pass = Number(m[1]); }
   if (fail === null) { m = /\b(\d+)\s+failed\b/.exec(t); if (m) fail = Number(m[1]); }
+  if (pass === null && FRAMEWORK === "go") {
+    const ok = (t.match(/^ok\s+/gm) || []).length;
+    const bad = (t.match(/^FAIL(?:\s|$)/gm) || []).length;
+    if (ok + bad > 0) { pass = ok; fail = bad; }
+  }
   return { pass, fail };
 }
 
@@ -103,6 +118,10 @@ function parseCoverage(text) {
   m = /^TOTAL\s+.*?\s([\d.]+)%/m.exec(t); if (m) return Number(m[1]);
   m = /All files\s*\|\s*([\d.]+)/.exec(t); if (m) return Number(m[1]);
   m = /Statements\s*:\s*([\d.]+)%/.exec(t); if (m) return Number(m[1]);
+  if (FRAMEWORK === "go") {
+    const values = [...t.matchAll(/coverage:\s*([\d.]+)%/g)].map((x) => Number(x[1]));
+    if (values.length) return Math.min(...values);
+  }
   return null;
 }
 
@@ -169,7 +188,7 @@ function secretScan() {
       const p = join(dir, name);
       const st = statSync(p);
       if (st.isDirectory()) { if (!SKIP.includes(name)) walk(p); continue; }
-      if (!/\.(mjs|js|ts|cjs|py)$/.test(name)) continue;
+      if (!/\.(mjs|js|ts|cjs|py|go|rs)$/.test(name)) continue;
       // Test files hold fixtures, not real secrets; the gate is about shipped code.
       if (/\.(test|spec)\./.test(name) || /^test_.*\.py$/.test(name)) continue;
       const rel = p.slice(targetDir.length + 1).replace(/\\/g, "/");
@@ -208,7 +227,7 @@ if (tc.pass === null) {
   console.error("qa-api: INCOMPLETE — could not read a 'N passed' line from the test runner.");
   console.error("  Set cfg.test to the exact command; it must print 'N passed' (pytest/vitest/jest/node --test all do).");
   console.error((tr.out + tr.err).slice(-500));
-  writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason: "test pass-count unreadable", at: new Date().toISOString() });
+  writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason: "test pass-count unreadable", at: new Date().toISOString(), dir: targetDir });
   process.exit(3);
 }
 const tPass = tc.pass;
@@ -217,6 +236,11 @@ push("tests", tr.code === 0 && tFail === 0 && tPass > 0, `${tPass} passed, ${tFa
 
 // 2) coverage
 const covCmd = cfg.coverage || DEFAULT_COVERAGE;
+if (!covCmd) {
+  console.error(`qa-api: INCOMPLETE — framework '${FRAMEWORK}' requires cfg.coverage. Not a pass.`);
+  writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason: "coverage command missing", at: new Date().toISOString(), dir: targetDir });
+  process.exit(3);
+}
 let cr = await runCmd(covCmd);
 let cov = parseCoverage(cr.out);
 if (cov === null && FRAMEWORK === "python" && !covCmd.includes("-o")) {
@@ -230,7 +254,7 @@ const smoke = await httpSmoke();
 if (smoke.incomplete) {
   console.error(`qa-api: INCOMPLETE — ${smoke.incomplete}. Not a pass.`);
   if (smoke.bootLog) console.error("boot:", smoke.bootLog);
-  writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason: smoke.incomplete, at: new Date().toISOString() });
+  writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason: smoke.incomplete, at: new Date().toISOString(), dir: targetDir });
   process.exit(3);
 }
 const smokeFails = smoke.results.filter((r) => !r.pass);
@@ -244,8 +268,7 @@ push("no hardcoded secrets", secrets.length === 0, secrets.length ? `${secrets.l
 const ok = checks.every((c) => c.pass);
 // Source hash: lets precommit-gate prove the backend gate ran on the CURRENT
 // tree (no stale PASS), the same way qa-gate's inputHash does for the UI.
-// Extensions cover Node and Python backends so a .py edit invalidates a PASS.
-const BACKEND_EXT = new Set([".mjs", ".js", ".cjs", ".ts", ".sql", ".json", ".py"]);
+const BACKEND_EXT = new Set([".mjs", ".js", ".cjs", ".ts", ".sql", ".json", ".py", ".go", ".rs"]);
 const { hash: srcHash, files: srcFiles } = hashWithExts([targetDir], root, BACKEND_EXT);
 writeStatus({
   tool: "qa-api", v: 2, at: new Date().toISOString(), dir: targetDir, framework: FRAMEWORK, ok,

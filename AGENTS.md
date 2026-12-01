@@ -70,7 +70,8 @@ Project rules (owned here):
   change a server (API/routes/DB) and no `qa-api.config.json` exists in that
   backend's root, create one **in the same change** (copy the starter in
   `.opencode/sops/stacks/_backend.md`): the start command, a ready path, and
-  smoke entries for the 200, 400, 404 and 401 paths. Then run
+  smoke entries for the 200, 400, 404 and 401 paths (drop the 401 row only when
+  the API has no auth, and say so). Then run
   `node .opencode/scripts/qa-api.mjs --dir <backend-dir>` and paste its PASS
   line. No config = the backend gate cannot run = the API is unverified.
 - **No code comments unless the user asks.**
@@ -108,8 +109,9 @@ Any user-visible change:
    `sloplint --render`), then ask before the browser pass (screenshots +
    DevTools). Declined -> record `WAIVED G5/G6`.
 
-Enforcement: a pre-commit hook (`.opencode/scripts/install-git-hooks.ps1`) and CI
-(`.opencode/ci/qa-gate.yml`) block a UI commit/push without a fresh clean `qa-gate`.
+Enforcement: a pre-commit hook (`.opencode/scripts/install-git-hooks.ps1`) blocks
+stale UI/backend evidence, and CI (`.opencode/ci/qa-gate.yml`) backs G2/G3b/G4/G6.
+G5 screenshots remain reviewer-audited because CI cannot judge visual evidence.
 
 The 16-item floor is non-waivable. The concrete ban table is match-and-refuse.
 
@@ -118,8 +120,8 @@ The 16-item floor is non-waivable. The concrete ban table is match-and-refuse.
 `.opencode/sops/QUALITY_GATE.md` is the single source of truth for every gate;
 do not restate thresholds elsewhere. Done = every applicable gate passed or
 explicitly waived with a user-accepted reason. Declare the **change class** (A-E,
-per the QUALITY_GATE triage) in the handoff; it sets which gates apply. Only the
-G4 design floor is machine-enforced (hook/CI); G5/G6 (screenshots, a11y, perf) are
+per the QUALITY_GATE triage) in the handoff; it sets which gates apply. The hook
+enforces stale UI/backend evidence; CI backs G2/G3b/G4/G6. G5 screenshots are
 declared and audited at review — so the class must match the diff, not dodge it.
 Handoff order: what works, how to see it, what is not done, risks, next action.
 

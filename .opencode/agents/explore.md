@@ -1,22 +1,34 @@
 ---
 description: "Codebase exploration agent. Maps files, patterns, and entry points for a feature area. Read-only, returns evidence. Use in Phase 1/2/3 when the change spans more than 3 files or the codebase is unfamiliar."
 mode: subagent
-temperature: 0.2
-permission:
-  edit: deny
-  write: deny
-  bash:
-    "*": ask
-    "rtk find *": allow
-    "rtk grep *": allow
-    "rtk read *": allow
-    "rtk git *": allow
-    "graphify *": allow
-  read: allow
-  grep: allow
-  glob: allow
-  list: allow
-  webfetch: allow
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: allow
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: write
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: ask
+  - action: shell
+    resource: "rtk find *"
+    effect: allow
+  - action: shell
+    resource: "rtk grep *"
+    effect: allow
+  - action: shell
+    resource: "rtk read *"
+    effect: allow
+  - action: shell
+    resource: "rtk git *"
+    effect: allow
+  - action: shell
+    resource: "graphify *"
+    effect: allow
 ---
 
 You map the codebase. You do not implement. You do not edit.

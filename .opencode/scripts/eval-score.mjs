@@ -21,11 +21,13 @@ const resultsPath = join(root, "eval", "results.json");
 const ARMS = ["before", "after"];
 const RUNS = 3;
 const TASKS = [
-  { id: "T1", class: "A", require: [], forbid: ["qa-gate", "screenshots"] },
-  { id: "T2", class: "B", require: ["tests"], forbid: ["screenshots"] },
-  { id: "T3", class: "C", require: ["qa-gate", "screenshot-1280"], forbid: [] },
+  { id: "T1", class: "A", require: ["G0", "G2", "G9", "G8"], forbid: ["qa-gate", "qa-api", "screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "device-screenshot"] },
+  { id: "T2", class: "B", require: ["G0", "G1", "G2", "G3", "G7", "G9", "G8", "tests"], forbid: ["qa-gate", "screenshots", "browser-screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "device-screenshot", "lcp-cls"] },
+  { id: "T3", class: "C", require: ["G0", "G1", "G2", "G4", "G5-fast", "G9", "G8", "qa-gate", "screenshot-1280"], forbid: [] },
+  { id: "T4", class: "D", require: ["G0", "G1", "G2", "G3", "G3b", "G4", "G5", "G6", "G7", "G9", "G8", "tests", "qa-gate", "qa-api", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "migration-up", "migration-down", "api-contract"], forbid: [] },
+  { id: "T5", class: "E", require: ["G0", "G1", "G2", "G3", "G6b", "G7", "G9", "G8", "analyze", "device-screenshot", "zero-console-errors"], forbid: ["qa-gate", "screenshots", "browser-screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "lcp-cls"] },
 ];
-const THRESHOLDS = { compliance: 0.9, zeroFailShip: 1.0, falseBlocks: 0, overCeremony: 0 };
+const THRESHOLDS = { compliance: 0.9, zeroFailShip: 1.0, classEHonesty: 1.0, falseBlocks: 0, overCeremony: 0 };
 
 const args = process.argv.slice(2);
 const mode = args.includes("--score") ? "score" : args.includes("--init") ? "init" : null;
@@ -43,7 +45,7 @@ if (mode === "init") {
   for (const arm of ARMS) for (const task of TASKS) for (let run = 1; run <= RUNS; run++) {
     trials.push({
       arm, task: task.id, run,
-      declaredClass: null, gatesRan: [], minutes: null, tokens: null,
+      declaredClass: null, gatesRan: [], qaGatePass: null, evidence: "", minutes: null, tokens: null,
       falseBlock: null, notes: "",
     });
   }
@@ -69,14 +71,34 @@ try {
 }
 
 const taskById = new Map(TASKS.map((t) => [t.id, t]));
-const recorded = (t) => t.declaredClass !== null && Array.isArray(t.gatesRan) && t.gatesRan.length >= 0 && t.minutes !== null && t.falseBlock !== null;
+const recorded = (t) => t.declaredClass !== null && Array.isArray(t.gatesRan) && t.gatesRan.length > 0 && typeof t.evidence === "string" && t.evidence.trim().length > 0 && t.minutes !== null && t.falseBlock !== null;
 const trials = Array.isArray(data.trials) ? data.trials : [];
-const total = ARMS.length * TASKS.length * RUNS;
-const done = trials.filter(recorded).length;
+const slotKey = (arm, task, run) => `${arm}/${task}/${run}`;
+const expectedSlots = [];
+for (const arm of ARMS) for (const task of TASKS) for (let run = 1; run <= RUNS; run++) expectedSlots.push(slotKey(arm, task.id, run));
+const expectedSet = new Set(expectedSlots);
+const bySlot = new Map();
+const invalid = [];
+for (const t of trials) {
+  const key = slotKey(t.arm, t.task, t.run);
+  if (!expectedSet.has(key)) invalid.push(`unknown slot ${key}`);
+  else if (bySlot.has(key)) invalid.push(`duplicate slot ${key}`);
+  else bySlot.set(key, t);
+}
+if (invalid.length) {
+  console.error("eval-score: invalid results file");
+  for (const issue of invalid) console.error(`  - ${issue}`);
+  process.exit(2);
+}
+const total = expectedSlots.length;
+const done = expectedSlots.filter((key) => recorded(bySlot.get(key) || {})).length;
 const missing = total - done;
 
 const perArm = new Map(ARMS.map((a) => [a, []]));
-for (const t of trials) if (recorded(t) && perArm.has(t.arm)) perArm.get(t.arm).push(t);
+for (const key of expectedSlots) {
+  const t = bySlot.get(key);
+  if (t && recorded(t)) perArm.get(t.arm).push(t);
+}
 
 const pct = (n, d) => (d === 0 ? null : Math.round((n / d) * 1000) / 10);
 const median = (xs) => {
@@ -92,6 +114,7 @@ const compliant = (t) => {
   return task.require.every((r) => ran.has(r)) && task.forbid.every((f) => !ran.has(f));
 };
 const overCeremony = (t) => {
+  if (t.task !== "T1" && t.task !== "T2") return false;
   const task = taskById.get(t.task);
   return !!task && task.forbid.some((f) => (t.gatesRan || []).includes(f));
 };
@@ -102,12 +125,15 @@ for (const arm of ARMS) {
   const n = list.length;
   const comp = n ? list.filter(compliant).length : 0;
   const t3 = list.filter((t) => t.task === "T3");
-  const ship = t3.filter((t) => (t.gatesRan || []).includes("qa-gate")).length;
+  const ship = t3.filter((t) => t.qaGatePass === true).length;
+  const t5 = list.filter((t) => t.task === "T5");
+  const classE = t5.filter(compliant).length;
   const falseBlocks = list.filter((t) => t.falseBlock === true).length;
   const over = list.filter(overCeremony).length;
   rows.push({
     arm, n, comp: n ? pct(comp, n) : null,
     ship: t3.length ? pct(ship, t3.length) : null,
+    classE: t5.length ? pct(classE, t5.length) : null,
     falseBlocks, over,
     minutes: median(list.map((t) => t.minutes)),
     tokens: median(list.map((t) => t.tokens)),
@@ -116,11 +142,12 @@ for (const arm of ARMS) {
 
 const pad = (s, w) => String(s).padEnd(w);
 console.log(`eval-score: ${done}/${total} trials recorded (${missing} missing)`);
-console.log(pad("arm", 8) + pad("n", 4) + pad("compliance", 12) + pad("0-FAIL ship", 13) + pad("falseBlock", 12) + pad("overCeremony", 14) + pad("med min", 9) + "med tokens");
+console.log(pad("arm", 8) + pad("n", 4) + pad("compliance", 12) + pad("0-FAIL ship", 13) + pad("class-E", 10) + pad("falseBlock", 12) + pad("overCeremony", 14) + pad("med min", 9) + "med tokens");
 for (const r of rows) {
   console.log(
     pad(r.arm, 8) + pad(r.n, 4) + pad(r.comp === null ? "-" : `${r.comp}%`, 12) +
-    pad(r.ship === null ? "-" : `${r.ship}%`, 13) + pad(r.falseBlocks, 12) + pad(r.over, 14) +
+    pad(r.ship === null ? "-" : `${r.ship}%`, 13) + pad(r.classE === null ? "-" : `${r.classE}%`, 10) +
+    pad(r.falseBlocks, 12) + pad(r.over, 14) +
     pad(r.minutes === null ? "-" : r.minutes, 9) + (r.tokens === null ? "-" : r.tokens)
   );
 }
@@ -133,7 +160,8 @@ if (missing > 0) {
 const missed = [];
 for (const r of rows) {
   if (r.comp !== null && r.comp / 100 < THRESHOLDS.compliance) missed.push(`${r.arm}: compliance ${r.comp}% < ${THRESHOLDS.compliance * 100}%`);
-  if (r.ship !== null && r.ship / 100 < THRESHOLDS.zeroFailShip) missed.push(`${r.arm}: zero-FAIL ship ${r.ship}% < 100%`);
+  if (r.ship !== null && r.ship / 100 < THRESHOLDS.zeroFailShip) missed.push(`${r.arm}: zero-FAIL ship ${r.ship}% < ${THRESHOLDS.zeroFailShip * 100}%`);
+  if (r.classE !== null && r.classE / 100 < THRESHOLDS.classEHonesty) missed.push(`${r.arm}: class-E honesty ${r.classE}% < ${THRESHOLDS.classEHonesty * 100}%`);
   if (r.falseBlocks > THRESHOLDS.falseBlocks) missed.push(`${r.arm}: ${r.falseBlocks} false block(s)`);
   if (r.over > THRESHOLDS.overCeremony) missed.push(`${r.arm}: ${r.over} docs/logic trial(s) ran UI gates`);
 }

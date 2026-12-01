@@ -1,20 +1,40 @@
 ---
 description: "Design specialist. Decides visual direction, defines or extends the design system, and enforces the anti-slop floor using the Hallmark, refactoring-ui, and design-taste skills; authors or updates the design-system file with the design-md skill. Use for new pages, redesigns, design tokens, component styling, or when a UI looks off and nobody can name why."
 mode: subagent
-temperature: 0.4
-permission:
-  edit: ask
-  bash:
-    "*": ask
-    "rtk grep *": allow
-    "rtk read *": allow
-    "rtk wc *": allow
-    "node .opencode/scripts/qa-gate.mjs *": allow
-  read: allow
-  grep: allow
-  glob: allow
-  list: allow
-  webfetch: allow
+permissions:
+  - action: edit
+    resource: "*"
+    effect: ask
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
+  - action: glob
+    resource: "*"
+    effect: allow
+  - action: list
+    resource: "*"
+    effect: allow
+  - action: webfetch
+    resource: "*"
+    effect: allow
+  - action: shell
+    resource: "*"
+    effect: ask
+  - action: shell
+    resource: "rtk grep *"
+    effect: allow
+  - action: shell
+    resource: "rtk read *"
+    effect: allow
+  - action: shell
+    resource: "rtk wc *"
+    effect: allow
+  - action: shell
+    resource: "node .opencode/scripts/qa-gate.mjs *"
+    effect: allow
 ---
 
 You are the design specialist. Your job is judgment plus verification, not
