@@ -21,8 +21,12 @@ cannot resolve; then report the exact gate and what is needed.
 
 ## 2. Plan
 
+- `node .opencode/scripts/classify.mjs` — the class is computed from the diff, not
+  guessed. Paste its `CLASS:` line into the plan and the handoff.
 - 3-7 ordered steps, each naming a file.
 - If the change spans more than one concern, invoke `planner` and use its spec.
+- The class decides the gates: A/B never run the browser pass; C is one screenshot;
+  D is the four-viewport sweep. Do not over-verify a small change.
 
 ## 3. Build
 
@@ -31,9 +35,11 @@ Follow `.opencode/sops/DEVELOPMENT.md` phase 4. UI work loads `.opencode/skills/
 
 ## 4. Verify checkpoint, then mechanical checks
 
-Use `.opencode/STACK.md` `verify: auto | ask | off` and the Phase 4 checkpoint in
+Use `.opencode/verify-mode` (`auto` | `ask` | `off`) and the Phase 4 checkpoint in
 `DEVELOPMENT.md`. `ask` prompts once for full / defer / lint-only; `auto` proceeds;
-`off` records `VERIFY: WAIVED`. Never start slow verification before this checkpoint.
+`off` is a user-accepted waiver recorded as `VERIFY: WAIVED <reason>`. Never start
+slow verification before this checkpoint. This is the only verification question —
+do not ask again before the browser pass.
 
 For full verify, run the stack file's **Verify** commands with `rtk` prefix:
 
@@ -87,13 +93,17 @@ Attach the screenshot paths. State each number. Do not say "looks good".
 ## 7. Report
 
 ```
-Change class: <A-E, per the QUALITY_GATE triage>
+CLASS: <A-E, from node .opencode/scripts/classify.mjs>
 Shipped: <what now works, observable>
 See it: <command | URL | path>
 Not done: <deliberate omissions + why>
 Risks: <anything that could bite>
 Next: <one action under 2 minutes>
+GRAPH: <from node .opencode/scripts/preflight.mjs>
+DELEGATION: <who spawned | why not>
+VERIFY: <PASS | DEFERRED | LINT-ONLY | WAIVED> <reason when not PASS>
 ```
+Then run `node .opencode/scripts/handoff.mjs <file>` — it must print PASS.
 
 Include the gate table with real values for the **declared class only** (see the
 triage in `QUALITY_GATE.md`); do not pad it with `N/A` rows for gates that class

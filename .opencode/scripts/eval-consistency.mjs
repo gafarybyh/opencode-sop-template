@@ -32,6 +32,9 @@ const REQUIRED = [
   ".opencode/scripts/install-git-hooks.ps1",
   ".opencode/scripts/qa-perf.mjs",
   ".opencode/scripts/qa-api.mjs",
+  ".opencode/scripts/classify.mjs",
+  ".opencode/scripts/preflight.mjs",
+  ".opencode/scripts/handoff.mjs",
   ".opencode/scripts/vendor/axe.min.js",
   ".opencode/sops/stacks/_backend.md",
   ".opencode/plugins/qa-gate-guard.js",
@@ -173,7 +176,7 @@ const mustNotContain = (file, pattern, message) => {
   if (existsSync(p) && pattern.test(readFileSync(p, "utf8"))) findings.push(`${file}: ${message}`);
 };
 
-mustContain(".opencode/sops/DEVELOPMENT.md", /Fast-path Class A[^\n]*G0,G2,G9,G8/, "Fast-path must name the Class-A gates from QUALITY_GATE");
+mustContain(".opencode/sops/DEVELOPMENT.md", /classify\.mjs` must print `CLASS: A/, "Fast-path must verify the class with classify.mjs before starting");
 mustNotContain(".opencode/sops/DEVELOPMENT.md", /Gate 7 waived/, "G7 is N/A for Class A, never waived");
 mustContain(".opencode/commands/ui-audit.md", /node \.opencode\/scripts\/qa-gate\.mjs/, "UI audit must route through qa-gate");
 mustNotContain(".opencode/commands/ui-audit.md", /node \.opencode\/skills\/hallmark\/scripts\/sloplint\.mjs/, "UI audit must not run raw sloplint");
@@ -198,8 +201,34 @@ mustNotContain(".opencode/ci/qa-gate.yml", /QA_API_DIR:\s*server/, "CI must disc
 mustContain(".opencode/scripts/check-template.ps1", /'explore'/, "template checker must verify the explore agent loads");
 mustContain(".opencode/scripts/check-template.ps1", /SUBAGENT_BRIEF\.md/, "template checker must require SUBAGENT_BRIEF.md");
 mustContain(".opencode/scripts/check-template.ps1", /no-write idempotent/, "template checker must exercise installer idempotence");
-mustContain(".opencode/sops/stacks/_template.md", /Verify mode:\s*<auto\|ask\|off>/, "stack template must persist verify mode");
+mustContain(".opencode/sops/stacks/_template.md", /\.opencode\/verify-mode/, "stack template must point verify mode at .opencode/verify-mode");
+mustNotContain(".opencode/sops/stacks/_template.md", /Verify mode:\s*<auto\|ask\|off>/, "verify mode must not live inside STACK.md (stack re-detect would wipe it)");
+mustContain(".opencode/sops/DEVELOPMENT.md", /\.opencode\/verify-mode/, "verify mode state file must be named in DEVELOPMENT.md");
+mustNotContain(".opencode/sops/DEVELOPMENT.md", /Persist the choice in `\.opencode\/STACK\.md`/, "verify mode must not be persisted in STACK.md");
+mustNotContain(".opencode/sops/QUALITY_GATE.md", /A handoff with `VERIFY: DEFERRED` or `WAIVED` is not Done/, "WAIVED (user-accepted) and DEFERRED (postponed) must stay distinct, not both 'not Done'");
+mustContain(".opencode/sops/CONTEXT.md", /known single file/i, "CONTEXT must exempt a known single file from graphify-first (Fast-path)");
+mustNotContain(".opencode/sops/DEVELOPMENT.md", /\(phases 0a-7\)/, "phase heading must read 0-7, not 0a-7 (drift vs agents/AGENTS)");
+mustNotContain(".opencode/sops/QUALITY_GATE.md", /Ask the user first\.\*\* Screenshots/, "Gate 5 must reuse the Phase 4 checkpoint, not ask a second time");
+mustNotContain(".opencode/sops/DEVELOPMENT.md", /\*\*Ask the user before the browser pass/, "Phase 6 must reuse the Phase 4 checkpoint, not ask a second time");
+mustNotContain(".opencode/sops/DESIGN_LAW.md", /Ask the user before the browser pass/, "DESIGN_LAW must reuse the Phase 4 checkpoint, not ask a second time");
+mustNotContain(".opencode/commands/build-ui.md", /Ask the user before the browser pass/, "build-ui must reuse the Phase 4 checkpoint, not ask a second time");
+mustNotContain("AGENTS.md", /ask before the browser pass/, "AGENTS.md must reuse the Phase 4 checkpoint, not ask a second time");
 mustContain(".opencode/commands/ship.md", /Verify checkpoint/, "ship must route Phase 4 into the verify checkpoint");
+mustContain(".opencode/commands/ship.md", /VERIFY:\s*</, "ship handoff must include the VERIFY status line (Gate 8)");
+mustNotContain(".opencode/agents/ui-designer.md", /then screenshots, then a11y/, "ui-designer must not run Phase 5/6 (primary owns browser verification)");
+mustContain(".opencode/agents/reviewer.md", /rtk go test\*/, "reviewer must be able to verify a Go stack");
+mustContain(".opencode/agents/reviewer.md", /rtk cargo test\*/, "reviewer must be able to verify a Rust stack");
+mustContain(".opencode/agents/reviewer.md", /rtk flutter test\*/, "reviewer must be able to verify a Flutter stack");
+mustContain(".opencode/sops/CONTEXT.md", /read-only subagents[\s\S]*write: deny/i, "CONTEXT must state read-only subagents cannot write artifacts");
+mustContain("AGENTS.md", /G0-G9/, "AGENTS.md must point at the full G0-G9 gate set (never enumerate a partial set)");
+mustContain(".opencode/sops/DEVELOPMENT.md", /classify\.mjs/, "Phase 3 must compute the class via classify.mjs (not guess it)");
+mustContain(".opencode/sops/DEVELOPMENT.md", /preflight\.mjs/, "Phase 1 must run preflight.mjs for the GRAPH token");
+mustContain(".opencode/sops/DEVELOPMENT.md", /handoff\.mjs/, "Phase 7 must validate the handoff via handoff.mjs");
+mustContain(".opencode/sops/QUALITY_GATE.md", /DELEGATION:/, "Gate 8 must require the DELEGATION token");
+mustContain(".opencode/sops/QUALITY_GATE.md", /GRAPH:/, "Gate 8 must require the GRAPH token");
+mustContain(".opencode/commands/ship.md", /classify\.mjs/, "ship must compute the class via classify.mjs");
+mustContain(".opencode/agents/develop.md", /classify\.mjs/, "develop working-style must route class through classify.mjs");
+mustNotContain(".opencode/sops/DEVELOPMENT.md", /Declare: `Fast-path Class A/, "Fast-path class must come from classify.mjs, not a hand-typed declaration");
 mustContain(".opencode/commands/build-ui.md", /verify checkpoint/, "build-ui must route Phase 4 into the verify checkpoint");
 mustContain(".opencode/ci/qa-gate.yml", /backend manifest exists but no qa-api\.config\.json/, "CI must fail when a detected backend lacks qa-api.config.json");
 mustContain(".opencode/ci/qa-gate.yml", /sop-consistency:/, "installed project CI must run SOP consistency checks");

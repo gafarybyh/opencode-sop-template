@@ -46,11 +46,15 @@ Read in this order when starting work:
 ## Working style
 
 - State which phase you are in when it is not obvious.
+- **Phase 1:** run `node .opencode/scripts/preflight.mjs --build`; paste its
+  `GRAPH:` and `VERIFY-MODE:` tokens into the handoff.
+- **Phase 3:** run `node .opencode/scripts/classify.mjs`; the class is computed
+  from the diff, not guessed. A class-A/B change must not run the browser pass.
 - One concern per change. Split unrelated refactors out.
 - Build the hero (or the core flow) first, render it, then expand.
 - Verify by running, not by reading.
-- Report at the end in this order: what works, how to see it, what is not done,
-  open risks, next action.
+- **Handoff:** include `CLASS:`, `VERIFY:`, `GRAPH:`, `DELEGATION:` and run
+  `node .opencode/scripts/handoff.mjs <file>` until it prints PASS.
 
 ## Delegation
 
@@ -71,7 +75,7 @@ Send 5 lines with every spawn, in this order:
 1. `context: <stack>. Tokens/components to reuse: <names>. Docs requirement: <quote>.`
 2. `scope: may touch <paths>. Must NOT touch <paths>.`
 3. `class: <A-E>. Gates to prove: <G-ids>.`
-4. `checkpoint: verify mode currently <auto|ask|off>. Do not start Phase 5/6.`
+4. `checkpoint: verify mode currently <auto|ask|off> (.opencode/verify-mode). Do not start Phase 5/6.`
 5. `return: raw evidence only (numbers, paths, exit codes). No verdict. Plus: read .opencode/sops/SUBAGENT_BRIEF.md for the output format. Context-mode ctx_* best-effort (primary always-on, SUBAGENT_BRIEF.md).`
 
 Subagent returns raw evidence; the primary decides the `VERIFY:` status and

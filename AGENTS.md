@@ -106,12 +106,15 @@ Any user-visible change:
 1. Load `.opencode/skills/hallmark` (new page) or `.opencode/skills/refactoring-ui` (existing UI).
 2. Apply `.opencode/sops/DESIGN_LAW.md` — all three layers.
 3. Verify the design floor with `node .opencode/scripts/qa-gate.mjs` (runs
-   `sloplint --render`), then ask before the browser pass (screenshots +
-   DevTools). Declined -> record `WAIVED G5/G6`.
+   `sloplint --render`), then run the browser pass only if the Phase 4 verify
+   checkpoint said "full verify" (do not ask again). Deferred/waived -> record
+   `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>`.
 
 Enforcement: a pre-commit hook (`.opencode/scripts/install-git-hooks.ps1`) blocks
-stale UI/backend evidence, and CI (`.opencode/ci/qa-gate.yml`) backs G2/G3b/G4/G6.
-G5 screenshots remain reviewer-audited because CI cannot judge visual evidence.
+stale UI/backend evidence, and CI (`.opencode/ci/qa-gate.yml`) backs the mechanical
+gates (G2, G3b, G4, G6). G5 screenshots remain reviewer-audited because CI cannot
+judge visual evidence. The full gate set is **G0-G9** (plus G3b, G6b) — defined
+only in `.opencode/sops/QUALITY_GATE.md`; never enumerate it from memory.
 
 The 16-item floor is non-waivable. The concrete ban table is match-and-refuse.
 
@@ -119,11 +122,16 @@ The 16-item floor is non-waivable. The concrete ban table is match-and-refuse.
 
 `.opencode/sops/QUALITY_GATE.md` is the single source of truth for every gate;
 do not restate thresholds elsewhere. Done = every applicable gate passed or
-explicitly waived with a user-accepted reason. Declare the **change class** (A-E,
-per the QUALITY_GATE triage) in the handoff; it sets which gates apply. The hook
-enforces stale UI/backend evidence; CI backs G2/G3b/G4/G6. G5 screenshots are
-declared and audited at review — so the class must match the diff, not dodge it.
-Handoff order: what works, how to see it, what is not done, risks, next action.
+explicitly waived with a user-accepted reason. The **change class** sets which
+gates apply and is **computed, not guessed** — run `node .opencode/scripts/classify.mjs`
+at Phase 3 and paste its `CLASS:` line. The hook enforces stale UI/backend
+evidence; CI backs G2/G3b/G4/G6. G5 screenshots are declared and audited at
+review — so the class must match the diff, not dodge it.
+
+Handoff carries these tokens (checked by `node .opencode/scripts/handoff.mjs <file>`):
+`CLASS:`, `VERIFY:`, `GRAPH:` (from `preflight.mjs`), `DELEGATION:` — plus the
+five sections (what works, how to see it, what is not done, risks, next action).
+A handoff that does not pass `handoff.mjs` is not Done.
 
 ## Communication
 

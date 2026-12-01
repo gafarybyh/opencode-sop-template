@@ -31,8 +31,9 @@ say so.
 5. Build the hero alone. Render it during implementation for feedback. Then build
    the rest of the page. This tracer render is not Phase 6 evidence.
 6. Before the full sweep, apply the Phase 4 verify checkpoint from
-   `DEVELOPMENT.md` (`verify: auto | ask | off`). For `ask`, prompt once for full /
-   defer / lint-only. Only full verify proceeds to the sweep below.
+   `DEVELOPMENT.md` (`.opencode/verify-mode`: `auto` | `ask` | `off`). For `ask`,
+   prompt once for full / defer / lint-only. Only full verify proceeds to the
+   sweep below. This is the only verification question; the sweep does not ask again.
 7. Sweep:
 
 ```bash
@@ -43,8 +44,10 @@ Fix every FAIL. Fix or waive every REFLEX with real evidence in the CSS stamp.
 
 ## Verification beyond sloplint
 
-**Ask the user before the browser pass.** If declined, record `WAIVED G5/G6` and
-state "UI not visually verified".
+The Phase 4 verify checkpoint (`DEVELOPMENT.md`) already asked; do not ask again.
+If the user chose "full verify", run the browser pass; if they deferred or waived
+it, record `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>` and state "UI not visually
+verified".
 
 - Screenshots per class (C: 1280 only; D: 320 / 768 / 1280 / 1440) via the `playwright-cli` CLI.
 - `chrome-devtools` MCP against the production/preview server: console, network,

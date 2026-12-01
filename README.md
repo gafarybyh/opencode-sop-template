@@ -49,8 +49,8 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
   delegates to the `ui-designer`, `reviewer`, `planner`, and `explore` subagents —
   each with the right permissions (reviewers and explore cannot edit).
 - **Verify checkpoint, not blind verify.** After Phase 4 the agent asks once per
-  task: full verify / skip (defer) / lint-only. Persisted in `.opencode/STACK.md`
-  as `verify: auto | ask | off`; the handoff records `VERIFY: PASS | DEFERRED |
+  task: full verify / skip (defer) / lint-only. Persisted in `.opencode/verify-mode`
+  (one word, default `ask`); the handoff records `VERIFY: PASS | DEFERRED |
   LINT-ONLY | WAIVED`.
 - **Two-layer install.** The SOP is copied per project; machine tools, plugins
   and MCP servers are installed once per PC.
@@ -220,7 +220,7 @@ my-app/
 | `.opencode/plugins/graphify-auto-update.js` | Runs `graphify update .` after edits (debounced, flushed on idle) |
 | `.opencode/plugins/qa-gate-guard.js` | Prepends a one-line reminder to run `qa-gate` before claiming a UI done (same echo mechanism as graphify; silent when the gate is fresh and clean) |
 | `.opencode/mcp/` | Why these MCP servers, the config snippet, install steps |
-| `.opencode/scripts/` | Install (via `Setup.bat`) + quality gates (`qa-gate`, `qa-perf`, `qa-api`, `eval-*`) + hooks. List lengkap di folder. |
+| `.opencode/scripts/` | Install (via `Setup.bat`) + quality gates (`qa-gate`, `qa-perf`, `qa-api`, `eval-*`) + model-independent gates (`classify` → class A-E, `preflight` → `GRAPH:`/`VERIFY-MODE:` tokens, `handoff` → Gate 8 token check) + hooks. List lengkap di folder. |
 | `.opencode/ci/` | `qa-gate.yml` — CI backstop for G2 build/test, G3b API, G4 design, G6 perf/a11y, and release SBOM |
 | `eval/` | Trial results for the compliance eval (`.opencode/sops/EVAL.md`); create with `node .opencode/scripts/eval-score.mjs --init`. Per-machine, gitignored |
 

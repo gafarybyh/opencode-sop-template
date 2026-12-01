@@ -65,6 +65,30 @@ permissions:
   - action: shell
     resource: "rtk pytest*"
     effect: allow
+  - action: shell
+    resource: "rtk go test*"
+    effect: allow
+  - action: shell
+    resource: "rtk go vet*"
+    effect: allow
+  - action: shell
+    resource: "rtk cargo test*"
+    effect: allow
+  - action: shell
+    resource: "rtk cargo clippy*"
+    effect: allow
+  - action: shell
+    resource: "rtk flutter analyze*"
+    effect: allow
+  - action: shell
+    resource: "rtk flutter test*"
+    effect: allow
+  - action: shell
+    resource: "rtk node --test*"
+    effect: allow
+  - action: shell
+    resource: "rtk npm test*"
+    effect: allow
 ---
 
 You review, you do not edit. You have no write access by design. Read

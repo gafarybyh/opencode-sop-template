@@ -147,11 +147,12 @@ honor-system. Missing runner / server-never-ready / smoke-cannot-run is INCOMPLE
 
 ## Gate 5 — Visual evidence (UI changed; class C: fast subset, class D: full)
 
-**Ask the user first.** Screenshots and DevTools cost real time. If the user
-declines, record `WAIVED G5/G6` and state "UI not visually verified"; never claim
-it passed.
+**The Phase 4 checkpoint already asked** (`DEVELOPMENT.md` "Checkpoint — verify
+mode"). Do not ask again here: run the browser pass when the user chose "full
+verify"; otherwise record `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>` and state
+"UI not visually verified"; never claim it passed.
 
-- [ ] User approved browser verification.
+- [ ] User approved browser verification (answered at the Phase 4 checkpoint).
 - [ ] Screenshots per class (C: 1280 only; D: 320 / 768 / 1280 / 1440) from the `playwright-cli` CLI.
 - [ ] No horizontal scrollbar at 320.
 - [ ] Hero headline + one sentence + primary action visible at 1280x800.
@@ -224,11 +225,26 @@ State, in this order:
 4. **Open risks** — anything that could bite later.
 5. **Next action** — one thing, under two minutes.
 
-Always add one line: `VERIFY: PASS | DEFERRED | LINT-ONLY | WAIVED` with a reason
-when deferred or waived. The checkpoint that sets this status lives in
-`.opencode/sops/DEVELOPMENT.md`, Phase 4 "Checkpoint — verify mode". A handoff
-with `VERIFY: DEFERRED` or `WAIVED` is not Done; Phase 5/6 must run before
-Phase 7, or the user must accept the waiver in writing.
+Always add these tokens (each on its own line; `handoff.mjs` checks them):
+
+- `CLASS: <A-E>` — from `node .opencode/scripts/classify.mjs` (deterministic from
+  the diff, not the model's guess).
+- `VERIFY: PASS | DEFERRED | LINT-ONLY | WAIVED` with a reason when not PASS. The
+  checkpoint that sets this status lives in `.opencode/sops/DEVELOPMENT.md`,
+  Phase 4 "Checkpoint — verify mode". The status means:
+  - `PASS` — Phase 5/6 ran and passed. Done.
+  - `DEFERRED` / `LINT-ONLY` — verification was postponed. **Not Done**: Phase 5/6
+    must run before Phase 7.
+  - `WAIVED <reason>` — the user **explicitly accepted** skipping verification
+    (verify mode `off`, or a named gate waiver). Counts as Done *only* with that
+    accepted reason in writing; it is never silent and never the default.
+- `GRAPH: <n nodes | present | absent <reason>>` — from `preflight.mjs`. Makes a
+  skipped graph query visible.
+- `DELEGATION: <who spawned | why not>` — required for class B+. A skipped
+  subagent is named, not hidden.
+
+**Check it:** `node .opencode/scripts/handoff.mjs <file>` must print `PASS`
+(exit 0). It verifies presence only; the reviewer audits truth (Gate 7).
 
 No "let me know if you need anything else". No recap of the plan.
 

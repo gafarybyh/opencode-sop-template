@@ -93,6 +93,9 @@ ticket list, review, audit, plan) is written to a file; the chat gets `path` +
 one line. **Exception — subagent evidence:** evidence returned to the primary
 owner stays **inline, as raw numbers and paths.** The owner needs it in the
 handoff and cannot act on a path alone. See `.opencode/sops/SUBAGENT_BRIEF.md`.
+**Who writes:** read-only subagents (`planner`, `reviewer`) have `write: deny`,
+so they return the artifact text to the primary; the **primary** writes the file
+and hands back its `path`. Do not ask a read-only subagent to save a file.
 
 ## 3. graphify: query the graph before grepping
 
@@ -116,6 +119,11 @@ adapt `.graphifyignore`, then run `graphify update .`.
 Order: `graphify query` -> `graphify-out/wiki/index.md` -> `GRAPH_REPORT.md`
 (broad review only) -> `rtk grep` + 2-3 file reads. Dirty `graphify-out/` is
 expected; never skip graphify because of it.
+
+**Exception — a known single file.** Reading one file you already identified (a
+typo fix, a one-line tweak, the Fast-path in `DEVELOPMENT.md`) is a direct read,
+not a graph query. Graphify-first applies to "where/what/why in this codebase"
+questions, not to opening a file whose path you already have.
 
 ## 3b. Source of truth — read in this order
 

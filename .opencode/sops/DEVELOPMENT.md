@@ -1,4 +1,4 @@
-# SOP — Web / App Development (phases 0a-7)
+# SOP — Web / App Development (phases 0-7)
 
 End-to-end procedure. Each phase has an exit condition. Do not skip an unmet
 exit; do not loop back without saying why.
@@ -53,20 +53,21 @@ unknown directory.
 
 ## Phase 1 — Understand the codebase
 
-**Exit:** you can name the files you will touch and the pattern you will follow.
-
-If `graphify-out/` is missing: the `.graphifyignore` starter was copied by
-`copy-to-project.ps1`. The agent **adapts** its patterns to this project's
-folder structure (every project differs), then runs `graphify update .`:
+**Exit:** the preflight printed its two tokens, and you can name the files you
+will touch and the pattern you will follow.
 
 ```bash
-graphify query "<feature area>"     # when graphify-out/ exists
-graphify explain "<concept>"
-graphify update .                   # build/update graph from project root (dot = cwd)
+node .opencode/scripts/preflight.mjs --build   # prints GRAPH: ... and VERIFY-MODE: ...
 ```
 
-Read sibling components and nearest tests before writing. Match file naming,
-import style, error handling, and state management.
+- Paste the `GRAPH:` and `VERIFY-MODE:` lines into the handoff. This makes a
+  skipped graph or a skipped verify-mode read **visible**, not silent. `--build`
+  builds the first graph if it is absent; without it you may continue graph-less,
+  but then the token reads `GRAPH: absent <reason>` and the reason is real.
+- With a graph present, query it before grepping: `graphify query "<area>"`,
+  `graphify explain "<concept>"` (see `CONTEXT.md` §3).
+- Read sibling components and nearest tests before writing. Match file naming,
+  import style, error handling, and state management.
 
 ## Phase 2 — Spec (only when >1 file or >1 concern)
 
@@ -84,13 +85,26 @@ import style, error handling, and state management.
 
 ## Phase 3 — Plan
 
-**Exit:** ordered steps, each naming a file, and the **change class** (A–E, per
-the triage in `.opencode/sops/QUALITY_GATE.md`) that says which gates apply.
+**Exit:** ordered steps, each naming a file, and a **change class** (A–E) the
+**script computed** — not the model.
 
+```bash
+node .opencode/scripts/classify.mjs        # prints CLASS: <A-E> + GATES: + reason
+```
+
+- Paste the `CLASS:` line into the plan and the handoff. It is deterministic from
+  the diff: same diff, same class, any model. The class can be **raised** (say
+  why: "this touches several screens"), never lowered below what the diff forces.
+- The class decides which gates run (triage in `.opencode/sops/QUALITY_GATE.md`).
+  A class-A/B change **must not** run the browser pass; a wrong-lower class is a
+  false claim.
 - **Spawn trigger 2 — `planner` (plan):** new module or non-obvious data flow -> the
   `planner` subagent writes the ticketed plan. Otherwise 3-7 numbered steps inline.
 - **Spawn trigger 3 — `explore`:** codebase exploration across >3 files -> the `explore`
   subagent (`graphify query` first). ≤3 files: primary reads them directly.
+- **Delegation line:** the handoff carries `DELEGATION: <who spawned | why not>`.
+  Skipping a subagent is allowed but named, so it is a decision, not a default.
+  `node .opencode/scripts/handoff.mjs <file>` flags it missing for class B+.
 
 ## Project structure (greenfield only)
 
@@ -152,15 +166,18 @@ Rules:
 ### Checkpoint — verify mode (Phase 4 -> Phase 5 gate)
 
 Phase 5 and Phase 6 are the slowest parts of the SOP. Never start them
-blindly. When Phase 4 exit is met, stop and ask **once per task**:
+blindly. When Phase 4 exit is met, stop and ask **once per task**. This is the
+**only** verification question in the SOP; the browser pass in Phase 6 reuses the
+answer instead of asking again.
 
 > Build selesai. Verify mode: **full verify sekarang / skip dulu (lanjut coding) / hanya lint cepat**?
 
-- **full verify sekarang** — run Phase 5, then Phase 6 if class C/D.
-- **skip dulu** — do not verify; continue the next build step. Record
-  `VERIFY: DEFERRED` in the handoff. Phase 5/6 must run before Phase 7.
-- **hanya lint cepat** — run only lint on changed files (seconds); skip
-  build, typecheck, tests, screenshots. Record `VERIFY: LINT-ONLY`.
+- **full verify sekarang** — run Phase 5, then Phase 6 (browser pass included) if
+  class C/D. Record `VERIFY: PASS`.
+- **skip dulu** — do not verify now; continue the next build step. Record
+  `VERIFY: DEFERRED`. This is NOT Done: Phase 5/6 must run before Phase 7.
+- **hanya lint cepat** — run only lint on changed files (seconds); skip build,
+  typecheck, tests, screenshots. Record `VERIFY: LINT-ONLY` (not Done).
 
 Rules:
 
@@ -168,11 +185,19 @@ Rules:
   These are seconds, not minutes; never ask for them.
 - One question per task, not per command. If the user already picked a mode
   this session, reuse it, do not re-ask every file.
-- Persist the choice in `.opencode/STACK.md` as `verify: auto | ask | off`
-  (default `ask`). `auto` skips the question and runs full verify; `off`
-  skips Phase 5/6 entirely and records `VERIFY: WAIVED`.
-- A deferred or waived verify blocks Phase 7. The handoff must state
-  `VERIFY: PASS | DEFERRED | LINT-ONLY | WAIVED` with the reason.
+- Persist the choice in **`.opencode/verify-mode`** (one word: `auto` | `ask` |
+  `off`; default `ask`). It is a dedicated state file, separate from
+  `.opencode/STACK.md`, so re-detecting the stack never wipes it.
+  - `auto` skips the question and runs full verify.
+  - `off` means the user has **explicitly accepted skipping verification**. It
+    is a recorded, user-accepted waiver: record `VERIFY: WAIVED <reason>`, and
+    the handoff may count as Done **only** because the user accepted it (Gate 8:
+    "or the user must accept the waiver in writing"). It is never silent and
+    never the default.
+- `DEFERRED` (skip-now) blocks Phase 7; `WAIVED` (user set `off`) does not, but
+  must name the accepted reason. Do not conflate the two.
+- The handoff must state `VERIFY: PASS | DEFERRED | LINT-ONLY | WAIVED` with the
+  reason when not PASS.
 - Class A (docs/config) never triggers this checkpoint — lint only, no build.
 
 ## Phase 5 — Verify (mechanical)
@@ -233,9 +258,10 @@ zero red console errors).
   at 320/768/1280/1440; no console errors; no critical a11y issue; LCP < 2.5 s;
   CLS < 0.1 at desktop 1440.
 
-**Ask the user before the browser pass.** Screenshots and DevTools are slow. If
-declined, record `WAIVED G5/G6`, state "UI not visually verified", and continue.
-Never tick a visual gate without evidence.
+**The browser pass is covered by the Phase 4 checkpoint** — do not ask again. If
+the user picked "full verify", run it; if they picked "skip dulu", record
+`VERIFY: DEFERRED` and skip the browser pass; if they picked "hanya lint cepat",
+record `VERIFY: LINT-ONLY` and skip it. Never tick a visual gate without evidence.
 
 ```bash
 node .opencode/scripts/qa-gate.mjs <path>
@@ -276,7 +302,10 @@ biased. `ui-designer` returns evidence; it does not run Phase 6.
 - When auth would change, run the `reviewer` **before Phase 4** (threat-model +
   guardrails) and again at Phase 7 (implementation review).
 - Report: what now works, how to see it, what is deliberately not done, open
-  risks, next action.
+  risks, next action — then `CLASS:`, `VERIFY:`, `GRAPH:`, `DELEGATION:` tokens.
+- **Check it:** `node .opencode/scripts/handoff.mjs <handoff-file>` must print
+  `PASS` (exit 0). It checks token presence, not truth — truth is audited by the
+  `reviewer` (Gate 7). A missing token is a Gate 8 fail, not a style nit.
 
 Never claim a UI looks right without Phase 6 evidence.
 
@@ -294,11 +323,13 @@ isolated function, config value tweak, comment/doc line.
 
 **Fast-path steps (5):**
 
-1. Declare: `Fast-path Class A — 1 file <path>, gates G0,G2,G9,G8` (G2 = lint the changed file only).
+1. Confirm the class: `node .opencode/scripts/classify.mjs` must print `CLASS: A`
+   (or B for a one-file logic fix). If it prints C/D/E, this is not Fast-path —
+   take the full procedure. G2 = lint the changed file only.
 2. Edit. If lint/build command unclear, one `ctx_execute(file: path)` read; else grep + direct read only.
 3. Verify: `rtk git diff --stat` + lint changed file only + `git diff` review by primary (G7 is N/A for class A, not waived).
-4. Handoff 3 lines: what works, `VERIFY: PASS` + gate evidence, what is not done. No subagents, no planner, no explore, no Phase 0b, no graphify (primary reads files directly).
-5. Escalate notice (do this first): if the diff needs a second file or a shared component, stop Fast-path → full procedure Phase 2/3, declare proper class. Gate 7 review applies.
+4. Handoff 3 lines: what works, `VERIFY: PASS` + gate evidence, what is not done, plus `CLASS:`/`GRAPH:`/`DELEGATION:` tokens. No subagents, no planner, no explore, no Phase 0b, no graphify (a single file is read directly; the graphify-first rule in `CONTEXT.md` §3 applies only when a graph exists and the question spans the codebase).
+5. Escalate notice (do this first): if the diff needs a second file or a shared component, stop Fast-path → full procedure Phase 2/3, re-run classify.mjs. Gate 7 review applies.
 
 **Bans steal quality in Fast-path:** no edit without lint changed file, no handoff without `git diff --stat` evidence, no self-review claim without re-read diff.
 
