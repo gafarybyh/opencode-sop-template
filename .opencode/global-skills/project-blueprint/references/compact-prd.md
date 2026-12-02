@@ -1,0 +1,38 @@
+# Compact PRD
+
+Write one useful document, normally `docs/PRD.md`. Reuse the existing product
+brief if it already owns these facts. Use the user's language unless the project
+requires another. Remove prompts and omit empty optional sections.
+
+---
+
+# <Project or feature> - Product requirements
+
+Status: draft / approved (only after user approval)
+
+## Goal and users
+
+- Who uses this, what problem they have, and what the first release should do.
+
+## Scope and acceptance
+
+- **US1** (Must) <what the user needs to do>.
+  - Acceptance: Given <context>, when <action>, then <observable result>.
+- Out of scope: <what this release will not do>.
+
+## Constraints
+
+- For web UI: supported devices and any agreed limits. If unclear, keep
+  responsive QA; do not infer desktop-only from the primary audience.
+- Other constraints only if relevant (for example offline use or privacy).
+
+## Open questions
+
+| ID | Question | Owner | Needed by |
+|---|---|---|---|
+| Q1 | <optional decision still open> | <owner if known> | <milestone if known> |
+
+No table is needed if there are no open questions. Record agreed decisions as
+facts; mark undecided details as `TBD`. Do not require a stack, schema, metrics,
+or a separate plan to finish this document. Add links only to relevant files
+that exist after the run.

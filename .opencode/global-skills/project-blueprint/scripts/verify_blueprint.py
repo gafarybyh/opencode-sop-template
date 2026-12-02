@@ -10,11 +10,15 @@ Usage:
     python verify_blueprint.py [docs_dir]        # default: docs
     python verify_blueprint.py docs --strict     # exit 1 on any FAIL
     python verify_blueprint.py docs --questions  # print all open questions as one table
+    python verify_blueprint.py docs --file PRD.md  # verify only selected Markdown files
+    Repeat --file to add paths relative to the docs directory.
 
 Exit code: 0 if no FAIL (warnings allowed), 1 if any FAIL (with --strict always
 on FAIL). ASCII-only output.
 """
+import argparse
 import os
+from pathlib import Path
 import re
 import sys
 
@@ -45,7 +49,7 @@ def collect_md(root):
     out = []
     for dirpath, _, files in os.walk(root):
         for fn in files:
-            if fn.endswith(".md"):
+            if fn.lower().endswith(".md"):
                 out.append(os.path.join(dirpath, fn))
     return sorted(out)
 
@@ -230,15 +234,33 @@ def print_questions(root, files):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    strict = "--strict" in sys.argv
-    questions_only = "--questions" in sys.argv
-    root = args[0] if args else "docs"
-    if not os.path.isdir(root):
-        print("ERROR: docs dir not found: %s" % root)
-        return 2
-    files = collect_md(root)
-    if questions_only:
+    parser = argparse.ArgumentParser(description="Check blueprint Markdown files under docs/.")
+    parser.add_argument("docs_dir", nargs="?", default="docs")
+    parser.add_argument("--file", action="append", default=[], metavar="PATH",
+                        help="Markdown path relative to docs_dir; repeat to select multiple files")
+    parser.add_argument("--strict", action="store_true", help="exit nonzero on any failure (default)")
+    parser.add_argument("--questions", action="store_true", help="list open questions only")
+    args = parser.parse_args()
+    docs = Path(args.docs_dir).resolve()
+    if not docs.is_dir():
+        parser.error("docs dir not found: %s" % docs)
+    root = str(docs)
+    if args.file:
+        selected = set()
+        for name in args.file:
+            rel = Path(name)
+            target = (docs / rel).resolve()
+            if rel.anchor or docs not in target.parents or target.suffix.lower() != ".md":
+                parser.error("--file must name a Markdown file inside docs_dir: %s" % name)
+            if not target.is_file():
+                parser.error("--file not found: %s" % name)
+            selected.add(str(target))
+        files = sorted(selected)
+    else:
+        files = collect_md(root)
+    if not files:
+        parser.error("no Markdown files found in docs_dir: %s" % docs)
+    if args.questions:
         print("verify_blueprint --questions: %d markdown files under %s" % (len(files), root))
         print_questions(root, files)
         return 0

@@ -7,19 +7,29 @@ Run it every time; a blueprint is not done until this gate passes.
 
 - **Run it as an independent check.** Prefer the `reviewer` subagent so the author
   is not the only reviewer. The author re-reading their own work is not verification.
-- **Output a table**, one row per check: `Check | PASS / FAIL / WAIVED | Evidence`
-  (name the file + line, or the command output, that proves it). "Looks fine" is not
-  evidence.
+- **Output a table**: `Check | PASS / FAIL / WAIVED / N/A | Evidence`. Cite
+  files, lines, or command output. `N/A` means the check does not apply to the
+  agreed scope, not that a requested file or a required input is missing.
 - **Fix or waive.** Fix every FAIL. If a FAIL is genuinely acceptable, record it as
   `WAIVED` with the user-accepted reason. Never report "done" while a check FAILs
   silently.
-- **Mechanical checks first.** Run `scripts/verify_blueprint.py docs` (if the skill's
-  scripts folder is available) to clear the mechanical and ID-origin checks fast,
-  then do the semantic checks by reading the docs.
+- **Mechanical checks first.** From the project root run
+  `rtk python <skill-dir>/scripts/verify_blueprint.py docs --file PRD.md` for a
+  PRD-only run. Repeat `--file` for every agreed Markdown output, including
+  child specs and tasks. Unchanged companion docs may supply links and canonical
+  IDs; do not sweep unrelated legacy docs into a scoped check. Omit `--file`
+  only for an intentional whole-tree audit. Then read the docs for semantic checks.
+- **Apply checks by scope.** A compact PRD still needs usable scope, acceptance
+  criteria, honest assumptions, and valid links. Mark plan structure, cross-doc
+  coverage, schema coverage, and dependency checks N/A when those artifacts are
+  neither requested nor required by the agreed scope. For selected/full runs,
+  apply each check to the relevant requested outputs and their actual sources.
+  A missing requested document is a failure, not N/A. For inherited names or ID
+  formats outside the script's conventions, review traceability manually.
 
-Sections 1-2 are automatable. Sections 3-8 are judgement calls that need reading the
-docs; the script prints candidates (all `USx`/`FRx`/`Qx` referenced vs defined) to
-make them quick.
+The script checks file presence (with `--file`), links to files, encoding,
+plan sizes and frontmatter. Review headings in link fragments, metadata,
+Mermaid, and sections 3-8 manually. The script's ID checks assist that review.
 
 ---
 
@@ -127,9 +137,9 @@ Open questions (`TBD` + `Q#`) are allowed to survive into build - that is the po
 of the table. But the user may want to answer some now, so offer once, do not
 interrogate.
 
-- [ ] Collect every `TBD` / Open Question across all docs into one table:
-      `Q# | Doc | Question | Owner | Needed by`. `scripts/verify_blueprint.py docs
-      --questions` prints this list to start from.
+- [ ] Collect `TBD` / Open Questions relevant to this run into one table:
+      `Q# | Doc | Question | Owner | Needed by`. Add `--questions` to the same
+      verifier command with its scoped `--file` arguments to list question rows.
 - [ ] Ask the user **once** which, if any, they want to answer now - via the
       interactive question tool when available. Present each with a **recommended
       answer + one-line why** (recommended option first), plus 1-2 alternatives, so the

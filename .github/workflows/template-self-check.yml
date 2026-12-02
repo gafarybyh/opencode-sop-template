@@ -19,3 +19,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Tooling regression tests
         run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Blueprint regression tests
+        run: python .opencode/global-skills/project-blueprint/scripts/test_verify_blueprint.py

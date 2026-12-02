@@ -1,19 +1,32 @@
 ---
 name: project-blueprint
-description: "Generate the six planning documents for a project before any code: Product Requirements (PRD), Technical Requirements (TRD), App Flow, Design Brief, Backend Schema, and an Implementation Plan (a thin master index plus per-feature specs and per-task files). Use when the user wants to plan, spec, or blueprint a project or feature, asks for a PRD or spec, or says 'buat blueprint project'. Writes everything under docs/."
-argument-hint: "<project or feature> | <one or more docs> | continue"
-version: 1.0.0
+description: "Write pre-development docs for a project or feature under docs/. Default to one compact PRD, write only selected docs when requested, or create a full linked blueprint for complex work. Use for a PRD, project spec, or 'buat blueprint project'. Does not write application code."
+argument-hint: "<project or feature> | <compact / selected docs / full / continue>"
+version: 1.1.0
 metadata:
   opencode/slash: "true"
 ---
 
 # Project Blueprint
 
-Turn a rough idea into six linked planning documents, written under `docs/`, so an
-agent or a team can build from them instead of guessing. This skill produces
-documents only - it does not write application code.
+Turn a rough idea into planning documents under `docs/`. This skill writes
+planning documents only, never application code.
 
-## Output layout (always under `docs/`)
+## Choose the smallest useful scope
+
+| Mode | Use when | Output |
+|---|---|---|
+| Compact (default) | A small project, a rough idea, or no requested document set | One `docs/PRD.md` using `references/compact-prd.md` (or update the existing equivalent) |
+| Selected | The user names one or more documents or wants a feature spec | Only the requested docs. Use the compact template for PRD-only unless detailed PRD is requested. |
+| Full | The user requests a full blueprint or accepts one for complex work | The applicable documents in the layout below. Mark omitted areas `N/A` with a reason; do not create filler files. |
+
+Reuse the project's existing docs, names, and formats. Add depth later without
+rewriting agreed facts. Before writing, state the mode and target paths. Ask
+only for missing decisions that affect those targets. Never create an unrequested
+prerequisite silently; link an existing equivalent or ask if the missing decision
+or doc is needed for this run.
+
+## Full output layout (only applicable files, under `docs/`)
 
 ```
 docs/
@@ -65,13 +78,13 @@ structure-defining decision, and never stalls on trivia.
   Examples: data store / DB engine, auth model, payment gateway (real vs placeholder),
   money format, whether shoppers have accounts, core entities, whether the API is
   REST/GraphQL. Writing past a BLOCKING question means you are inventing structure.
-- **OPTIONAL** - everything else. Do not stop for it: take the stated default, or the
-  most obvious one, and record it as `TBD` with the question to ask (see the Open
-  Questions table). OPTIONAL questions never block a document.
+- **OPTIONAL** - everything else. Do not stop for it. Use a confirmed default,
+  label a proposed default as an assumption, or record `TBD` with the question.
+  OPTIONAL questions never block a document.
 - **When unsure, default to OPTIONAL.** Only escalate to BLOCKING when two plausible
   answers would produce materially different documents that are expensive to unwind.
 - **State the classification when you ask**, e.g. "BLOCKING: which DB?" vs
-  "OPTIONAL (I will assume X if you do not say)". A BLOCKING question that the user
+  "OPTIONAL: X is proposed, not approved." A BLOCKING question that the user
   cannot answer yet is a decision to stop and say so, not to guess.
 - **Always offer a recommendation.** For every question - BLOCKING and OPTIONAL - lead
   with the option you recommend plus one line of why (grounded in the docs, the stated
@@ -93,27 +106,30 @@ structure-defining decision, and never stalls on trivia.
 
 1. **Ground first.** List `docs/`. If a document already exists, read it and
    extend it - never overwrite silently. Ask before replacing anything.
-2. **Scope the run.** Ask one short list (max 5 questions): which documents to
-   produce, the project/feature name, and anything unknown that changes structure.
-   Classify each as **BLOCKING** or **OPTIONAL** and **attach a recommendation +
-   1-2 alternatives** (see "Question tiers" below); ask them through the interactive
-   question tool when available. Wait for every BLOCKING answer
-   before writing the document it affects; take stated or obvious defaults for
-   OPTIONAL ones.
-3. **Produce upstream -> downstream.** Write in the order above. Each document
-   links to the ones it derives from.
-4. **Split the implementation plan.** The master file is an index; features are one
-   file each; tasks are one file each. Never put task detail in the master.
-5. **Cross-link, do not duplicate.** A fact lives in exactly one document; others
-   point to it by relative link.
-6. **Verify before you report.** Run every check in `references/verification.md`
-   against `docs/` (and `scripts/verify_blueprint.py` for the mechanical ones).
-   Produce a verification table (`Check | PASS/FAIL/WAIVED | Evidence`). Fix
+2. **Scope the run.** Use the requested mode or default to Compact. Ask only
+   unanswered questions that matter to the requested docs, up to 5 at once.
+   Mark each **BLOCKING** or **OPTIONAL** and attach a recommendation and 1-2
+   alternatives. Wait for blocking answers before writing the affected document.
+   Do not ask about DB, auth, or API choices for a PRD that does not depend on them.
+3. **Write the selected docs upstream -> downstream.** Keep unapproved choices
+   as proposals, not facts. For web, record supported devices in the PRD. Keep
+   responsive QA when unclear. Do not create or change `docs/qa-viewports.json`
+   in a blueprint run; flag policy conflicts for separate confirmation. A TRD
+   can propose a stack; `/stack` detects what the project actually uses.
+4. **Split the plan when requested.** The master is an index; features and tasks
+   each get their own files. Do not add a plan to a compact PRD.
+5. **Cross-link, do not duplicate.** Use relative links to actual relevant files
+   that exist at verification time. Treat links in reference templates as examples;
+   omit them when targets are out of scope. Do not invent IDs for missing docs.
+6. **Verify before you report.** Use `references/verification.md` and pass each
+   requested output (including child specs/tasks) as `--file <path-relative-to-docs>`
+   to `scripts/verify_blueprint.py docs`. Review applicable content checks and
+   report `Check | PASS/FAIL/WAIVED/N/A | Evidence`. Give a reason for each N/A. Fix
    failures, or record each as an explicit, user-accepted exception. Do not report
    "done" while any check FAILs silently. Prefer an independent checker (the
    `reviewer` subagent) so the author is not the only reviewer.
 7. **Offer to close open questions (optional, never blocking).** After the docs
-   verify, collect every `TBD` / Open Question across the docs into one table
+   verify, collect every `TBD` / Open Question relevant to this run into one table
    (`Q# | Doc | Question | Owner | Needed by`) and ask the user once which, if any,
    they want to answer now. When you present them, give each question a recommended
    answer (with a one-line why) plus 1-2 alternatives, so the user can accept with one
@@ -163,11 +179,9 @@ structure-defining decision, and never stalls on trivia.
 
 ## Done
 
-Every requested document exists under `docs/`, cross-linked, with the
-implementation plan split into master + features + tasks, **and** it passes
-every check in `references/verification.md` (structure, mechanical, ID
-traceability, single source of truth, data-model coverage, no invented content,
-open questions, lifecycle closure), **and** no BLOCKING question is left
-unresolved (an unanswered BLOCKING question is a stop, not a `TBD`). Done is
-blocked until each check is PASS or an explicitly user-accepted WAIVED. Report the
-paths, the verification table, and the next action.
+Every requested document exists under `docs/`, with valid links and no unresolved
+BLOCKING questions for the agreed scope. Split the implementation plan only when
+it is in scope. All applicable checks pass or have an explicitly user-accepted
+waiver; N/A always needs a reason. Report paths, evidence, and the next action.
+Document verification is not product approval or proof that an app works. Ask
+for scope approval if missing; do not start development as part of this run.

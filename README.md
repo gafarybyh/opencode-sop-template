@@ -199,6 +199,19 @@ my-app/
 
 ---
 
+## Plan before coding with Project Blueprint
+
+Invoke the global `project-blueprint` skill in the target project. Examples:
+
+- **Compact (default):** "Buat PRD ringkas untuk katalog roti. Pelanggan buka dari HP dan laptop. Tidak perlu akun atau pembayaran."
+- **Selected:** "Perbarui PRD dan buat alur pengguna saja."
+- **Full:** "Buat blueprint lengkap untuk sistem pesanan, stok, dan dashboard admin."
+
+Compact starts with one document. Full can add technical requirements, user
+flow, design brief, backend schema, and a split implementation plan as needed.
+Review and approve the scope before coding. To refresh a previously installed
+Windows machine copy of the skill, run `Setup.bat machine` from this template.
+
 ## Web viewport policy
 
 Declare supported devices in `docs/PRD.md`. If the web project explicitly
@@ -232,7 +245,7 @@ are unchanged.
 | `.opencode/skills/design-taste` | Ban catalogue, motion, interaction states, OKLCH colour |
 | `.opencode/skills/i-have-adhd` | Answer-first output shaping |
 | `.opencode/skills/design-md` | Google DESIGN.md design-system file (tokens + prose), verified with `@google/design.md` |
-| `.opencode/global-skills/project-blueprint/` | Global `project-blueprint` skill: generates the 6 planning docs (PRD, TRD, App Flow, Design Brief, Backend Schema, Implementation Plan) under `docs/`. Installed by `bootstrap-windows.ps1`, never copied to a project |
+| `.opencode/global-skills/project-blueprint/` | Global `project-blueprint` skill: writes a compact PRD by default, selected planning docs on request, or a full linked blueprint under `docs/`. Installed by `bootstrap-windows.ps1`, never copied to a project |
 | `.opencode/global-skills/modern-web-guidance/` | Global `modern-web-guidance` skill (GoogleChrome, Apache-2.0): keeps the agent on current web best practices (APIs, a11y, performance, Baseline/fallbacks). Thin SKILL.md; the `modern-web-guidance` npm package serves the guides offline via `npx`. Installed by `bootstrap-windows.ps1`, never copied to a project |
 | `.opencode/global-skills/doc-coauthoring/` | Global `doc-coauthoring` skill: co-author docs with a Fresh Claude reader test. Installed by `bootstrap-windows.ps1`, never copied to a project |
 | `.opencode/instructions/ALWAYS-ON.md` | Source for the global always-on file (`~/.config/opencode/AGENTS.md`) |

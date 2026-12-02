@@ -75,7 +75,9 @@ State the expectation; the TRD turns it into a number.
 - Localization: <languages, RTL, formats>
 - Data residency / privacy: <e.g. EU data stays in EU>
 - Performance expectation: <e.g. feels instant on 3G> (target in TRD)
-- Compatibility: <browsers, devices, OS versions>
+- Compatibility: <supported browsers, devices, OS versions>. For web, record
+  responsive or explicitly approved desktop-only support. Only record a desktop
+  minimum viewport width when agreed; missing policy keeps responsive QA.
 
 ## 8. Assumptions & dependencies
 - Assumption: <...> (default if wrong: <...>)
@@ -101,6 +103,6 @@ State the expectation; the TRD turns it into a number.
 - [ ] <all Must stories meet their acceptance criteria>
 
 ## 13. Links
-- Technical: [TRD.md](TRD.md)
-- Flow: [APP_FLOW.md](APP_FLOW.md) - Design: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - Data: [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md)
-- Execution: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
+Include only links to relevant files that exist by the end of this run. Possible
+companions: `TRD.md`, `APP_FLOW.md`, `DESIGN_BRIEF.md`, `BACKEND_SCHEMA.md`, and
+`IMPLEMENTATION_PLAN.md`. Omit this section if there are none.
