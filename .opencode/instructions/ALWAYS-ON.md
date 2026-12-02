@@ -21,9 +21,9 @@
   else", and any sidebar.
 
 ## After every file edit or write
-- The `graphify-auto-update` plugin runs `graphify update .` automatically (debounced + on idle).
-- Run it manually only if the plugin did not, and only when `graphify` is installed and `graphify-out/graph.json` exists.
-- Keep the update quiet; never print its output into chat.
+- The `graphify-auto-update` plugin refreshes an existing graph automatically (debounced + on idle), only when the project `.graphifyignore` passes its check.
+- If the plugin did not run and the graph exists, use `rtk node .opencode/scripts/preflight.mjs --update`. Do not bypass the guard with raw `graphify update .`.
+- Build the first graph only after reviewing `.graphifyignore` per `DEVELOPMENT.md` Phase 1. Keep Graphify output quiet.
 
 ## context-mode is mandatory
 - Analyze/parse/filter/count/summarize a file -> `ctx_execute(file: path)`.

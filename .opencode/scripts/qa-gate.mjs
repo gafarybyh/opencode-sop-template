@@ -42,6 +42,7 @@ import { existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { hashInputs } from "./lib-gate-hash.mjs";
+import { loadViewportPolicy } from "./qa-viewports.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..", ".."); // <root>/.opencode/scripts/qa-gate.mjs -> <root>
@@ -77,7 +78,13 @@ const passthrough = rest.filter((a) => a.startsWith("-") && a !== "--static");
 const scan = targets.length ? targets.map((t) => resolve(root, t)) : [root];
 
 // sloplint resolves puppeteer via `npm root -g`; hand it a Chrome if we can find one.
+let viewportPolicy;
+try { viewportPolicy = loadViewportPolicy(root); }
+catch (error) { die(error.message); }
 const env = { ...process.env };
+delete env.OPENCODE_QA_DESKTOP_MIN;
+if (viewportPolicy.mode === "desktop-only") env.OPENCODE_QA_DESKTOP_MIN = String(viewportPolicy.minWidth);
+console.log(`qa-gate: viewport policy ${viewportPolicy.mode} (${viewportPolicy.source}, min ${viewportPolicy.minWidth}px)`);
 if (!env.CHROME_PATH) {
   const guesses = [
     process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Google/Chrome/Application/chrome.exe"),
@@ -152,7 +159,7 @@ for (const f of shown) {
   console.log(`  ${f.grade} ${f.gate ?? ""} ${where} ${f.evidence ?? ""}${fix}`.trimEnd());
 }
 
-const inputHash = hashInputs(scan, root);
+const inputHash = hashInputs(scan, root, viewportPolicy);
 
 const status = {
   tool: "qa-gate",
@@ -170,6 +177,7 @@ const status = {
   staticOnly,
   incomplete,
   renderUrl: urlArg || null,
+  viewportPolicy,
   inputHash: inputHash.hash,
   inputFiles: inputHash.files,
   targets: scan.map(rel),

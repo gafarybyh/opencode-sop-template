@@ -146,9 +146,10 @@ then audit what the machine cannot judge. Given the declared class and diff:
 
 - **Class matches the diff.** A layout/redesign/shared-component change declared
   as C to skip class-D evidence is blocking. Escalate, do not accept.
-- **Evidence matches the class.** Class C: one 1280 screenshot, keyboard reach,
-  zero console errors. Class D: 320/768/1280/1440 screenshots, an a11y result
-  (0 critical), and LCP < 2.5 s / CLS < 0.1 — or an explicit, accepted waiver.
+- **Evidence matches the class and project policy.** Check G5 screenshots against
+  live `qa-viewports.mjs` output, not a cached stack summary. Class C also needs
+  keyboard reach and zero console errors. Class D needs G6 a11y and performance
+  evidence. Verify desktop-only against project docs; real waivers need approval.
 - **Class E / G6b.** A class-E handoff must show a device or emulator screenshot
   at phone and tablet widths, 44pt/48dp targets, SafeArea, both themes, and zero
   red console errors — or an explicit `WAIVED G6b: <reason>`. A browser

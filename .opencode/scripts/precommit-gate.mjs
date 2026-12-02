@@ -17,6 +17,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, relative, isAbsolute } from "node:path";
 import { hashInputs, hashWithExts } from "./lib-gate-hash.mjs";
+import { viewportPolicyPath } from "./qa-viewports.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..", "..");
@@ -94,7 +95,8 @@ if (apiDirs.length) {
   }
 }
 
-if (uiStaged.length === 0) process.exit(0); // no UI touched -> not this gate's business
+const policyDiff = spawnSync("git", ["diff", "--cached", "--quiet", "--", viewportPolicyPath], { cwd: root });
+if (uiStaged.length === 0 && policyDiff.status === 0) process.exit(0);
 
 const block = (why) => {
   console.error("");
@@ -105,6 +107,14 @@ const block = (why) => {
   console.error("");
   process.exit(1);
 };
+
+if (![0, 1].includes(policyDiff.status)) block("cannot inspect staged viewport policy");
+const policyInIndex = spawnSync("git", ["ls-files", "--", viewportPolicyPath], { cwd: root, encoding: "utf8" });
+const policyWorktreeDiff = spawnSync("git", ["diff", "--quiet", "--", viewportPolicyPath], { cwd: root });
+if (policyInIndex.status !== 0 || policyWorktreeDiff.status !== 0 ||
+  Boolean(policyInIndex.stdout.trim()) !== existsSync(join(root, viewportPolicyPath))) {
+  block("working-tree viewport policy differs from staged policy; stage the intended policy and rerun G4");
+}
 
 const statusPath = join(root, ".opencode", "gate-status.json");
 if (!existsSync(statusPath)) block("no design gate has run (gate-status.json missing)");
@@ -132,8 +142,6 @@ if (st.renderRan !== true) {
   }
 }
 
-const current = hashInputs([root], root);
-
 // Compare against the SAME scope qa-gate was run on, not blindly the whole root.
 // qa-gate <path> hashes only <path>, so hashing the root here false-blocked a
 // clean gate on multi-folder repos. But a scoped gate must not license unrelated
@@ -141,11 +149,15 @@ const current = hashInputs([root], root);
 // (default) and both checks are the whole tree — the strictest, correct case.
 const targets = Array.isArray(st.targets) && st.targets.length ? st.targets : ["."];
 const norm = (p) => resolve(root, p).replace(/\\/g, "/");
-const coversRoot = targets.some((t) => resolve(root, t) === root);
-const gateHash = coversRoot ? current.hash : hashInputs(targets.map((t) => resolve(root, t)), root).hash;
+let gateHash;
+try {
+  gateHash = hashInputs(targets.map((t) => resolve(root, t)), root).hash;
+} catch (error) {
+  block(error.message);
+}
 
 if (st.inputHash !== gateHash) {
-  block("UI changed since the last clean gate (stale PASS)");
+  block("UI or viewport policy changed since the last clean gate (stale PASS)");
 }
 
 const outside = uiStaged.filter((f) => !targets.some((t) => {

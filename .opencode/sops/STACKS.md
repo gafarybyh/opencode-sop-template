@@ -65,6 +65,12 @@ Write it once per project from `stacks/_template.md`. If `docs/STACK.md` exists 
 is authoritative; `.opencode/STACK.md` records what the code actually contains.
 Report differences; never overwrite either silently.
 
+For web UI, resolve the supported-device policy with `rtk node .opencode/scripts/qa-viewports.mjs`
+and record the mode, source, and G5 viewports in the summary. Read the PRD or
+support spec first. If it explicitly excludes mobile but the policy is missing
+or conflicts, surface that once during setup. Do not narrow verification based
+on guessed requirements. QA uses live `docs/qa-viewports.json`, not this summary.
+
 ## 2. Load one stack file
 
 | Detected | Load | Browser / MCP | Skills |

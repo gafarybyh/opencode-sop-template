@@ -49,7 +49,7 @@ If the user chose "full verify", run the browser pass; if they deferred or waive
 it, record `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>` and state "UI not visually
 verified".
 
-- Screenshots per class (C: 1280 only; D: 320 / 768 / 1280 / 1440) via the `playwright-cli` CLI.
+- Playwright CLI screenshots for the class and project viewport policy (`QUALITY_GATE.md`, G5).
 - `chrome-devtools` MCP against the production/preview server: console, network,
   a11y critical, LCP, CLS.
 - Keyboard pass: Tab reaches every control, focus visible.

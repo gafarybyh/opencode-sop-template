@@ -143,7 +143,7 @@ if (-not (Test-Path $docsDir)) {
 }
 $docsStubs = [ordered]@{
   'README.md' = "# docs/`r`n`r`nSource of truth for this project. The agent reads these before any code.`r`n`r`n- PRD.md      product requirements`r`n- STACK.md    chosen stack (also detected into .opencode/STACK.md)`r`n- features/   one file per feature`r`n`r`nStubs marked 'not written yet' must be filled before the work they describe.`r`n"
-  'PRD.md'    = "# PRD`r`n`r`nStatus: NOT WRITTEN YET. Fill this before implementation; Gate 0 quotes requirements from here.`r`n"
+  'PRD.md'    = "# PRD`r`n`r`nStatus: NOT WRITTEN YET. Fill this before implementation; Gate 0 quotes requirements from here.`r`n`r`n## Supported devices`r`n`r`nState which devices are supported. Web QA defaults to responsive. For explicitly desktop-only web, agree on the minimum width and document it in docs/qa-viewports.json (see Quality Gate G5).`r`n"
 }
 foreach ($k in $docsStubs.Keys) {
   $dp = Join-Path $docsDir $k

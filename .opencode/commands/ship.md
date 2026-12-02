@@ -63,13 +63,13 @@ node .opencode/scripts/qa-gate.mjs <path>
 ```
 
 `qa-gate` runs `sloplint --render` and writes `.opencode/gate-status.json`;
-paste its `PASS`/`FAIL` line. Then, per class (C: 1280 only; D: 320 / 768 /
-1280 / 1440), the `playwright-cli` CLI screenshots each viewport.
+paste its `PASS`/`FAIL` line. Use the `playwright-cli` CLI for the class and
+viewport policy defined by `QUALITY_GATE.md` Gate 5.
 Then `chrome-devtools` MCP against the production/preview server: console
 errors, 404s, a11y critical, LCP, CLS.
 
 **G6 in one command (class D):** `node .opencode/scripts/qa-perf.mjs --url <preview-url>`
-prints PASS/FAIL for CLS, LCP, a11y, console, network and 320px overflow. Paste
+prints PASS/FAIL for CLS, LCP, a11y, console, network and overflow at the minimum supported width. Paste
 its PASS line; a screenshot does not catch a layout shift.
 
 **Native stack (React Native / Expo, Flutter):** the browser path above does not

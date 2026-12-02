@@ -38,7 +38,7 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
   → build → mechanical verify → visual verify → review. Each phase has an exit
   condition.
 - **Evidence, not adjectives.** Done means the gates for the declared class pass:
-  `qa-gate` PASS (`sloplint`), screenshots per class (C: 1280; D: 320 / 768 / 1280 / 1440),
+  `qa-gate` PASS (`sloplint`), screenshots per class and project viewport policy,
   and LCP < 2.5 s / CLS < 0.1 for class D — not "looks good". Classes A/B and
   native class E substitute their own gates (see `QUALITY_GATE.md`).
 - **Anti-slop design floor.** A deterministic linter (`sloplint`) plus a 151-rule
@@ -142,20 +142,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\.opencode\scripts\copy-to
 
 Finally, replace `PROJECT_NAME` in `AGENTS.md` before the first real task.
 
-First `graphify` run per project, by the agent (auto-update only refreshes an
-existing graph). Agent runs this automatically in Phase 1
-(`.opencode/sops/DEVELOPMENT.md:58`) — user does not type it by hand.
-Manual only when debugging:
+In Phase 1, the agent checks the root `.graphifyignore` against the project layout,
+updates the exclusions, then removes the `TEMPLATE STARTER` marker. It runs:
 
 ```powershell
-graphify update .
-# dot = project root (cwd); reads .graphifyignore in the root
-# same syntax as .gitignore; each project edits its own patterns because
-# folder structures differ — the template .graphifyignore is a starter only
+rtk node .opencode/scripts/preflight.mjs --build
 ```
 
-Command to the agent: "build graph" → adapts the copied `.graphifyignore`
-starter to this project's folder structure, then runs `graphify update .`.
+The preflight script and auto-update plugin share the same check. Neither runs
+Graphify if `.graphifyignore` is missing, unreadable, has no exclusion patterns,
+or still has the starter marker. For a manual refresh of an existing graph, use
+`rtk node .opencode/scripts/preflight.mjs --update` instead of the raw CLI.
+
+If an old graph still contains excluded files, move `graphify-out/` outside the
+project as a backup before running `--build` again. `--build` does not replace an
+existing graph.
 
 ---
 
@@ -197,6 +198,24 @@ my-app/
 ```
 
 ---
+
+## Web viewport policy
+
+Declare supported devices in `docs/PRD.md`. If the web project explicitly
+supports desktop only, commit `docs/qa-viewports.json` with the agreed minimum
+CSS viewport width (integer from 1024 to 1440), for example:
+
+```json
+{"mode":"desktop-only","minWidth":1280}
+```
+
+With no policy file, or with `{"mode":"responsive"}`, existing responsive checks
+stay intact. Missing or vague requirements never opt out of mobile checks.
+`/stack` reports the effective scope. `qa-gate` and `qa-perf` read the same file
+locally and in CI; an invalid file blocks both. Use `qa-viewports.mjs` for the
+G5 screenshot list. Stage policy changes with fresh G4 evidence; a PASS from
+another policy cannot satisfy the hook. Native checks and verification timing
+are unchanged.
 
 ## What is inside
 

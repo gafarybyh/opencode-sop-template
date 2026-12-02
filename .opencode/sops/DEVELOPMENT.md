@@ -56,15 +56,21 @@ unknown directory.
 **Exit:** the preflight printed its two tokens, and you can name the files you
 will touch and the pattern you will follow.
 
+Before the first build or after changes to project layout, inspect the root
+`.graphifyignore` against the actual folders. Create it if missing, preserve
+existing rules, and exclude project-specific dependencies, generated output,
+caches, local secrets, and unrelated scratch files. Keep relevant source and
+project docs. Remove the `TEMPLATE STARTER` marker only after this review.
+
 ```bash
-node .opencode/scripts/preflight.mjs --build   # prints GRAPH: ... and VERIFY-MODE: ...
+rtk node .opencode/scripts/preflight.mjs --build   # prints GRAPH: ... and VERIFY-MODE: ...
 ```
 
-- Paste the `GRAPH:` and `VERIFY-MODE:` lines into the handoff. This makes a
-  skipped graph or a skipped verify-mode read **visible**, not silent. `--build`
-  builds the first graph if it is absent; without it you may continue graph-less,
-  but then the token reads `GRAPH: absent <reason>` and the reason is real.
-- With a graph present, query it before grepping: `graphify query "<area>"`,
+- Paste both tokens into the handoff. `--build` only builds when no graph exists.
+  If preflight reports an ignore-file issue, fix it and rerun; do not bypass it
+  with raw `graphify update .`. If no usable graph can be built, report the reason
+  and follow the fallback in `CONTEXT.md`.
+- With a usable graph, query it before grepping: `graphify query "<area>"`,
   `graphify explain "<concept>"` (see `CONTEXT.md` §3).
 - Read sibling components and nearest tests before writing. Match file naming,
   import style, error handling, and state management.
@@ -251,12 +257,10 @@ the `QUALITY_GATE.md` Gate 6b checklist (44pt/48dp targets, SafeArea, themes,
 zero red console errors).
 
 **Exit, by class:**
-- **C — UI tweak (G5-fast):** qa-gate PASS (0 FAIL); one screenshot at 1280; no
-  console errors; keyboard reachability. The four-viewport sweep, perf trace and
-  full a11y audit belong to class D.
+- **C — UI tweak (G5-fast):** qa-gate PASS (0 FAIL); screenshot at the `fast`
+  viewport from G5; no console errors; keyboard reachability.
 - **D — new screen / redesign (G5 full + G6):** qa-gate PASS (0 FAIL); screenshots
-  at 320/768/1280/1440; no console errors; no critical a11y issue; LCP < 2.5 s;
-  CLS < 0.1 at desktop 1440.
+  at all `full` viewports from G5; pass G6 accessibility and performance checks.
 
 **The browser pass is covered by the Phase 4 checkpoint** — do not ask again. If
 the user picked "full verify", run it; if they picked "skip dulu", record
@@ -271,8 +275,8 @@ node .opencode/scripts/qa-gate.mjs <path>
 sees the real page; rendering the files directly would miss the CSS and report
 false FAILs. Same idea for `qa-perf` (use `--url`, or `--asset-root <ui-dir>`).
 
-Then, per class: **C** — resize to 1280, one screenshot, tab through the changed
-control. **D** — the `playwright-cli` CLI at 320 / 768 / 1280 / 1440, then
+Resolve viewports with `rtk node .opencode/scripts/qa-viewports.mjs`. **C** —
+use `fast` and tab through the changed control. **D** — use `full`, then
 `chrome-devtools` MCP against the production/preview server (console, network,
 a11y, performance trace). **Class D also runs the mechanical G6 gate:**
 
@@ -342,7 +346,7 @@ isolated function, config value tweak, comment/doc line.
 | Assuming Next.js in a Vue repo | detect, write `.opencode/STACK.md` |
 | Reading 40 files to "understand" | `graphify query`, then read 3 |
 | Writing the whole page before rendering | build the hero, render, continue |
-| "Should look good now" | screenshot at 4 viewports, paste evidence |
+| "Should look good now" | screenshot at the required project viewports, paste evidence |
 | Fixing 9 things in one diff | smallest change that satisfies the task |
 | Dependency for a 5-line util | write the 5 lines |
 | Placeholder copy in a handoff | real copy, or label as placeholder |

@@ -17,3 +17,5 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File .opencode/scripts/check-template.ps1 -SkipAgents
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tooling regression tests
+        run: npm test

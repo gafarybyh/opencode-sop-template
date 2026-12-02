@@ -99,22 +99,25 @@ and hands back its `path`. Do not ask a read-only subagent to save a file.
 
 ## 3. graphify: query the graph before grepping
 
-If `graphify-out/graph.json` exists, treat any codebase question as a graph query
-first.
+If `graphify-out/graph.json` exists and preflight reports it usable, treat any
+codebase question as a graph query first.
 
 ```bash
 graphify query "<question>"     # scoped subgraph
 graphify path "<A>" "<B>"       # relationship
 graphify explain "<concept>"    # focused concept
-graphify update .               # after edits, AST only
 ```
 
-**Auto-update:** the `graphify-auto-update` plugin runs `graphify update .` after
-every edit/write, debounced 1.5 s, flushed on idle. If it did not run, run it
-manually after the last edit. Skip only when the graph file is absent. Keep the
-output quiet. When `graphify-out/graph.json` is absent the plugin no-ops —
-the agent must build the first graph in Phase 1 (`.opencode/sops/DEVELOPMENT.md:58`):
-adapt `.graphifyignore`, then run `graphify update .`.
+**Auto-update:** the `graphify-auto-update` plugin refreshes an existing graph
+after edits (1.5 s debounce, flushed on idle). Both the plugin and preflight
+block updates if the root `.graphifyignore` is missing, unreadable, UTF-16, has
+no exclusion patterns, or still contains the `TEMPLATE STARTER` marker. Save it
+as UTF-8. Use the guarded commands below rather than the global `/graphify`
+skill for project builds and refreshes.
+If the plugin did not run, use `rtk node .opencode/scripts/preflight.mjs --update`
+for an existing graph. Do not bypass the check with raw `graphify update .`.
+For the first graph, follow the `.graphifyignore` review in Phase 1 of
+`DEVELOPMENT.md`, then run preflight with `--build`.
 
 Order: `graphify query` -> `graphify-out/wiki/index.md` -> `GRAPH_REPORT.md`
 (broad review only) -> `rtk grep` + 2-3 file reads. Dirty `graphify-out/` is

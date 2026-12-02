@@ -19,20 +19,26 @@
  * Usage:
  *   node .opencode/scripts/preflight.mjs            # report only
  *   node .opencode/scripts/preflight.mjs --build    # build the graph first if absent
+ *   node .opencode/scripts/preflight.mjs --update   # refresh an existing graph
  *   node .opencode/scripts/preflight.mjs --json
  *
- * Exit: 0 = reported · 2 = graphify requested but not installed (build requested).
+ * Exit: 0 = reported · 2 = graphify missing · 3 = build/update blocked or failed.
  */
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { graphifyIgnoreIssue } from "./graphify-ignore.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..", "..");
 const argv = process.argv.slice(2);
 const jsonOut = argv.includes("--json");
 const doBuild = argv.includes("--build");
+const doUpdate = argv.includes("--update");
+const ignoreIssue = graphifyIgnoreIssue(root);
+let graphIssue = ignoreIssue;
+let exitCode = 0;
 
 // --- 1. graph state ---------------------------------------------------------
 const graphJson = join(root, "graphify-out", "graph.json");
@@ -49,22 +55,34 @@ function hasGraphify() {
   }
 }
 
-if (!graphExists && doBuild) {
-  if (!hasGraphify()) {
-    console.error("preflight: --build requested but `graphify` is not on PATH.");
-    console.error("           install it, or run without --build and let Phase 1 continue graph-less.");
-    process.exit(2);
-  }
-  try {
-    execFileSync("graphify", ["update", "."], { cwd: root, stdio: "ignore" });
-    graphExists = existsSync(graphJson);
-    graphBuilt = graphExists;
-  } catch {
-    graphExists = existsSync(graphJson);
+if (ignoreIssue && (doBuild || doUpdate)) {
+  exitCode = 3;
+} else if (doUpdate || (!graphExists && doBuild)) {
+  if (doUpdate && !graphExists) {
+    graphIssue = "no existing graph; use --build";
+    exitCode = 3;
+  } else if (!hasGraphify()) {
+    graphIssue = "graphify is not on PATH";
+    exitCode = 2;
+  } else {
+    const hadGraph = graphExists;
+    try {
+      execFileSync("graphify", ["update", "."], { cwd: root, stdio: "ignore" });
+      graphExists = existsSync(graphJson);
+      graphBuilt = !hadGraph && graphExists;
+      if (!graphExists) {
+        graphIssue = "graphify did not create graphify-out/graph.json";
+        exitCode = 3;
+      }
+    } catch {
+      graphExists = existsSync(graphJson);
+      graphIssue = "graphify update failed";
+      exitCode = 3;
+    }
   }
 }
 
-if (graphExists) {
+if (graphExists && !graphIssue) {
   try {
     const g = JSON.parse(readFileSync(graphJson, "utf8"));
     // graphify's shape varies; take a common count if present.
@@ -74,11 +92,17 @@ if (graphExists) {
       (g.stats && (g.stats.nodes || g.stats.entityCount)) ||
       null;
   } catch {
-    graphNodes = null;
+    graphIssue = "graphify-out/graph.json is unreadable or invalid";
+    graphBuilt = false;
+    if (doBuild || doUpdate) exitCode = 3;
   }
 }
 
-const graphToken = graphExists ? `GRAPH: ${graphNodes != null ? graphNodes + " nodes" : "present"}` : "GRAPH: absent";
+const graphToken = graphIssue
+  ? `GRAPH: ${graphExists ? "not usable" : "absent"} — ${graphIssue}`
+  : graphExists
+    ? `GRAPH: ${graphNodes != null ? graphNodes + " nodes" : "present"}`
+    : "GRAPH: absent";
 
 // --- 2. verify mode ---------------------------------------------------------
 const verifyFile = join(root, ".opencode", "verify-mode");
@@ -98,16 +122,17 @@ const verifyToken = `VERIFY-MODE: ${verifyMode}`;
 
 // --- output -----------------------------------------------------------------
 if (jsonOut) {
-  console.log(JSON.stringify({ graph: { exists: graphExists, nodes: graphNodes, built: graphBuilt, token: graphToken }, verifyMode, verifyToken }, null, 2));
+  console.log(JSON.stringify({ graph: { exists: graphExists, nodes: graphNodes, built: graphBuilt, issue: graphIssue, token: graphToken }, verifyMode, verifyToken }, null, 2));
 } else {
   console.log(graphToken);
   console.log(verifyToken);
-  if (!graphExists) {
-    console.log("  ! no graphify-out/graph.json — run `graphify update .` (Phase 1) or preflight --build.");
-    console.log("  ! paste the GRAPH: token into the handoff so the skip is visible, not silent.");
+  if (ignoreIssue) {
+    console.log("  ! review the root .graphifyignore per DEVELOPMENT.md before building or updating.");
+  } else if (!graphExists && !graphIssue) {
+    console.log("  ! no graphify-out/graph.json — use preflight --build after the Phase 1 review.");
   }
   if (graphBuilt) console.log("  + graph built this run.");
   console.log(`  -> Phase 1 exit: paste these two tokens. If verify mode is 'ask', the`);
   console.log(`     Phase 4 checkpoint asks once; 'auto' runs full verify; 'off' is a user waiver.`);
 }
-process.exit(0);
+process.exitCode = exitCode;

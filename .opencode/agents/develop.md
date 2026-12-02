@@ -30,8 +30,8 @@ Read in this order when starting work:
 - **Detect, never assume.** No framework is assumed. If there is no manifest,
   stop and ask.
 - **UI work is not done without visual evidence.** `qa-gate` PASS (runs
-  `sloplint --render`; paste its exit-0 line) and screenshots per class
-  (C: 1280 only; D: 320/768/1280/1440) via the `playwright-cli` CLI.
+  `sloplint --render`; paste its exit-0 line) and Playwright CLI screenshots
+  for the class and live project viewport policy (`QUALITY_GATE.md`, G5).
 - **Backend is not verified without `qa-api`.** When the change touches a server
   or schema, `qa-api.config.json` exists in the backend root and
   `node .opencode/scripts/qa-api.mjs --dir <backend-dir>` prints PASS (exit 0).
@@ -46,8 +46,9 @@ Read in this order when starting work:
 ## Working style
 
 - State which phase you are in when it is not obvious.
-- **Phase 1:** run `node .opencode/scripts/preflight.mjs --build`; paste its
-  `GRAPH:` and `VERIFY-MODE:` tokens into the handoff.
+- **Phase 1:** review `.graphifyignore` as specified in `DEVELOPMENT.md`, then run
+  `rtk node .opencode/scripts/preflight.mjs --build`; paste its `GRAPH:` and
+  `VERIFY-MODE:` tokens into the handoff.
 - **Phase 3:** run `node .opencode/scripts/classify.mjs`; the class is computed
   from the diff, not guessed. A class-A/B change must not run the browser pass.
 - One concern per change. Split unrelated refactors out.

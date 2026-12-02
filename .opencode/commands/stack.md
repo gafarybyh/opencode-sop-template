@@ -22,7 +22,16 @@ Read `.opencode/sops/STACKS.md` and execute phase 0b only (stack detection).
    the folder if needed. Overwrite an existing file only when the user asks for a
    re-detect. Report which `.opencode/sops/stacks/*.md` file applies.
 
-3. Report:
+3. For web UI, read the supported-device requirements from `docs/` and run
+   `rtk node .opencode/scripts/qa-viewports.mjs`. Report the effective policy,
+   source, and viewports. Record them as a summary in `.opencode/STACK.md` when
+   writing it. QA reads live policy, never the generated summary. If docs say
+   desktop-only but the policy is missing or conflicts, surface the mismatch
+   and ask for confirmation before changing `docs/qa-viewports.json`. Missing
+   policy keeps responsive coverage; invalid policy blocks UI verification.
+   For non-web projects, report web viewports as not applicable.
+
+4. Report:
 
 ```
 Stack: <framework> / <language> / <package manager>
@@ -33,6 +42,7 @@ Build: <command>   Dev: <command> on :<port>
 MCP for this stack: <list>
 Skills for this stack: <list>
 Commands to verify: build / typecheck / lint / test
+Web viewport policy: <mode and source>; G5 fast/full: <sizes or N/A>
 ```
 
 ## If nothing is detected

@@ -1,6 +1,8 @@
 # Graphify ignore — TEMPLATE STARTER.
 # Agent: create each project's .graphifyignore from this starter, then adapt
 # the patterns to that project's folder structure (every project differs).
+# After reviewing the patterns against the project layout, replace the first
+# line with a project-specific heading.
 # Same syntax as .gitignore. Goal: graph only REAL PROJECT content.
 
 # --- template / SOP files: never graphed ---

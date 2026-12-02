@@ -58,14 +58,15 @@ Project rules (owned here):
 - **`docs/` is the source of truth.** Quote the requirement before writing code.
 - **No library API from memory.** Verify against official docs fetched this
   session or existing repo code. If docs cannot be fetched, say so and stop.
-- **graphify before grep.** If `graphify-out/graph.json` exists,
-  `graphify query "<question>"` precedes `grep`.
+- **graphify before grep.** If preflight reports a usable graph,
+  `graphify query "<question>"` precedes `grep`. Follow `CONTEXT.md` §3 for guarded
+  builds and updates; do not run raw `graphify update .`.
 - **Detect, never assume, the stack.**
 - **UI is not done without evidence.** Run `node .opencode/scripts/qa-gate.mjs`
   and paste its `PASS` line (exit 0) as proof of the design floor (G4); never
-  claim done on a stale or skipped gate. Then screenshots per class
-  (C: 1280 only; D: 320/768/1280/1440) via the Playwright CLI only after
-  the user approves the browser pass.
+  claim done on a stale or skipped gate. Then capture screenshots for the
+  class and project viewport policy (`QUALITY_GATE.md`, G5) via the Playwright
+  CLI only after the user approves the browser pass.
 - **A backend is not done without `qa-api.config.json`.** The moment you create or
   change a server (API/routes/DB) and no `qa-api.config.json` exists in that
   backend's root, create one **in the same change** (copy the starter in

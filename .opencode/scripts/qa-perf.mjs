@@ -12,7 +12,7 @@
  *   - LCP   (largest contentful paint, ms)        pass < 2500
  *   - a11y  (axe-core: critical violations)       pass = 0 critical
  *   - console errors / failed requests / 4xx       pass = 0
- *   - horizontal overflow at 320px                 pass = none
+ *   - horizontal overflow at minimum supported width  pass = none
  *
  * Sweep: point it at a FOLDER and it tests every top-level *.html page (class D
  * "full" = all pages, not one). Point it at a file or --url for one page.
@@ -45,6 +45,7 @@ import { existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, relative, extname, normalize, sep } from "node:path";
+import { loadViewportPolicy } from "./qa-viewports.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..", "..");
@@ -53,6 +54,11 @@ const statusPath = join(root, ".opencode", "perf-status.json");
 const localAxe = join(here, "vendor", "axe.min.js");
 
 const die = (msg, code = 2) => { console.error(`qa-perf: ${msg}`); process.exit(code); };
+
+let viewportPolicy;
+try { viewportPolicy = loadViewportPolicy(root); }
+catch (error) { die(error.message); }
+const overflowWidth = viewportPolicy.minWidth;
 
 // --- args -----------------------------------------------------------------
 const argv = process.argv.slice(2);
@@ -155,14 +161,13 @@ async function measurePage(browser, url) {
     });
   } catch (e) { a11y = { ok: false, note: "axe-core unavailable: " + String(e).slice(0, 120) }; }
 
-  // overflow at 320
-  await page.setViewport({ width: 320, height: 800 });
+  await page.setViewport({ width: overflowWidth, height: 800 });
   await page.reload({ waitUntil: "networkidle0", timeout: 45000 });
   await new Promise((r) => setTimeout(r, 400));
-  const overflow320 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 
   await page.close();
-  return { perf, a11y, consoleErrors, failed, httpErr, overflow320 };
+  return { perf, a11y, consoleErrors, failed, httpErr, overflow };
 }
 
 function checksFor(r) {
@@ -173,7 +178,7 @@ function checksFor(r) {
   push("a11y critical", r.a11y.ok && r.a11y.critical === 0, r.a11y.ok ? `${r.a11y.critical} critical, ${r.a11y.serious} serious` : r.a11y.note);
   push("console errors", r.consoleErrors.length === 0, `${r.consoleErrors.length}`);
   push("network (failed/4xx)", r.failed.length + r.httpErr.length === 0, `${r.failed.length} failed, ${r.httpErr.length} 4xx`);
-  push("overflow @320", r.overflow320 === false, r.overflow320 ? "horizontal scroll present" : "none");
+  push(`overflow @${overflowWidth}`, r.overflow === false, r.overflow ? "horizontal scroll present" : "none");
   return checks;
 }
 
@@ -237,11 +242,13 @@ const allFailed = pageResults.flatMap((p) => p.checks.filter((c) => !c.pass).map
 const ok = !a11yUnavailable && allFailed.length === 0;
 
 const status = {
-  tool: "qa-perf", v: 2, at: new Date().toISOString(), ok, pageCount: pageResults.length,
+  tool: "qa-perf", v: 3, at: new Date().toISOString(), ok, pageCount: pageResults.length,
+  viewportPolicy,
   thresholds: { lcp: LCP_MAX, cls: CLS_MAX }, axe: existsSync(localAxe) ? "vendored" : "cdn",
   pages: pageResults.map((p) => ({
     label: p.label, url: p.url, lcp: p.perf.lcp, cls: p.perf.cls, shifts: p.perf.shifts, a11y: p.a11y,
-    consoleErrors: p.consoleErrors, failedRequests: p.failed, httpErrors: p.httpErr, overflow320: p.overflow320, checks: p.checks,
+    consoleErrors: p.consoleErrors, failedRequests: p.failed, httpErrors: p.httpErr,
+    overflow: p.overflow, ...(overflowWidth === 320 ? { overflow320: p.overflow } : {}), checks: p.checks,
   })),
 };
 try { mkdirSync(dirname(statusPath), { recursive: true }); writeFileSync(statusPath, JSON.stringify(status, null, 2) + "\n"); } catch { /* best effort */ }
@@ -250,7 +257,7 @@ console.log("");
 for (const p of pageResults) {
   const worst = p.checks.filter((c) => !c.pass);
   const tag = worst.length === 0 ? "PASS" : "FAIL";
-  console.log(`  ${tag}  ${p.label}  LCP ${p.perf.lcp}ms · CLS ${p.perf.cls} · a11y ${p.a11y.ok ? p.a11y.critical + " crit" : "n/a"} · console ${p.consoleErrors.length} · net ${p.failed.length + p.httpErr.length} · ovf320 ${p.overflow320}`);
+  console.log(`  ${tag}  ${p.label}  LCP ${p.perf.lcp}ms · CLS ${p.perf.cls} · a11y ${p.a11y.ok ? p.a11y.critical + " crit" : "n/a"} · console ${p.consoleErrors.length} · net ${p.failed.length + p.httpErr.length} · overflow@${overflowWidth} ${p.overflow}`);
   for (const c of worst) console.log(`        FAIL ${c.name}: ${c.detail}`);
   for (const s of p.perf.shifts) console.log(`        shift +${s.v} at ${s.t}ms src: ${s.src.join(", ")}`);
 }

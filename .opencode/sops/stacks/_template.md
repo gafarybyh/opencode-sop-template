@@ -18,6 +18,7 @@ Copy this into `.opencode/STACK.md` and fill it. One short file per project.
 - Typecheck: <tsc|vue-tsc|svelte-check|mypy|null|flutter-analyze>
 - Build: <command>
 - Dev server: <command> on <port>
+- Web viewport policy: <responsive|desktop-only|N/A>; source: <docs/qa-viewports.json|default|N/A>; G5 fast/full: <resolved sizes>
 ```
 
 Verify mode is **not** stored here. It lives in `.opencode/verify-mode` (one word:

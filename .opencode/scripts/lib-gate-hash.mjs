@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, relative } from "node:path";
+import { loadViewportPolicy } from "./qa-viewports.mjs";
 
 const LINT_EXT = new Set([".html", ".css", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
 const SKIP_DIR = new Set(["node_modules", "dist", "build", "coverage", "graphify-out", "data"]);
@@ -42,6 +43,8 @@ export function hashWithExts(roots, root, exts) {
   return { hash: h.digest("hex"), files: files.length };
 }
 
-export function hashInputs(roots, root) {
-  return hashWithExts(roots, root, LINT_EXT);
+export function hashInputs(roots, root, policy = loadViewportPolicy(root)) {
+  const inputs = hashWithExts(roots, root, LINT_EXT);
+  const hash = createHash("sha256").update(inputs.hash).update("\0").update(JSON.stringify(policy)).digest("hex");
+  return { ...inputs, hash };
 }

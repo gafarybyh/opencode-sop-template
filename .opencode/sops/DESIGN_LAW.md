@@ -35,8 +35,8 @@ building a new page.
     decorative status dots.
 11. Never a purple-to-blue gradient, a card inside a card, an emoji as an icon,
     or a hand-drawn browser/OS window.
-12. Hero headline, one sentence, and primary action all visible at 1280x800
-    without scrolling.
+12. Hero headline, one sentence, and primary action all visible at the G5
+    `fast` viewport without scrolling.
 13. About 80 words on one screen; the hero's text is the headline, one sentence,
     and its actions.
 14. Container capped and centred: at 1920 gutters grow, measure and grids do not.
@@ -113,9 +113,8 @@ The Phase 4 verify checkpoint (`DEVELOPMENT.md`) already asked; do not ask again
 If the user chose "full verify", run the browser pass; if they deferred or waived
 it, record `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>` and say "UI not visually
 verified"; never imply otherwise. Use the `playwright-cli` CLI,
-never imagination. A UI claim without a screenshot is a guess. Per class:
-C — 1280x800 only; D — resize 320x800, 768x1024, 1280x800, 1440x900 and
-screenshot each. Checklist: `.opencode/sops/QUALITY_GATE.md` gates 5-6.
+never imagination. A UI claim without a screenshot is a guess. Follow
+`.opencode/sops/QUALITY_GATE.md` gates 5-6 for viewports and evidence.
 
 ### Accessibility and performance
 

@@ -30,9 +30,9 @@ Notes:
   class requires, or an explicit waiver. Declaring class C to dodge class D's
   evidence is a false claim, exactly like claiming a gate passed.
 - **G5-fast (class C)** = the checks that `qa-gate --render` already performs
-  (overflow at 375, sticky/fold, focus ring) **plus** one screenshot at 1280,
-  zero console errors, and keyboard reachability. The four-viewport row, the
-  perf trace, and the full a11y sweep belong to class D.
+  (overflow, sticky/fold, focus ring) **plus** one screenshot at the `fast`
+  viewport, zero console errors, and keyboard reachability. The `full` viewport
+  sweep, perf trace, and full a11y sweep belong to class D.
 - **Class D includes class C's checks.** Class D is the superset.
 - When a change spans classes, take the **highest** class and run its gates.
 - Escalate when in doubt: a change to a shared component, a token, or a layout
@@ -141,7 +141,8 @@ honor-system. Missing runner / server-never-ready / smoke-cannot-run is INCOMPLE
 - [ ] No item from the `.opencode/sops/DESIGN_LAW.md` ban table.
 - [ ] Enforcement (repo with UI): a pre-commit hook (`.opencode/scripts/install-git-hooks.ps1`)
       blocks the commit, and CI (`.opencode/ci/qa-gate.yml`) blocks push/PR unless
-      `gate-status.json` is a clean pass whose `inputHash` matches the tree.
+      `gate-status.json` is a clean pass whose `inputHash` matches the UI tree
+      and viewport policy. Staged changes to the policy also need fresh G4 evidence.
       `copy-to-project.ps1` installs both into a new project; a static-only
       (`--static`) gate does not satisfy the hook — it is a waiver, not evidence.
 
@@ -153,9 +154,9 @@ verify"; otherwise record `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>` and sta
 "UI not visually verified"; never claim it passed.
 
 - [ ] User approved browser verification (answered at the Phase 4 checkpoint).
-- [ ] Screenshots per class (C: 1280 only; D: 320 / 768 / 1280 / 1440) from the `playwright-cli` CLI.
-- [ ] No horizontal scrollbar at 320.
-- [ ] Hero headline + one sentence + primary action visible at 1280x800.
+- [ ] Resolve the live policy with `rtk node .opencode/scripts/qa-viewports.mjs`. Capture Playwright CLI screenshots at `fast` viewports for C and `full` viewports for D. Missing policy keeps responsive coverage (C: 1280; D: 320/768/1280/1440); invalid policy blocks verification.
+- [ ] No horizontal scrollbar at the minimum supported width (G4 render evidence; G6 also checks this for D). In the handoff, record the resolved policy and screenshots. For desktop-only, mark mobile out of scope and cite `docs/qa-viewports.json`.
+- [ ] Where a hero applies, its headline, one sentence and primary action are visible at the `fast` viewport.
 - [ ] Keyboard Tab reaches every control; focus ring visible.
 - [ ] `prefers-reduced-motion: reduce` degrades all animation.
 - [ ] Empty, loading, and error states exist for any async surface.
@@ -165,7 +166,7 @@ verify"; otherwise record `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>` and sta
 
 **One command first:** `node .opencode/scripts/qa-perf.mjs --url <preview-url>` (or a
 file/folder) measures CLS, LCP, a11y (axe-core), console/network errors and
-320px overflow, and exits `0`/`1`/`3` like `qa-gate`. It is the mechanical half of
+overflow at the policy's minimum supported width, and exits `0`/`1`/`3` for pass, failure, or incomplete measurement. It is the mechanical half of
 this gate — a screenshot cannot catch a layout shift, so "looks fine" is not
 evidence here. Then use `chrome-devtools` MCP against the production/preview
 server (never the dev server) for anything it does not cover. For an SPA whose
@@ -173,7 +174,7 @@ assets load from `/`, prefer `--url` against the preview server; if you sweep a
 folder instead, add `--asset-root <ui-dir>` when the pages sit in a subfolder.
 
 - [ ] `qa-perf` PASS (exit 0): CLS < 0.1, LCP < 2.5 s, 0 critical a11y, 0 console
-      errors, no 4xx/failed request, no overflow at 320. Paste its PASS line.
+      errors, no 4xx/failed request, no overflow at the minimum supported width. Paste its PASS line.
 - [ ] Body text contrast >= 4.5:1; large text >= 3:1.
 - [ ] Images have `width`/`height` or a sized parent (no layout shift).
 - [ ] Platform patterns follow current Baseline guidance (when `modern-web-guidance` is installed): correct fallbacks, no deprecated APIs.
@@ -184,7 +185,7 @@ missing — that is not a pass. Record `WAIVED G6 <reason>` and say "G6 not meas
 ## Gate 6b — Native UI (mobile, when UI changed)
 
 Applies to React Native / Expo and Flutter. The web gates above assume a browser
-and a DOM, so **G4 (`sloplint --render`), the G5 four-viewport screenshot, and the
+and a DOM, so **G4 (`sloplint --render`), G5 browser screenshots, and the
 G6 LCP/CLS are `N/A`** for a native app — do not force them. Substitute:
 
 - [ ] Screenshot the running app on a device/emulator at phone and tablet widths; attach the files.
@@ -203,7 +204,7 @@ claim it passed.
 **This gate also audits evidence the machine cannot judge.** The pre-commit hook
 blocks stale G4/backend evidence; CI backs G2/G3b/G4/G6. G5 screenshots remain
 reviewer-audited. The reviewer checks the declared class against the diff and
-handoff evidence: a class-D change with no four-viewport screenshots, no a11y
+handoff evidence: a class-D change with missing required viewport screenshots, no a11y
 result, or no LCP/CLS is blocking unless it carries an accepted waiver. A class
 declared lower than the diff warrants is blocking too.
 
@@ -238,8 +239,8 @@ Always add these tokens (each on its own line; `handoff.mjs` checks them):
   - `WAIVED <reason>` — the user **explicitly accepted** skipping verification
     (verify mode `off`, or a named gate waiver). Counts as Done *only* with that
     accepted reason in writing; it is never silent and never the default.
-- `GRAPH: <n nodes | present | absent <reason>>` — from `preflight.mjs`. Makes a
-  skipped graph query visible.
+- `GRAPH: <n nodes | present | absent [reason] | not usable <reason>>` — from
+  `preflight.mjs`. Makes a skipped graph query visible.
 - `DELEGATION: <who spawned | why not>` — required for class B+. A skipped
   subagent is named, not hidden.
 
