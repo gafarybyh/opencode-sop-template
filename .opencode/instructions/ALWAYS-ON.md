@@ -34,6 +34,16 @@
 - On resume -> `ctx_search(sort:"timeline")` before asking the user.
 - Write artifacts to files, not inline.
 
+## Skill selection — load on demand
+- Before specialized work, check project rules and available skill descriptions.
+  Load an explicitly requested or project-required skill with the `skill` tool
+  before starting that part of the task. Otherwise, load the most specific
+  global skill that clearly matches; if none fits, proceed normally.
+- Follow project skill routing first. Add another skill only if it covers a
+  distinct need. Recheck when the task changes; do not preload unrelated skills.
+- If a requested or required skill cannot be loaded, say so and follow any
+  permitted project fallback. Never bypass permissions or claim it was loaded.
+
 ## Modern web guidance (when installed)
 - Use the global `modern-web-guidance` skill for platform decisions: HTML/CSS
   semantics, accessibility, performance (LCP/INP/CLS), Baseline/fallbacks, modern
