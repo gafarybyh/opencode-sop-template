@@ -34,6 +34,7 @@ const REQUIRED = [
   ".opencode/scripts/qa-api.mjs",
   ".opencode/scripts/classify.mjs",
   ".opencode/scripts/preflight.mjs",
+  ".opencode/scripts/verify-mode.mjs",
   ".opencode/scripts/handoff.mjs",
   ".opencode/scripts/vendor/axe.min.js",
   ".opencode/sops/stacks/_backend.md",
@@ -213,7 +214,8 @@ mustNotContain(".opencode/sops/DEVELOPMENT.md", /\*\*Ask the user before the bro
 mustNotContain(".opencode/sops/DESIGN_LAW.md", /Ask the user before the browser pass/, "DESIGN_LAW must reuse the Phase 4 checkpoint, not ask a second time");
 mustNotContain(".opencode/commands/build-ui.md", /Ask the user before the browser pass/, "build-ui must reuse the Phase 4 checkpoint, not ask a second time");
 mustNotContain("AGENTS.md", /ask before the browser pass/, "AGENTS.md must reuse the Phase 4 checkpoint, not ask a second time");
-mustContain(".opencode/commands/ship.md", /Verify checkpoint/, "ship must route Phase 4 into the verify checkpoint");
+mustContain(".opencode/commands/ship.md", /selects \*\*full\*\* verification for this run, regardless of the stored/, "ship must run full verification regardless of the saved mode");
+mustNotContain(".opencode/commands/ship.md", /Ask the user first|ask once/i, "ship must not add another verify prompt");
 mustContain(".opencode/commands/ship.md", /VERIFY:\s*</, "ship handoff must include the VERIFY status line (Gate 8)");
 mustNotContain(".opencode/agents/ui-designer.md", /then screenshots, then a11y/, "ui-designer must not run Phase 5/6 (primary owns browser verification)");
 mustContain(".opencode/agents/reviewer.md", /rtk go test\*/, "reviewer must be able to verify a Go stack");

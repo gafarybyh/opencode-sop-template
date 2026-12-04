@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -33,7 +33,7 @@ test("preflight blocks build and refresh until ignore file is configured", (t) =
   const root = fixture(t);
   const scripts = join(root, ".opencode", "scripts");
   mkdirSync(scripts, { recursive: true });
-  for (const file of ["preflight.mjs", "graphify-ignore.mjs"]) {
+  for (const file of ["preflight.mjs", "graphify-ignore.mjs", "verify-mode.mjs"]) {
     copyFileSync(new URL(file, import.meta.url), join(scripts, file));
   }
   writeFileSync(join(root, ".graphifyignore"), "# TEMPLATE STARTER\nnode_modules/\n");
@@ -46,7 +46,14 @@ test("preflight blocks build and refresh until ignore file is configured", (t) =
   const firstBuild = preflight("--build");
   assert.equal(firstBuild.status, 3);
   assert.match(firstBuild.graph.token, /^GRAPH: absent.*TEMPLATE STARTER/);
-  assert.equal(firstBuild.verifyToken, "VERIFY-MODE: ask");
+  assert.equal(firstBuild.verifyToken, "VERIFY-MODE: fast");
+  const modeFile = join(root, ".opencode", "verify-mode");
+  assert.equal(readFileSync(modeFile, "utf8"), "fast\n");
+  for (const [stored, effective] of [["ask", "ask"], ["AUTO", "auto"], ["off", "off"], ["invalid", "fast"]]) {
+    writeFileSync(modeFile, stored);
+    assert.equal(preflight("--build").verifyMode, effective);
+    assert.equal(readFileSync(modeFile, "utf8"), stored);
+  }
 
   mkdirSync(join(root, "graphify-out"));
   writeFileSync(join(root, "graphify-out", "graph.json"), '{"nodes":[{}]}');

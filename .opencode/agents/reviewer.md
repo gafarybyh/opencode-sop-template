@@ -136,7 +136,8 @@ If the user names files, review those instead.
 4. **Conventions.** Wrong file naming, inconsistent import style, an existing
    helper rewritten instead of reused, new dependency where one already exists.
 5. **Design slop** (only if UI files changed). The ban table in
-   `.opencode/sops/DESIGN_LAW.md` Layer 3. Run `qa-gate` if the files are HTML/CSS.
+   `.opencode/sops/DESIGN_LAW.md` Layer 3. Audit supplied `qa-gate` evidence;
+   don't rerun the primary's render checks.
 
 ## Gate audit (when the handoff declares a change class)
 

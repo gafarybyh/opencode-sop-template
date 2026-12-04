@@ -4,8 +4,8 @@ agent: ui-designer
 subagent: false
 ---
 
-Load `.opencode/skills/hallmark/SKILL.md` and follow its Flow. This command pins the
-project-specific parts of that flow.
+Load `.opencode/skills/hallmark/SKILL.md`. Use its design flow, but this command
+and the project SOP override the skill's release verification steps.
 
 ## Arguments
 
@@ -30,11 +30,10 @@ say so.
    layout / imagery / craft / genre as needed.
 5. Build the hero alone. Render it during implementation for feedback. Then build
    the rest of the page. This tracer render is not Phase 6 evidence.
-6. Before the full sweep, apply the Phase 4 verify checkpoint from
-   `DEVELOPMENT.md` (`.opencode/verify-mode`: `auto` | `ask` | `off`). For `ask`,
-   prompt once for full / defer / lint-only. Only full verify proceeds to the
-   sweep below. This is the only verification question; the sweep does not ask again.
-7. Sweep:
+6. Apply the Phase 4 verify checkpoint in `DEVELOPMENT.md`. For `fast`, use
+   Phase 5a, report `VERIFY: DEFERRED`, and stop before the sweep. Reuse the
+   checkpoint decision; don't ask again.
+7. Full verification only:
 
 ```bash
 node .opencode/scripts/qa-gate.mjs <output>
@@ -44,18 +43,9 @@ Fix every FAIL. Fix or waive every REFLEX with real evidence in the CSS stamp.
 
 ## Verification beyond sloplint
 
-The Phase 4 verify checkpoint (`DEVELOPMENT.md`) already asked; do not ask again.
-If the user chose "full verify", run the browser pass; if they deferred or waived
-it, record `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>` and state "UI not visually
-verified".
-
-- Playwright CLI screenshots for the class and project viewport policy (`QUALITY_GATE.md`, G5).
-- `chrome-devtools` MCP against the production/preview server: console, network,
-  a11y critical, LCP, CLS.
-- Keyboard pass: Tab reaches every control, focus visible.
-- Reduced motion: animations degrade to instant.
-- Empty / loading / error states exist.
-- Dark mode implemented or declared out of scope.
+For full verification, use Phase 6 and the class-specific G5/G6 checklist in
+`QUALITY_GATE.md`. Otherwise report the actual status and say that UI has not
+been visually verified.
 
 ## Output
 

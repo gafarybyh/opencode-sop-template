@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * handoff.mjs — validate a handoff document against Gate 8 + the model-independent
- * tokens (CLASS:, VERIFY:, GRAPH:, DELEGATION:).
+ * tokens (CLASS:, VERIFY:, VERIFY-MODE:, GRAPH:, DELEGATION:).
  *
  * Why this exists: the SOP asks the agent to "report in this order" and to add a
  * VERIFY: line. Prose rules like this are skipped differently by each model.
@@ -72,6 +72,7 @@ const cls = classArg || (classMatch ? classMatch[1].toUpperCase() : null);
 
 need("CLASS: <A-E>", /CLASS:\s*[A-E]\b/i);
 need("VERIFY: <PASS|DEFERRED|LINT-ONLY|WAIVED>", /VERIFY:\s*(PASS|DEFERRED|LINT-ONLY|WAIVED)\b/i);
+need("VERIFY-MODE: <fast|auto|ask|off>", /^[ \t]*VERIFY-MODE:[ \t]*(fast|auto|ask|off)[ \t]*\r?$/im);
 
 // GRAPH token is required unless the class is A (docs-only: no codebase question).
 if (cls !== "A") need("GRAPH: <n nodes|present|absent <reason>>", /GRAPH:\s*\S/i);

@@ -19,11 +19,15 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
 - [Features](#features)
 - [Token efficiency: context-mode and ALWAYS-ON](#token-efficiency-context-mode-and-always-on)
 - [Quick start](#quick-start)
+- [Daily workflow](#daily-workflow)
+- [Verification modes](#verification-modes)
 - [What gets installed](#what-gets-installed)
 - [Repository layout](#repository-layout)
+- [Plan before coding with Project Blueprint](#plan-before-coding-with-project-blueprint)
+- [Web viewport policy](#web-viewport-policy)
 - [What is inside](#what-is-inside)
 - [How it works](#how-it-works)
-- [Verify](#verify)
+- [Verify the template](#verify-the-template)
 - [Requirements](#requirements)
 - [Good to know](#good-to-know)
 - [Credits and licenses](#credits-and-licenses)
@@ -48,10 +52,10 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
 - **One primary, four specialists.** `develop` is the primary implementer; it
   delegates to the `ui-designer`, `reviewer`, `planner`, and `explore` subagents —
   each with the right permissions (reviewers and explore cannot edit).
-- **Verify checkpoint, not blind verify.** After Phase 4 the agent asks once per
-  task: full verify / skip (defer) / lint-only. Persisted in `.opencode/verify-mode`
-  (one word, default `ask`); the handoff records `VERIFY: PASS | DEFERRED |
-  LINT-ONLY | WAIVED`.
+- **Two-speed verification.** Default `fast`: scope checks to a coherent change
+  without prompting; report `VERIFY: DEFERRED` for remaining checks. `/ship` runs
+  all applicable gates without changing the saved `.opencode/verify-mode`.
+  Existing local `auto`, `ask` and `off` preferences remain valid for coding.
 - **Two-layer install.** The SOP is copied per project; machine tools, plugins
   and MCP servers are installed once per PC.
 - **Token-minimal by design.** `context-mode` routes analysis through a sandbox so
@@ -140,23 +144,44 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\.opencode\scripts\bootstr
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\.opencode\scripts\copy-to-project.ps1" -Destination "C:\path\to\new-project"
 ```
 
-Finally, replace `PROJECT_NAME` in `AGENTS.md` before the first real task.
+Replace `PROJECT_NAME` in `AGENTS.md`, open OpenCode in the destination folder,
+and select **`develop`** as your primary agent. Use `/stack` if the stack is not
+recorded or has changed. In an empty project, agree on the stack and authorize
+scaffolding first; `/stack` does not guess a framework.
 
-In Phase 1, the agent checks the root `.graphifyignore` against the project layout,
-updates the exclusions, then removes the `TEMPLATE STARTER` marker. It runs:
+## Daily workflow
 
-```powershell
-rtk node .opencode/scripts/preflight.mjs --build
-```
+Keep **`develop`** selected. Describe your work in chat; **`fast` is a mode, not a
+slash command**.
 
-The preflight script and auto-update plugin share the same check. Neither runs
-Graphify if `.graphifyignore` is missing, unreadable, has no exclusion patterns,
-or still has the starter marker. For a manual refresh of an existing graph, use
-`rtk node .opencode/scripts/preflight.mjs --update` instead of the raw CLI.
+| What you want | What to type |
+|---|---|
+| Implement or revise something | “Reject negative stock quantities.” |
+| Plan a feature that spans several files | `/new-feature` (optional) |
+| Verify the final diff before handoff | `/ship` or “Run full verification.” |
 
-If an old graph still contains excluded files, move `graphify-out/` outside the
-project as a backup before running `--build` again. `--build` does not replace an
-existing graph.
+For example, build a grocery store's product list and add-product form, revise
+both in chat, then run `/ship` when that feature is ready to verify. You do not
+need to wait until the entire app is finished.
+
+## Verification modes
+
+The project reads its local preference from `.opencode/verify-mode`. The file
+contains one word and is gitignored. Missing or invalid values default to `fast`;
+updating the template does not replace a saved preference.
+
+| Mode | Behavior during ordinary coding |
+|---|---|
+| `fast` (default) | Review the diff and run supported scoped lint, syntax, type or related tests once per coherent change, without prompting. Report unchecked gates as `VERIFY: DEFERRED`. |
+| `auto` | Run full verification for the final diff without prompting. |
+| `ask` | Ask once whether to run full checks, defer, or run scoped lint only. |
+| `off` | Skip ordinary verification only with explicit written acceptance and a reason; otherwise defer. |
+
+`/ship` runs full, class-specific verification regardless of the saved mode. It
+neither changes the preference nor commits, pushes, or deploys. A scoped pass is
+not a release pass; the pre-commit hook and CI checks still apply. See
+[Development SOP](.opencode/sops/DEVELOPMENT.md) for when checks run and
+[Quality Gate](.opencode/sops/QUALITY_GATE.md) for what evidence is required.
 
 ---
 
@@ -250,7 +275,7 @@ are unchanged.
 | `.opencode/global-skills/doc-coauthoring/` | Global `doc-coauthoring` skill: co-author docs with a Fresh Claude reader test. Installed by `bootstrap-windows.ps1`, never copied to a project |
 | `.opencode/instructions/ALWAYS-ON.md` | Source for the global always-on file (`~/.config/opencode/AGENTS.md`) |
 | `.opencode/plugins/graphify-auto-update.js` | Runs `graphify update .` after edits (debounced, flushed on idle) |
-| `.opencode/plugins/qa-gate-guard.js` | Prepends a one-line reminder to run `qa-gate` before claiming a UI done (same echo mechanism as graphify; silent when the gate is fresh and clean) |
+| `.opencode/plugins/qa-gate-guard.js` | Reminds the agent about missing or stale UI evidence in `auto` and `ask`; stays quiet in `fast` and `off`. Does not run QA or replace the hook. |
 | `.opencode/mcp/` | Why these MCP servers, the config snippet, install steps |
 | `.opencode/scripts/` | Install (via `Setup.bat`) + quality gates (`qa-gate`, `qa-perf`, `qa-api`, `eval-*`) + model-independent gates (`classify` → class A-E, `preflight` → `GRAPH:`/`VERIFY-MODE:` tokens, `handoff` → Gate 8 token check) + hooks. List lengkap di folder. |
 | `.opencode/ci/` | `qa-gate.yml` — CI backstop for G2 build/test, G3b API, G4 design, G6 perf/a11y, and release SBOM |
@@ -262,49 +287,19 @@ are unchanged.
 
 ### The procedure
 
-The agent follows `.opencode/sops/DEVELOPMENT.md`, phase by phase. Each phase has an
-exit condition; the agent may not skip an unmet exit.
-
-| Phase | Goal |
-|---|---|
-| 0a | Read the project documents in `docs/` and quote the requirement |
-| 0b | Detect the stack, write `.opencode/STACK.md`, load one stack file |
-| 1 | Understand the codebase (`graphify query`, read siblings and tests) |
-| 2–3 | Spec and plan (only for >1 file or >1 concern) |
-| 4 | Build — data/types → logic → UI shell → UI polish. **Then the verify checkpoint: full / skip / lint-only (once per task)** |
-| 5 | Mechanical verify — build, typecheck, lint, tests (skipped when deferred) |
-| 6 | Visual verify — `qa-gate` (`sloplint --render`), screenshots, a11y, LCP/CLS |
-| 7 | Independent review and handoff |
+The [Development SOP](.opencode/sops/DEVELOPMENT.md) owns the phase details.
+`develop` grounds the request in project docs (or your brief), detects the stack
+from manifests, and plans only as much as the change needs.
 
 ```mermaid
 flowchart LR
-    subgraph Machine[Machine layer - once per PC]
-        BP[bootstrap-windows.ps1]
-        BP --> OC[opencode + rtk + graphify]
-        BP --> PLG[context-mode plugin]
-        BP --> MCP1[chrome-devtools MCP]
-        BP --> CLI[playwright-cli]
-        BP --> GS[global skills]
-    end
-    subgraph Project[Project layer - per project]
-        CP[copy-to-project.ps1]
-        CP --> SOP[.opencode/sops + agents]
-        CP --> CMD[commands]
-        CP --> SK[skills]
-    end
-    U[User request] --> D[develop PRIMARY<br/>owns phases + evidence]
-    D --> P[Phase 1-3 spec plan]
-    P --> B[Phase 4 build]
-    B --> CP2{Checkpoint}
-    CP2 -- skip --> B
-    CP2 -- full --> M[Phase 5 mechanical]
-    M --> V[Phase 6 visual class C/D]
-    V --> R[Phase 7 review + handoff]
-    D -.-> PL[planner subagent<br/>spec tickets readonly]
-    D -.-> EX[explore subagent<br/>codebase map readonly]
-    D -.-> UD[ui-designer subagent<br/>audit UI token-locked]
-    D -.-> RV[reviewer subagent<br/>security review readonly]
-    D -.-> SUB["SUBAGENT_BRIEF.md<br/>5-line brief + return format"]
+    U["Request to develop"] --> P["Ground, plan, and implement"]
+    P --> Q{"Verification decision"}
+    Q -->|Fast by default| F["Scoped checks; report what is deferred"]
+    F -->|More edits| P
+    Q -->|Full verification| V["Run gates for the final diff"]
+    S["/ship"] --> V
+    V --> H["Review as required and report evidence"]
 ```
 
 Subagents start with fresh context. They do not read the full SOP — the primary
@@ -348,18 +343,14 @@ pick one. Routing is fixed per command:
 - **`/stack`** — Detect the project stack, write `.opencode/STACK.md`, and report
   which MCP servers and skills apply. *Use it* at the start of a session, when the
   stack is unclear, or after switching projects.
-- **`/new-feature`** — Run the structured feature workflow: explore the codebase,
-  clarify with a short question list, design, implement, then review. *Use it*
-  instead of diving straight into code when a feature touches multiple files.
-- **`/ship`** — Take a feature all the way to done: detect stack, plan, build,
-  verify mechanically, verify visually with screenshots, then review. Ends with the
-  gate table (build, typecheck, lint, tests, sloplint, screenshots, a11y, LCP/CLS).
-- **`/build-ui`** — Build or redesign a page with the Hallmark anti-slop skill: pick
-  a direction, build the hero first, lint in a real browser, then expand. *Use it*
-  for new pages, landing pages, and redesigns that must not look AI-generated.
-- **`/ui-audit`** — Audit existing UI for slop, hierarchy, spacing, type, colour,
-  a11y, and performance, with real screenshots at four viewports; reports findings
-  ranked by severity. *Use it* when a UI looks off or before shipping a page.
+- **`/new-feature`** — Explore, clarify, plan, and implement a multi-file change.
+  Uses the project's verification mode; full review is not part of `fast`.
+- **`/ship`** — Verify the existing final diff, run review where required, and
+  report evidence or blockers. It does not restart implementation or commit.
+- **`/build-ui`** — Build or redesign a page with Hallmark. Use a focused preview
+  for feedback; the release verification sweep follows the project mode.
+- **`/ui-audit`** — Audit existing UI for design, accessibility, and performance.
+  Report findings without editing the UI.
 - **`/i-have-adhd`** — Switch the session to answer-first, low-noise output
   (numbered steps, state restated, no preamble). Persists until "stop adhd mode".
 
@@ -378,12 +369,10 @@ declare the change class (A-E in its triage table) and run only that class's
 gates. Every gate passes or is **explicitly waived with a user-accepted reason** —
 a waived gate is never reported as passed.
 
-UI changes are also gated **mechanically**, not just by discipline: `qa-gate`
-writes `.opencode/gate-status.json`; a pre-commit hook
-(`.opencode/scripts/install-git-hooks.ps1`) blocks the commit, and CI
-(`.opencode/ci/qa-gate.yml`) blocks push/PR when UI or backend evidence is stale.
-`copy-to-project.ps1` installs both into a new project (hook via
-`core.hooksPath`, workflow into `.github/workflows/`); to (re)install by hand:
+`qa-gate` writes `.opencode/gate-status.json`. The installed pre-commit hook
+checks for fresh UI and applicable backend evidence; CI runs separate checks
+on pushes and pull requests. `copy-to-project.ps1` installs the hook (via
+`core.hooksPath`) and workflow (under `.github/workflows/`); to reinstall the hook:
 `powershell -NoProfile -ExecutionPolicy Bypass -File .opencode/scripts/install-git-hooks.ps1`.
 
 `qa-gate`'s render tier needs Chrome **and** `puppeteer-core`
@@ -393,7 +382,13 @@ refuses a static-only gate on a UI commit, so a waiver can't become a bypass.
 
 ---
 
-## Verify
+## Verify the template
+
+For template maintainers, run the regression suite and smoke test locally:
+
+```powershell
+npm test
+```
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\.opencode\scripts\check-template.ps1"
@@ -437,6 +432,12 @@ The **SOP text is OS-agnostic**; only the install scripts assume Windows.
   agent to query the graph instead of grepping; the project
   `graphify-auto-update.js` runs `graphify update .` after edits. They load from
   different `.opencode/plugins/` directories, so there is no double-load.
+- **Graphify on demand.** Before the first graph build, adapt `.graphifyignore`
+  and remove its `TEMPLATE STARTER` marker. Run
+  `rtk node .opencode/scripts/preflight.mjs --build` to create a missing graph
+  or `--update` to refresh it. Both commands refuse an unconfigured ignore
+  file. If an old graph contains excluded files, move `graphify-out/` outside
+  the project before rebuilding.
 - **Local plugin API.** `.opencode/plugins/graphify-auto-update.js` default-exports
   `{ id, setup(ctx) }` and imports **no** opencode package (a plain file in
   `.opencode/plugins/` cannot resolve `@opencode/plugin`). Do not add

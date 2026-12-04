@@ -84,6 +84,10 @@ Match-and-refuse. Rewrite the element, do not decorate it.
 
 ## Verification (mandatory before claiming done)
 
+For implementation, the Phase 4 checkpoint in `DEVELOPMENT.md` controls
+when final QA runs, including any render sweep prescribed by a UI skill.
+An explicit audit follows its own workflow.
+
 ### Static + render lint
 
 ```bash
@@ -109,12 +113,10 @@ npx -y @gessobuild/anti-slop check <file-or-dir> --json
 
 ### Real screenshots
 
-The Phase 4 verify checkpoint (`DEVELOPMENT.md`) already asked; do not ask again.
-If the user chose "full verify", run the browser pass; if they deferred or waived
-it, record `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>` and say "UI not visually
-verified"; never imply otherwise. Use the `playwright-cli` CLI,
-never imagination. A UI claim without a screenshot is a guess. Follow
-`.opencode/sops/QUALITY_GATE.md` gates 5-6 for viewports and evidence.
+Follow the Phase 4 verify checkpoint (`DEVELOPMENT.md`); do not ask again.
+Run release visual checks only during full verification; otherwise state that
+UI is not visually verified. Use Playwright CLI and the class-specific evidence
+rules in `.opencode/sops/QUALITY_GATE.md` (G5/G6).
 
 ### Accessibility and performance
 

@@ -17,6 +17,7 @@
 // of backticks and $(...) so the echoed PowerShell string never executes.
 import { existsSync, readdirSync, statSync, readFileSync } from "fs";
 import { join } from "path";
+import { readVerifyMode } from "../scripts/verify-mode.mjs";
 
 const UI_EXT = new Set([".html", ".css", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
 const SKIP_DIR = new Set(["node_modules", "dist", "build", "coverage", "graphify-out"]);
@@ -81,6 +82,8 @@ function makeGuard(root) {
 
   // Returns { reason, stamp } when a reminder is due for this key, else null.
   const due = (key) => {
+    const mode = readVerifyMode(root);
+    if (mode === "fast" || mode === "off") return null;
     const n = newest();
     if (n === 0) return null; // no UI files in this project
     const st = readStatus(root);
@@ -118,9 +121,13 @@ export default {
       await ctx.tool.hook("execute.before", (event) => {
         if (event.tool !== "shell" || typeof event.input?.command !== "string") return;
         if (event.input.command.includes("qa-gate.mjs")) return; // running the gate is the fix
-        const v = guard.due(event.sessionID);
-        if (!v) return;
-        event.input = { ...event.input, command: 'echo "' + guard.reminder(v.reason) + '" ; ' + event.input.command };
+        try {
+          const v = guard.due(event.sessionID);
+          if (!v) return;
+          event.input = { ...event.input, command: 'echo "' + guard.reminder(v.reason) + '" ; ' + event.input.command };
+        } catch {
+          /* never break the run */
+        }
       });
     } catch {
       /* a guard must never break the run */

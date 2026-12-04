@@ -195,6 +195,7 @@ if ($SkipCopy) {
         '.opencode/scripts/lib-jsonc.ps1',
         '.opencode/scripts/qa-gate.mjs',
         '.opencode/scripts/precommit-gate.mjs',
+        '.opencode/scripts/verify-mode.mjs',
         '.opencode/ci/qa-gate.yml',
         '.opencode/scripts/check-template.ps1'
       )

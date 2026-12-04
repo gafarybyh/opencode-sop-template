@@ -22,8 +22,7 @@ node_modules/
 # on every machine. Commit it only if your team wants one shared
 # detection; most projects should not.
 .opencode/STACK.md
-# per-user verify mode (auto|ask|off), written by DEVELOPMENT.md Phase 4
-# checkpoint via preflight.mjs. It is a local choice, not shared source.
+# Local preference; preflight.mjs initializes it if missing.
 .opencode/verify-mode
 
 # --- codebase graph output ----------------------------------

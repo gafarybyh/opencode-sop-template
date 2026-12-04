@@ -29,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { graphifyIgnoreIssue } from "./graphify-ignore.mjs";
+import { DEFAULT_VERIFY_MODE, readVerifyMode } from "./verify-mode.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..", "..");
@@ -106,14 +107,11 @@ const graphToken = graphIssue
 
 // --- 2. verify mode ---------------------------------------------------------
 const verifyFile = join(root, ".opencode", "verify-mode");
-let verifyMode = "ask";
-if (existsSync(verifyFile)) {
-  const v = readFileSync(verifyFile, "utf8").trim().toLowerCase();
-  if (["auto", "ask", "off"].includes(v)) verifyMode = v;
-} else {
+const verifyMode = readVerifyMode(root);
+if (!existsSync(verifyFile)) {
   try {
     mkdirSync(join(root, ".opencode"), { recursive: true });
-    writeFileSync(verifyFile, "ask\n");
+    writeFileSync(verifyFile, `${DEFAULT_VERIFY_MODE}\n`, { flag: "wx" });
   } catch {
     /* best-effort: reporting works without the file */
   }
@@ -132,7 +130,6 @@ if (jsonOut) {
     console.log("  ! no graphify-out/graph.json — use preflight --build after the Phase 1 review.");
   }
   if (graphBuilt) console.log("  + graph built this run.");
-  console.log(`  -> Phase 1 exit: paste these two tokens. If verify mode is 'ask', the`);
-  console.log(`     Phase 4 checkpoint asks once; 'auto' runs full verify; 'off' is a user waiver.`);
+  console.log("  -> Verification policy: DEVELOPMENT.md, Phase 4. /ship always selects full.");
 }
 process.exitCode = exitCode;

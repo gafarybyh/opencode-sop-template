@@ -19,10 +19,11 @@ another orchestrator on top of it.
 5. Clarify: one numbered list of at most 5 questions with defaults.
 6. Architecture phase: use the `planner` subagent when the change adds a module
    or a non-obvious data flow.
-7. Implementation: phases 4-6 of `.opencode/sops/DEVELOPMENT.md`.
-8. Review: `reviewer` agent (it covers code and security review).
+7. Implement and follow the Phase 4 checkpoint in `DEVELOPMENT.md`. In `fast`,
+   use Phase 5a and report `VERIFY: DEFERRED`; do not start final review.
+8. For full verification, follow Phases 5b–7, including review where required.
 
-## Project gates that always apply
+## Gate requirements for full verification
 
 - Web UI classes C/D: `.opencode/skills/hallmark` or
   `.opencode/skills/refactoring-ui`, then the class-specific `qa-gate` and

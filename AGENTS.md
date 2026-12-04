@@ -62,11 +62,9 @@ Project rules (owned here):
   `graphify query "<question>"` precedes `grep`. Follow `CONTEXT.md` §3 for guarded
   builds and updates; do not run raw `graphify update .`.
 - **Detect, never assume, the stack.**
-- **UI is not done without evidence.** Run `node .opencode/scripts/qa-gate.mjs`
-  and paste its `PASS` line (exit 0) as proof of the design floor (G4); never
-  claim done on a stale or skipped gate. Then capture screenshots for the
-  class and project viewport policy (`QUALITY_GATE.md`, G5) via the Playwright
-  CLI only after the user approves the browser pass.
+- **UI is not done without evidence.** Web uses `qa-gate` and visual checks;
+  native uses device checks per `QUALITY_GATE.md`. Reuse the Phase 4 decision;
+  `/ship` selects full verification without a second prompt.
 - **A backend is not done without `qa-api.config.json`.** The moment you create or
   change a server (API/routes/DB) and no `qa-api.config.json` exists in that
   backend's root, create one **in the same change** (copy the starter in
@@ -91,7 +89,7 @@ Project rules (owned here):
 | Feature taken to done | `/ship` |
 | New page, landing, redesign | `/build-ui` (Hallmark) |
 | Existing UI looks off | `/ui-audit` |
-| Small fix, one file | Just do it, follow `QUALITY_GATE.md` |
+| Small, known fix | Use `DEVELOPMENT.md` Fast-path where applicable |
 | Architecture question | the `planner` subagent |
 | Understand a feature | the `explore` subagent, or `graphify query` |
 | Review before handoff | `reviewer` agent |
@@ -106,10 +104,8 @@ Any user-visible change:
 
 1. Load `.opencode/skills/hallmark` (new page) or `.opencode/skills/refactoring-ui` (existing UI).
 2. Apply `.opencode/sops/DESIGN_LAW.md` — all three layers.
-3. Verify the design floor with `node .opencode/scripts/qa-gate.mjs` (runs
-   `sloplint --render`), then run the browser pass only if the Phase 4 verify
-   checkpoint said "full verify" (do not ask again). Deferred/waived -> record
-   `VERIFY: DEFERRED` / `VERIFY: WAIVED <reason>`.
+3. Follow the Phase 4 checkpoint in `DEVELOPMENT.md`. Defer release evidence
+   during fast iteration; don't claim it passed.
 
 Enforcement: a pre-commit hook (`.opencode/scripts/install-git-hooks.ps1`) blocks
 stale UI/backend evidence, and CI (`.opencode/ci/qa-gate.yml`) backs the mechanical
@@ -129,10 +125,8 @@ at Phase 3 and paste its `CLASS:` line. The hook enforces stale UI/backend
 evidence; CI backs G2/G3b/G4/G6. G5 screenshots are declared and audited at
 review — so the class must match the diff, not dodge it.
 
-Handoff carries these tokens (checked by `node .opencode/scripts/handoff.mjs <file>`):
-`CLASS:`, `VERIFY:`, `GRAPH:` (from `preflight.mjs`), `DELEGATION:` — plus the
-five sections (what works, how to see it, what is not done, risks, next action).
-A handoff that does not pass `handoff.mjs` is not Done.
+`fast` is the default coding loop; report scoped checks and `VERIFY: DEFERRED`.
+For final handoff, follow Gate 8 and validate the format with `handoff.mjs`.
 
 ## Communication
 

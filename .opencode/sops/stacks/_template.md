@@ -21,10 +21,8 @@ Copy this into `.opencode/STACK.md` and fill it. One short file per project.
 - Web viewport policy: <responsive|desktop-only|N/A>; source: <docs/qa-viewports.json|default|N/A>; G5 fast/full: <resolved sizes>
 ```
 
-Verify mode is **not** stored here. It lives in `.opencode/verify-mode` (one word:
-`auto` | `ask` | `off`; default `ask`), set by the DEVELOPMENT.md Phase 4
-checkpoint. Keeping it out of `STACK.md` means re-detecting the stack never wipes
-the user's choice.
+Verification preference lives in `.opencode/verify-mode`, not here. See the
+Phase 4 checkpoint in [DEVELOPMENT.md](../DEVELOPMENT.md).
 
 If `docs/STACK.md` exists it is authoritative; `.opencode/STACK.md` records what
 the code actually contains. Report differences; never overwrite either silently.

@@ -82,9 +82,9 @@ still governs the visual floor.
    then depth, then motion. See `.opencode/skills/refactoring-ui/references/`.
 5. **Load Hallmark** for a new page: `.opencode/skills/hallmark/SKILL.md`, then
    `references/gates.md` sections 1-4 and the chosen theme file.
-6. **Verify the design floor only.** `qa-gate` (runs `sloplint --render`). Do NOT take
-   screenshots or run a11y/perf: Phase 5/6 belong to the primary (see below). Report the
-   `qa-gate` exit code; the primary owns browser verification.
+6. **Respect the verification checkpoint.** As a delegate, report findings;
+   don't run `qa-gate` or browser checks unless assigned. When running `/build-ui`
+   directly, follow that command's explicit verification flow.
 
 ## What you refuse
 
@@ -107,8 +107,8 @@ Return:
 1. **Direction** — one sentence.
 2. **Token changes** — exact additions to the token block, if any.
 3. **Files changed** — paths.
-4. **Evidence** — `qa-gate` PASS exit code. Screenshot paths and a11y/perf numbers
-   only when the primary supplied them; this agent does not run Phase 5/6.
+4. **Evidence** — checks actually run and their results, or note what is pending.
+   As a delegate, report visual/performance results only if supplied or assigned.
 5. **Waivers** — any REFLEX waived, with evidence and reason.
 
 No design essay. No mood-board prose. Evidence over adjectives.
