@@ -3,8 +3,8 @@
 
 Runs the automatable checks from references/verification.md over a docs/ tree and
 prints a report. It does NOT judge semantic quality (that needs reading the docs);
-it clears the mechanical checks and lists ID candidates (US/FR/Q defined vs
-referenced) so the semantic pass in references/verification.md is fast.
+it clears the mechanical checks and reports ID traceability (US/FR/REQ/Q)
+so the semantic pass in references/verification.md is fast.
 
 Usage:
     python verify_blueprint.py [docs_dir]        # default: docs
@@ -24,6 +24,11 @@ import sys
 
 FEATURE_KEYS = ["feature:", "status:", "depends-on:", "owner:", "priority:", "estimate:"]
 TASK_KEYS = ["id:", "feature:", "status:", "depends-on:", "owner:", "estimate:", "verify:"]
+REQ_ID = r"REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*"
+REQ_REFERENCE = re.compile(r"(?<![\w-])" + REQ_ID + r"(?![\w-])")
+REQ_BULLET = re.compile(r"\s*[-+*]\s+\*\*(" + REQ_ID + r")\*\*(?=\s|:|$)")
+REQ_ROW = re.compile(r"\s*\|\s*(`|\*\*|)(" + REQ_ID + r")\1\s*\|")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 
 fails = []
 warns = []
@@ -134,8 +139,58 @@ def check_structure(root, files):
                     fail("[FM] feature %s missing keys: %s" % (rel, ", ".join(missing)))
 
 
+def requirement_lines(path):
+    """Yield numbered lines, excluding fenced Markdown examples and diagrams."""
+    fence = None
+    for number, line in enumerate(read_text(path)[0].splitlines(), 1):
+        match = FENCE.match(line)
+        if fence:
+            if match and match[1].startswith(fence) and not match[2].strip():
+                fence = None
+        elif match:
+            fence = match[1]
+        else:
+            yield number, line
+
+
+def check_requirements(root, files):
+    definitions = {}
+    for name in ("PRD.md", "TRD.md"):
+        path = os.path.join(root, name)
+        if not os.path.isfile(path):
+            continue
+        for number, line in requirement_lines(path):
+            bullet = REQ_BULLET.match(line)
+            row = REQ_ROW.match(line)
+            if bullet or row:
+                rid = bullet[1] if bullet else row[2]
+                definitions.setdefault(rid, []).append("%s:%d" % (name, number))
+
+    references = {}
+    for path in files:
+        rel = os.path.relpath(path, root).replace("\\", "/")
+        for number, line in requirement_lines(path):
+            for rid in sorted(set(REQ_REFERENCE.findall(line))):
+                references.setdefault(rid, []).append("%s:%d" % (rel, number))
+
+    if not definitions and not references:
+        return
+    print("\nREQ defined in PRD/TRD: %s" % (", ".join(sorted(definitions)) or "(none)"))
+    for rid, locations in sorted(references.items()):
+        cited_at = ", ".join(locations[:4])
+        origins = definitions.get(rid, [])
+        if not definitions:
+            warn("[REQ-MANUAL] %s (at %s): no recognized PRD/TRD definitions; verify its source manually"
+                 % (rid, cited_at))
+        elif not origins:
+            fail("[REQ-ORPHAN] %s referenced but not defined in PRD/TRD (at %s)" % (rid, cited_at))
+        elif len(origins) > 1:
+            fail("[REQ-DUPLICATE] %s defined more than once (%s); cited at %s"
+                 % (rid, ", ".join(origins[:4]), cited_at))
+
+
 def defined_ids(files, root):
-    """Collect US/FR/Q ids that are DEFINED (in a definition position)."""
+    """Collect US/FR ids that are DEFINED (in a definition position)."""
     us_defined = set()
     fr_defined = set()
     # PRD user stories: lines like "- **US1** (Must)" or "- **US1** (Should)"
@@ -163,6 +218,8 @@ def check_id_origin(root, files):
         text, _ = read_text(f)
         rel = os.path.relpath(f, root).replace("\\", "/")
         for i, line in enumerate(text.splitlines(), 1):
+            # A segment inside a stable ID is not a legacy ID reference.
+            line = REQ_REFERENCE.sub(" ", line)
             for m in re.finditer(r"\bUS(\d+)\b", line):
                 us_ref.setdefault("US" + m.group(1), []).append("%s:%d" % (rel, i))
             for m in re.finditer(r"\bFR(\d+)\b", line):
@@ -269,6 +326,7 @@ def main():
     check_links(root, files)
     check_structure(root, files)
     check_id_origin(root, files)
+    check_requirements(root, files)
 
     print("\n==== RESULT ====")
     if warns:

@@ -55,6 +55,65 @@ class BlueprintVerificationTests(unittest.TestCase):
         self.assertIn("[LINK]", result.stdout)
         self.assertIn("[US-ORPHAN] US2", result.stdout)
 
+    def test_scoped_requirement_ids_resolve_to_unchanged_sources(self):
+        self.write("PRD.md", "- **REQ-LOGIN-001** (Must) Sign in.\n")
+        self.write("TRD.md", "| `REQ-COOKIE-001` | Expire session cookie | REQ-LOGIN-001 |\n")
+        self.write("features/sign-in.md", "Implement REQ-LOGIN-001 and `REQ-COOKIE-001`.\n")
+        self.write("legacy.md", "Do not verify this REQ-OLD-001 for the selected feature.\n")
+        result = self.verify("--file", "features/sign-in.md")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("REQ defined in PRD/TRD: REQ-COOKIE-001, REQ-LOGIN-001", result.stdout)
+        self.assertNotIn("[REQ-MANUAL]", result.stdout)
+        self.assertNotIn("REQ-OLD-001", result.stdout)
+
+    def test_requirement_orphan_cannot_be_defined_by_a_downstream_file(self):
+        self.write("PRD.md", "- **REQ-AUTH-001** (Must) Sign in.\n")
+        self.write("features/sign-in.md", "# Sign-in\n- **REQ-AUTH-002** No source.\n")
+        result = self.verify("--file", "features/sign-in.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[REQ-ORPHAN] REQ-AUTH-002", result.stdout)
+        self.assertIn("features/sign-in.md:2", result.stdout)
+
+    def test_requirement_ids_do_not_create_spurious_legacy_references(self):
+        self.write("PRD.md", "- **US1** (Must) Sign in.\n- **REQ-US2** Use a passkey.\n")
+        self.write("TRD.md", "| FR1 | Sign in | US1 |\n| REQ-FR2 | Validate passkey | REQ-US2 |\n")
+        self.write("features/sign-in.md", "Implement REQ-US2 and REQ-FR2.\n")
+        result = self.verify("--file", "features/sign-in.md")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("[US-ORPHAN]", result.stdout)
+        self.assertNotIn("[FR-ORPHAN]", result.stdout)
+
+    def test_requirements_without_recognized_definitions_need_manual_review(self):
+        self.write("features/sign-in.md", "Implement REQ-LOGIN.\n"
+                   "~~~md\nExample REQ-EXAMPLE.\n~~~\n")
+        for prd in (None, "See REQ-LOGIN in the inherited product brief.\n"
+                          "```md\n- **REQ-LOGIN** Sample, not a definition.\n```\n"):
+            with self.subTest(prd=prd):
+                if prd is not None:
+                    self.write("PRD.md", prd)
+                result = self.verify("--strict", "--file", "features/sign-in.md")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("[REQ-MANUAL] REQ-LOGIN (at features/sign-in.md:1)", result.stdout)
+                self.assertNotIn("REQ-EXAMPLE", result.stdout)
+                self.assertNotIn("[REQ-ORPHAN]", result.stdout)
+
+    def test_duplicate_requirement_definitions_fail_only_in_scope(self):
+        self.write("PRD.md", "- **REQ-AUTH-001** (Must) Sign in.\n"
+                   "- **REQ-AUTH-002** (Must) Sign out.\n")
+        self.write("TRD.md", "| REQ-AUTH-001 | Conflicting definition |\n")
+        self.write("features/sign-in.md", "Implement REQ-AUTH-001.\n")
+        self.write("features/sign-out.md", "Implement REQ-AUTH-002.\n")
+        result = self.verify("--file", "features/sign-out.md")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = self.verify("--file", "features/sign-in.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[REQ-DUPLICATE] REQ-AUTH-001", result.stdout)
+        self.assertIn("PRD.md:1, TRD.md:1", result.stdout)
+
+    def test_task_template_is_ascii_without_bom(self):
+        template = CHECKER.parent.parent / "references" / "task.md"
+        self.assertTrue(template.read_bytes().isascii(), str(template))
+
     def test_full_blueprint_links_plan_features_and_tasks(self):
         self.write("PRD.md", "- **US1** (Must) View stock.\n")
         self.write("TRD.md", "| FR1 | Show stock | US1 |\n")

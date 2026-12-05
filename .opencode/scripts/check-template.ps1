@@ -55,7 +55,9 @@ $required = @(
   '.opencode/scripts/vendor/axe.min.js',
   '.opencode/sops/stacks/_backend.md',
   '.opencode/sops/EVAL.md',
+  '.opencode/sops/RELEASE.md',
   '.opencode/ci/qa-gate.yml',
+  '.github/workflows/template-self-check.yml',
   '.opencode/skills/hallmark/SKILL.md','.opencode/skills/hallmark/scripts/sloplint.mjs',
   '.opencode/skills/refactoring-ui/SKILL.md','.opencode/skills/design-taste/SKILL.md',
   '.opencode/skills/i-have-adhd/SKILL.md','.opencode/skills/design-md/SKILL.md',
@@ -64,12 +66,13 @@ $required = @(
   '.opencode/scripts/graphify-ignore.mjs',
   '.opencode/plugins/qa-gate-guard.js',
   '.opencode/global-skills/project-blueprint/SKILL.md',
+  '.opencode/global-skills/project-blueprint/scripts/verify_blueprint.py',
   '.opencode/global-skills/modern-web-guidance/SKILL.md',
   '.opencode/global-skills/doc-coauthoring/SKILL.md'
 )
 foreach ($f in $required) {
   $p = Join-Path $root ($f -replace '/','\')
-  if (Test-Path $p) { Ok $f } else { Bad "missing: $f" }
+  if (Test-Path -LiteralPath $p -PathType Leaf) { Ok $f } else { Bad "missing: $f" }
 }
 
 $vibe = Join-Path $root '.opencode\skills\vibe'
@@ -179,16 +182,34 @@ Write-Host "`n=== Copy into a temp project ===" -ForegroundColor Cyan
 if ($SkipCopy) {
   Warn 'skipped (-SkipCopy)'
 } else {
-  $tmpProj = Join-Path ([System.IO.Path]::GetTempPath()) "sop-copy-$PID"
+  $tmpCopy = Join-Path ([System.IO.Path]::GetTempPath()) "sop-copy-$([guid]::NewGuid())"
+  $tmpProj = Join-Path $tmpCopy 'project'
+  $tmpHome = Join-Path $tmpCopy 'home'
+  # The copier refreshes global AGENTS.md and removes stale global skills.
+  # Redirect those writes to a fake home for all child calls in this test.
+  $savedEnv = @{}
+  $isolatedEnv = @{
+    USERPROFILE = $tmpHome
+    HOME = $tmpHome
+    APPDATA = Join-Path $tmpHome 'AppData\Roaming'
+    LOCALAPPDATA = Join-Path $tmpHome 'AppData\Local'
+    XDG_CONFIG_HOME = Join-Path $tmpHome '.config'
+  }
+  $copier = Join-Path $scriptsDir 'copy-to-project.ps1'
   try {
-    if (Test-Path $tmpProj) { Remove-Item -LiteralPath $tmpProj -Recurse -Force }
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $scriptsDir 'copy-to-project.ps1') -Destination $tmpProj | Out-Null
+    foreach ($name in $isolatedEnv.Keys) {
+      $savedEnv[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+      New-Item -ItemType Directory -Path $isolatedEnv[$name] -Force | Out-Null
+      [Environment]::SetEnvironmentVariable($name, $isolatedEnv[$name], 'Process')
+    }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $copier -Destination $tmpProj | Out-Null
     if ($LASTEXITCODE -ne 0) {
       Bad "copy-to-project exited $LASTEXITCODE"
     } else {
       $expect = @(
         'AGENTS.md',
         '.opencode/sops/DEVELOPMENT.md',
+        '.opencode/sops/RELEASE.md',
         '.opencode/agents/develop.md',
         '.opencode/commands/ship.md',
         '.opencode/skills/hallmark/scripts/sloplint.mjs',
@@ -197,18 +218,54 @@ if ($SkipCopy) {
         '.opencode/scripts/precommit-gate.mjs',
         '.opencode/scripts/verify-mode.mjs',
         '.opencode/ci/qa-gate.yml',
+        '.github/workflows/qa-gate.yml',
         '.opencode/scripts/check-template.ps1'
       )
       foreach ($f in $expect) {
         $p = Join-Path $tmpProj ($f -replace '/','\')
-        if (Test-Path $p) { Ok "copied $f" } else { Bad "copy missing $f" }
+        if (Test-Path -LiteralPath $p -PathType Leaf) { Ok "copied $f" } else { Bad "copy missing $f" }
+      }
+      $globalAgents = Join-Path $tmpHome '.config\opencode\AGENTS.md'
+      if (Test-Path -LiteralPath $globalAgents -PathType Leaf) { Ok 'copy writes global AGENTS.md only under the test home' }
+      else { Bad 'copy did not use the test home for global AGENTS.md' }
+
+      $stackRecord = Join-Path $tmpProj '.opencode\STACK.md'
+      if (Test-Path -LiteralPath $stackRecord) { Bad 'fresh copy inherited a source STACK.md' }
+      else { Ok 'fresh copy has no source STACK.md' }
+      Set-Content -LiteralPath $stackRecord -Value '# Project stack record' -Encoding ASCII
+      $stackHash = (Get-FileHash -LiteralPath $stackRecord).Hash
+      $activeWorkflow = Join-Path $tmpProj '.github\workflows\qa-gate.yml'
+      if (Test-Path -LiteralPath $activeWorkflow -PathType Leaf) {
+        $ciSource = Join-Path $agentsDir 'ci\qa-gate.yml'
+        if ((Get-FileHash -LiteralPath $activeWorkflow).Hash -eq (Get-FileHash -LiteralPath $ciSource).Hash) {
+          Ok 'fresh copy installs the CI template as the active workflow'
+        } else { Bad 'fresh active workflow differs from the CI template' }
+
+        Add-Content -LiteralPath $activeWorkflow -Value '# Project-specific workflow customization'
+        $workflowHash = (Get-FileHash -LiteralPath $activeWorkflow).Hash
+        $upgradeOutput = & powershell -NoProfile -ExecutionPolicy Bypass -File $copier -Destination $tmpProj -Force 3>&1 | Out-String
+        if ($LASTEXITCODE -ne 0) { Bad "copy-to-project -Force exited $LASTEXITCODE" }
+        else {
+          if ((Test-Path -LiteralPath $stackRecord -PathType Leaf) -and (Get-FileHash -LiteralPath $stackRecord).Hash -eq $stackHash) {
+            Ok 'upgrade preserves the existing stack record'
+          } else { Bad 'upgrade changed or removed the existing stack record' }
+          if ((Test-Path -LiteralPath $activeWorkflow -PathType Leaf) -and (Get-FileHash -LiteralPath $activeWorkflow).Hash -eq $workflowHash) {
+            Ok 'upgrade preserves the customized active workflow'
+          } else { Bad 'upgrade changed or removed the customized active workflow' }
+          if ($upgradeOutput -match 'Active workflow .* was NOT overwritten') { Ok 'upgrade warns about the active workflow diff' }
+          else { Bad 'upgrade did not warn about the active workflow diff' }
+        }
       }
       if (Test-Path (Join-Path $tmpProj '.opencode\skills\vibe')) { Bad 'copy contains vibe' } else { Ok 'copy excludes vibe' }
       if (Test-Path (Join-Path $tmpProj '.opencode\reference')) { Bad 'copy contains reference' } else { Ok 'copy excludes reference' }
       if (Test-Path (Join-Path $tmpProj '.opencode\global-skills')) { Bad 'copy contains global-skills' } else { Ok 'copy excludes global-skills' }
     }
   } finally {
-    if (-not $KeepTemp -and (Test-Path $tmpProj)) { Remove-Item -LiteralPath $tmpProj -Recurse -Force }
+    foreach ($name in $savedEnv.Keys) {
+      [Environment]::SetEnvironmentVariable($name, $savedEnv[$name], 'Process')
+    }
+    if (-not $KeepTemp -and (Test-Path -LiteralPath $tmpCopy)) { Remove-Item -LiteralPath $tmpCopy -Recurse -Force }
+    elseif ($KeepTemp) { Write-Host "Kept copy test fixtures: $tmpCopy" }
   }
 }
 
@@ -253,7 +310,9 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 } elseif (-not (Test-Path $evalScript)) {
   Bad 'eval-consistency.mjs missing'
 } else {
-  $evalOut = & node $evalScript 2>&1 | Out-String
+  # Windows PowerShell wraps native stderr as non-terminating errors. Let the
+  # eval report its findings, then use its exit code to mark the check failed.
+  $evalOut = & { $ErrorActionPreference = 'Continue'; & node $evalScript 2>&1 } | Out-String
   if ($LASTEXITCODE -eq 0) {
     Ok ($evalOut.Trim())
   } else {

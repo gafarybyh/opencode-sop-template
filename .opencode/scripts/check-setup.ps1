@@ -251,11 +251,30 @@ foreach ($v in $vendoredSkills) {
   }
 }
 
-# The project-blueprint skill is global (installed by bootstrap-windows.ps1 from
-# .opencode/global-skills/), not project-local. Warn if it is not installed yet.
-$bpGlobal = Join-Path $userHome ".config\opencode\skills\project-blueprint\SKILL.md"
-if (Test-Path $bpGlobal) { Ok 'project-blueprint global skill installed' }
-else { Warn "project-blueprint global skill missing. Run bootstrap-windows.ps1 to install it from .opencode/global-skills/." }
+# A global skill manifest alone does not make the blueprint verifier runnable.
+$bpDir = Join-Path $userHome '.config\opencode\skills\project-blueprint'
+$bpGlobal = Join-Path $bpDir 'SKILL.md'
+$bpVerifier = Join-Path $bpDir 'scripts\verify_blueprint.py'
+if (-not (Test-Path -LiteralPath $bpGlobal -PathType Leaf)) {
+  Warn 'project-blueprint global skill missing. Run bootstrap-windows.ps1 from the template to install it.'
+} elseif (-not (Test-Path -LiteralPath $bpVerifier -PathType Leaf)) {
+  Warn 'project-blueprint verifier missing (scripts/verify_blueprint.py). Reinstall the global skill from the template.'
+} else {
+  $bpRuntime = $null
+  foreach ($exe in @('py', 'python', 'python3')) {
+    $command = Get-Command $exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $command) { continue }
+    $pythonArgs = @($bpVerifier, '--help')
+    if ($exe -eq 'py') { $pythonArgs = @('-3') + $pythonArgs }
+    $probe = & $command.Source @pythonArgs 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0 -and $probe -match 'Check blueprint Markdown files') {
+      $bpRuntime = if ($exe -eq 'py') { 'py -3' } else { $exe }
+      break
+    }
+  }
+  if ($bpRuntime) { Ok "project-blueprint verifier runs with $bpRuntime" }
+  else { Warn 'project-blueprint verifier could not run. Install Python 3 or repair the installed verifier, then rerun this check.' }
+}
 
 $docGlobal = Join-Path $userHome ".config\opencode\skills\doc-coauthoring\SKILL.md"
 if (Test-Path $docGlobal) { Ok 'doc-coauthoring global skill installed' }
@@ -278,7 +297,7 @@ $required = @(
   '.opencode/commands/ship.md','.opencode/commands/new-feature.md','.opencode/commands/ui-audit.md','.opencode/commands/build-ui.md','.opencode/commands/stack.md','.opencode/commands/i-have-adhd.md',
   '.opencode/scripts/bootstrap-windows.ps1','.opencode/scripts/copy-to-project.ps1','.opencode/scripts/install-skills.ps1','.opencode/scripts/lib-jsonc.ps1','.opencode/scripts/check-template.ps1','.opencode/scripts/setup-menu.ps1',
   '.opencode/scripts/qa-gate.mjs','.opencode/scripts/lib-gate-hash.mjs','.opencode/scripts/precommit-gate.mjs','.opencode/scripts/install-git-hooks.ps1','.opencode/scripts/eval-consistency.mjs','.opencode/scripts/eval-score.mjs',
-  '.opencode/sops/EVAL.md','.opencode/ci/qa-gate.yml',
+  '.opencode/sops/EVAL.md','.opencode/sops/RELEASE.md','.opencode/ci/qa-gate.yml',
   '.opencode/instructions/ALWAYS-ON.md',
   '.opencode/plugins/graphify-auto-update.js',
   '.opencode/skills/hallmark/SKILL.md','.opencode/skills/hallmark/scripts/sloplint.mjs',
@@ -286,10 +305,18 @@ $required = @(
   '.opencode/skills/i-have-adhd/SKILL.md','.opencode/skills/design-md/SKILL.md',
   '.opencode/mcp/README.md','.opencode/mcp/INSTALL.md','.opencode/mcp/opencode-snippet.jsonc'
 )
-if ($isTemplate) { $required += '.opencode/global-skills/project-blueprint/SKILL.md'; $required += '.opencode/global-skills/modern-web-guidance/SKILL.md'; $required += '.opencode/global-skills/doc-coauthoring/SKILL.md' }
+if ($isTemplate) {
+  $required += @(
+    '.github/workflows/template-self-check.yml',
+    '.opencode/global-skills/project-blueprint/SKILL.md',
+    '.opencode/global-skills/project-blueprint/scripts/verify_blueprint.py',
+    '.opencode/global-skills/modern-web-guidance/SKILL.md',
+    '.opencode/global-skills/doc-coauthoring/SKILL.md'
+  )
+}
 foreach ($f in $required) {
   $p = Join-Path $root ($f -replace '/','\')
-  if (Test-Path $p) { Ok $f } else { Bad "missing: $f" }
+  if (Test-Path -LiteralPath $p -PathType Leaf) { Ok $f } else { Bad "missing: $f" }
 }
 
 # Setup.bat lives in the template root only, it is not copied into projects.
@@ -381,12 +408,18 @@ if (Test-Path (Join-Path $root '.git')) {
 }
 
 $wf = Join-Path $root '.github\workflows\qa-gate.yml'
-if (Test-Path $wf) {
-  Ok 'CI backstop present (.github/workflows/qa-gate.yml)'
+$ciTemplate = Join-Path $agentsDir 'ci\qa-gate.yml'
+if (Test-Path -LiteralPath $wf -PathType Leaf) {
+  if ((Test-Path -LiteralPath $ciTemplate -PathType Leaf) -and
+    ((Get-Content -LiteralPath $ciTemplate -Raw) -replace "`r`n", "`n") -ceq ((Get-Content -LiteralPath $wf -Raw) -replace "`r`n", "`n")) {
+    Ok 'Active CI workflow matches the template (.github/workflows/qa-gate.yml); execution not checked'
+  } else {
+    Warn 'Active workflow .github/workflows/qa-gate.yml differs from .opencode/ci/qa-gate.yml. Review the diff and merge applicable gate updates manually.'
+  }
 } elseif ($isTemplate) {
   Note 'CI template at .opencode/ci/qa-gate.yml (copied into .github/workflows/ in a project)'
 } else {
-  Warn 'CI backstop missing (.github/workflows/qa-gate.yml); UI commits have no push-time gate'
+  Warn 'Active CI workflow missing (.github/workflows/qa-gate.yml); the template file alone does not run in GitHub Actions'
 }
 
 Write-Host "`n=== Summary ===" -ForegroundColor Cyan

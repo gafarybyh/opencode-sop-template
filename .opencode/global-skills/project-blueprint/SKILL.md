@@ -121,6 +121,9 @@ structure-defining decision, and never stalls on trivia.
 5. **Cross-link, do not duplicate.** Use relative links to actual relevant files
    that exist at verification time. Treat links in reference templates as examples;
    omit them when targets are out of scope. Do not invent IDs for missing docs.
+   Reuse requirement IDs or stable links from their owning doc in features,
+   tasks, and acceptance evidence. Verify inherited names and formats manually
+   when the script cannot resolve them (see `references/verification.md` Sec. 3).
 6. **Verify before you report.** Use `references/verification.md` and pass each
    requested output (including child specs/tasks) as `--file <path-relative-to-docs>`
    to `scripts/verify_blueprint.py docs`. Review applicable content checks and

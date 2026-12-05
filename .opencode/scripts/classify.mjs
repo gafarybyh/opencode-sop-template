@@ -21,7 +21,8 @@
  *
  * Output (stdout):
  *   CLASS: <A|B|C|D|E> — <one-line reason>
- *   GATES: <comma-separated gate ids for that class>
+ *   SURFACES: <all detected path-based surfaces>
+ *   GATES: <advisory gate hints across those surfaces>
  *   FILES: <n> changed (<n> UI, <n> logic, <n> docs)
  *
  * Exit: 0 = classified · 2 = cannot classify (git failed / no files).
@@ -46,52 +47,44 @@ const die = (msg) => {
   process.exit(2);
 };
 
-function gitLines(args) {
+function git(args) {
   try {
-    const out = execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    return out.split("\n").map((l) => l.trim()).filter(Boolean);
+    return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   } catch {
-    return [];
+    die(`git ${args[0]} failed${base ? ` (base ${JSON.stringify(base)})` : ""}`);
   }
 }
 
-// --- collect changed files with their status (A/C/D/M/R) --------------------
-// status "A" = added (new file) is the deterministic signal for "new screen".
-let changed = []; // [{ status, path }]
+const nulFields = (output) => output === "" ? [] : output.split("\0").slice(0, -1);
+const changed = [];
+function collectDiff(args) {
+  const fields = nulFields(git(["diff", "--name-status", "-z", "--find-renames", ...args, "--"]));
+  for (let i = 0; i < fields.length;) {
+    const status = fields[i++][0];
+    const path = fields[i++];
+    if (status === "R" || status === "C") {
+      changed.push({ status, path: fields[i++], ...(status === "R" ? { previousPath: path } : {}) });
+    } else {
+      changed.push({ status, path });
+    }
+  }
+}
+
+if (baseIdx >= 0 && (!base || base.startsWith("--"))) die("--base requires a ref");
 if (explicitFiles) {
-  changed = explicitFiles.map((p) => {
-    if (existsSync(join(root, p))) return { status: "M", path: p };
-    // does not exist: tracked => deleted, untracked => about to be added
-    let tracked = false;
-    try {
-      execFileSync("git", ["ls-files", "--error-unmatch", p], { cwd: root, stdio: "ignore" });
-      tracked = true;
-    } catch {
-      tracked = false;
-    }
-    return { status: tracked ? "D" : "A", path: p };
-  });
+  for (const input of explicitFiles) {
+    const path = (process.platform === "win32" ? input.replace(/\\/g, "/") : input).replace(/^\.\//, "");
+    const tracked = nulFields(git(["--literal-pathspecs", "ls-files", "-z", "--", path])).includes(path);
+    changed.push({ status: tracked ? (existsSync(join(root, path)) ? "M" : "D") : "A", path });
+  }
+} else if (base) {
+  const tree = git(["rev-parse", "--verify", "--end-of-options", `${base}^{tree}`]).trim();
+  collectDiff([tree]);
 } else {
-  if (base) {
-    for (const l of gitLines(["diff", "--name-status", base])) {
-      const [st, ...rest] = l.split(/\s+/);
-      changed.push({ status: st[0], path: rest.join(" ") });
-    }
-  } else {
-    // staged
-    for (const l of gitLines(["diff", "--cached", "--name-status"])) {
-      const [st, ...rest] = l.split(/\s+/);
-      changed.push({ status: st[0], path: rest.join(" ") });
-    }
-    // unstaged (working tree vs index)
-    for (const l of gitLines(["diff", "--name-status"])) {
-      const [st, ...rest] = l.split(/\s+/);
-      changed.push({ status: st[0], path: rest.join(" ") });
-    }
-    // untracked
-    for (const p of gitLines(["ls-files", "--others", "--exclude-standard"])) {
-      changed.push({ status: "A", path: p });
-    }
+  collectDiff(["--cached"]);
+  collectDiff([]);
+  for (const path of nulFields(git(["ls-files", "-z", "--others", "--exclude-standard"]))) {
+    changed.push({ status: "A", path });
   }
 }
 
@@ -103,13 +96,13 @@ for (const c of changed) {
 }
 const files = [...byPath.values()];
 
-if (files.length === 0 && !explicitFiles) die("no changed files (nothing staged, unstaged, or untracked)");
+if (files.length === 0) die(explicitFiles ? "--files requires at least one path" : "no changed files");
 
 // --- buckets ----------------------------------------------------------------
 const UI_EXT = new Set([".html", ".css", ".scss", ".sass", ".less", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
 const LOGIC_EXT = new Set([
   ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".py", ".go", ".rs", ".rb", ".php",
-  ".java", ".kt", ".kts", ".swift", ".cs", ".sql", ".graphql", ".gql", ".proto",
+  ".java", ".kt", ".kts", ".swift", ".cs", ".sql", ".graphql", ".gql", ".proto", ".prisma",
 ]);
 const DOC_EXT = new Set([".md", ".mdx", ".txt", ".json", ".jsonc", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".env"]);
 const NATIVE_EXT = new Set([".dart"]);
@@ -122,112 +115,141 @@ const ext = (p) => {
 // shared component / token / layout / theme primitives force D for every screen
 const SHARED_RE = /(^|\/)(components|ui|design-system|tokens?|theme|themes|styles?\/tokens|layout|layouts)\//i;
 
-function isNativeProject() {
-  if (existsSync(join(root, "pubspec.yaml"))) return true;
-  const pkg = join(root, "package.json");
-  if (existsSync(pkg)) {
-    try {
-      const s = readFileSync(pkg, "utf8");
-      if (/"react-native"|"expo"/.test(s)) return true;
-    } catch {
-      /* ignore */
+const CONFIG_RE = /(?:^|\/)(?:\.[^/]+rc(?:\.[^/]+)?|[^/]+\.config\.[^/]+|(?:ts|js)config(?:\.[^/]+)?\.json|Dockerfile(?:\.[^/]+)?|\.(?:gitignore|gitattributes|graphifyignore|editorconfig|npmrc|env)(?:\.[^/]+)?)$/i;
+const DEPENDENCY_RE = /(?:^|\/)(?:[^/]+\.lock(?:\.json)?|package(?:-lock)?\.json|npm-shrinkwrap\.json|pnpm-lock\.ya?ml|bun\.lockb|pubspec\.ya?ml|go\.(?:mod|sum)|Cargo\.toml|pyproject\.toml|Pipfile|requirements[^/]*\.txt|Gemfile|composer\.json|pom\.xml|(?:build|settings)\.gradle(?:\.kts)?)$/i;
+const SCHEMA_RE = /(^|\/)(migrations?|schema|prisma|alembic|db)\/|\.(?:sql|prisma)$/i;
+const SERVER_RE = /(^|\/)(?:api|server|backend|handlers?|controllers?)\/|(?:^|\/)qa-api\.config\.json$/i;
+const TEST_RE = /\.(?:test|spec)\.[^/]+$|(?:^|\/)(?:__tests__|tests?)\//i;
+const NATIVE_PATH_RE = /(?:^|\/)(?:native|mobile|ios|android)(?:\/|\.[^/]+$)/i;
+const WEB_PATH_RE = /(?:^|\/)web(?:\/|\.[^/]+$)/i;
+const manifestCache = new Map();
+function isNativeJsx(path) {
+  if (/\.(?:native|ios|android)\.[^/]+$/i.test(path)) return true;
+  if (/\.web\.[^/]+$/i.test(path)) return false;
+  const nativePath = path.search(NATIVE_PATH_RE);
+  const webPath = path.search(WEB_PATH_RE);
+  if (nativePath !== webPath) return nativePath > webPath;
+  let dir = dirname(join(root, path));
+  for (;;) {
+    if (!manifestCache.has(dir)) {
+      let native = null;
+      try {
+        const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+        native = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].some((key) =>
+          pkg[key]?.["react-native"] || pkg[key]?.expo
+        );
+      } catch {
+        // Missing or unreadable manifests provide no signal.
+      }
+      manifestCache.set(dir, native);
     }
+    const native = manifestCache.get(dir);
+    if (native !== null) return native;
+    const parent = dirname(dir);
+    if (dir === root || dir === parent) return false;
+    dir = parent;
   }
-  return false;
 }
-const native = isNativeProject();
 
 // --- per-file classification (a file can force a class) ---------------------
 const CLASS_RANK = { A: 0, B: 1, C: 2, D: 3, E: 4 };
 const GATES = {
-  A: "G0,G2,G9,G8",
-  B: "G0,G1,G2,G3,G7,G9,G8",
-  C: "G0,G1,G2,G4,G5-fast,G9,G8",
-  D: "G0,G1,G2,G3,G4,G5,G6,G7,G9,G8 (+G3b if server/schema)",
-  E: "G0,G1,G2,G3,G6b,G7,G9,G8",
+  A: "G0,G2,G8,G9",
+  B: "G0,G1,G2,G3,G7,G8,G9",
+  C: "G0,G1,G2,G4,G5-fast,G8,G9",
+  D: "G0,G1,G2,G3,G4,G5,G6,G7,G8,G9",
+  E: "G0,G1,G2,G3,G6b,G7,G8,G9",
 };
 
 const reasons = [];
-const notes = [];
-let forced = "A";
+const notes = new Set();
+const surfaces = new Set();
+const counts = { ui: 0, logic: 0, docs: 0, native: 0, other: 0 };
+let classOut = "A";
+let headline;
 const bump = (cls, why) => {
-  if (CLASS_RANK[cls] > CLASS_RANK[forced]) forced = cls;
+  if (CLASS_RANK[cls] > CLASS_RANK[classOut]) {
+    classOut = cls;
+    headline = { cls, why };
+  }
   reasons.push({ cls, why });
 };
 
-const counts = { ui: 0, logic: 0, docs: 0, native: 0, other: 0 };
-
-for (const { status, path: p } of files) {
+function classifyPath(p, status) {
   const e = ext(p);
-  const added = status === "A";
-
-  if (NATIVE_EXT.has(e)) {
-    counts.native++;
-    bump("E", `${p} (native .dart)`);
-    continue;
-  }
-  if (UI_EXT.has(e) && native && (e === ".tsx" || e === ".jsx")) {
-    counts.native++;
-    bump("E", `${p} (native TSX under react-native/expo)`);
-    continue;
-  }
-  if (UI_EXT.has(e)) {
-    counts.ui++;
+  const label = /[\t\r\n\x1b]/.test(p) ? JSON.stringify(p) : p;
+  let bucket;
+  if (DEPENDENCY_RE.test(p)) {
+    bucket = "docs";
+    surfaces.add("dependency");
+    notes.add(`${label}: manifest/lockfile — verify dependency impact and run the G2 audit when dependencies changed.`);
+  } else if (CONFIG_RE.test(p) || [".json", ".jsonc", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".env"].includes(e)) {
+    bucket = "docs";
+    surfaces.add("config");
+    notes.add(`${label}: configuration — review runtime, build, CI and security impact before choosing verification.`);
+  } else if (TEST_RE.test(p) && (LOGIC_EXT.has(e) || UI_EXT.has(e) || NATIVE_EXT.has(e))) {
+    bucket = "logic";
+    surfaces.add("logic");
+    bump("B", `${label} (test code)`);
+  } else if (NATIVE_EXT.has(e) || ((e === ".tsx" || e === ".jsx") && isNativeJsx(p))) {
+    bucket = "native";
+    surfaces.add("native");
+    bump("E", `${label} (native UI signal)`);
+  } else if (UI_EXT.has(e)) {
+    bucket = "ui";
+    surfaces.add("web");
     if (SHARED_RE.test(p)) {
-      bump("D", `${p} (shared component/token/layout — affects every screen)`);
-    } else if (added) {
-      bump("D", `${p} (NEW UI file — new screen/component)`);
+      bump("D", `${label} (shared component/token/layout)`);
+    } else if (status === "A" || status === "C") {
+      bump("D", `${label} (new UI file)`);
     } else {
-      bump("C", `${p} (modify existing UI — tweak)`);
+      bump("C", `${label} (existing web UI)`);
     }
-    continue;
+  } else if (LOGIC_EXT.has(e)) {
+    bucket = "logic";
+    surfaces.add("logic");
+    bump("B", `${label} (logic)`);
+  } else if (DOC_EXT.has(e)) {
+    bucket = "docs";
+    surfaces.add("docs");
+  } else {
+    bucket = "other";
+    surfaces.add("other");
   }
-  if (LOGIC_EXT.has(e)) {
-    counts.logic++;
-    bump("B", `${p} (logic)`);
-    continue;
+
+  if (SCHEMA_RE.test(p) || SERVER_RE.test(p) && (bucket === "logic" || CONFIG_RE.test(p)) ||
+      /(^|\/)routes?\//i.test(p) && bucket === "logic" && !WEB_PATH_RE.test(p) && !NATIVE_PATH_RE.test(p)) {
+    surfaces.add("backend");
+    if (SCHEMA_RE.test(p) || bucket === "logic") bump("B", `${label} (server/schema signal)`);
+    notes.add(`${label}: backend signal — check G3b scope and qa-api.config.json for the affected backend.`);
   }
-  if (DOC_EXT.has(e)) {
-    counts.docs++;
-    continue;
-  }
-  if (/\.(test|spec)\.(js|ts|jsx|tsx|mjs|py|go|rs)$/.test(p) || /(__tests__|\/tests?\/)/.test(p)) {
-    counts.logic++;
-    bump("B", `${p} (tests)`);
-    continue;
-  }
-  if (/\.(lock)$/.test(p)) {
-    counts.docs++;
-    notes.push(`${p}: lockfile change — supply-chain gate G2 audit applies`);
-    continue;
-  }
-  counts.other++;
+  return bucket;
 }
 
-// A schema/migration/server change is class B at least, and if it touches a
-// server it also needs G3b — surfaced as a note, not silently a doc change.
-for (const { path: p } of files) {
-  if (/(^|\/)(migrations?|schema|prisma|alembic|db)\//i.test(p) || /\.sql$/.test(p)) {
-    bump("B", `${p} (schema/migration — G3b backend gate applies)`);
-  }
-  if (/(^|\/)(routes?|api|server|handlers?|controllers?)\//i.test(p) && LOGIC_EXT.has(ext(p))) {
-    notes.push(`${p}: server surface — ensure qa-api.config.json exists (G3b)`);
-  }
+for (const { status, path, previousPath } of files) {
+  if (previousPath) classifyPath(previousPath, "D");
+  counts[classifyPath(path, status)]++;
 }
 
-const classOut = forced;
-const reason = reasons.length ? reasons[reasons.length - 1].why : "only docs/config changed";
+const gateIds = new Set(["G0", "G2", "G8", "G9"]);
+for (const { cls } of reasons) GATES[cls].split(",").forEach((gate) => gateIds.add(gate));
+if (surfaces.has("backend")) gateIds.add("G3b");
+if (gateIds.has("G5")) gateIds.delete("G5-fast");
+const gates = [...gateIds].sort().join(",");
+const reason = headline?.why ?? (surfaces.has("other") ? "no recognized code/UI class signal; review uncategorized paths" : "only docs/config/dependencies detected");
 
 if (jsonOut) {
   console.log(
     JSON.stringify(
       {
         class: classOut,
-        gates: GATES[classOut],
+        gates,
+        advisory: true,
+        surfaces: [...surfaces].sort(),
         files: files.length,
         counts,
         reasons: reasons.map((r) => `${r.cls} — ${r.why}`),
-        notes,
+        notes: [...notes],
       },
       null,
       2
@@ -235,16 +257,17 @@ if (jsonOut) {
   );
 } else {
   console.log(`CLASS: ${classOut} — ${reason}`);
-  console.log(`GATES: ${GATES[classOut]}`);
+  console.log(`SURFACES: ${[...surfaces].sort().join(", ")} (advisory; confirm against the diff)`);
+  console.log(`GATES: ${gates} (advisory; see QUALITY_GATE.md for applicability)`);
   console.log(
     `FILES: ${files.length} changed (${counts.ui} UI, ${counts.logic} logic, ${counts.docs} docs, ${counts.native} native, ${counts.other} other)`
   );
-  if (reasons.length > 1) for (const r of reasons.slice(0, -1)) console.log(`  · ${r.cls} — ${r.why}`);
+  for (const r of reasons) if (r !== headline) console.log(`  · ${r.cls} — ${r.why}`);
   for (const n of notes) console.log(`  ! ${n}`);
-  if (classOut === "A") console.log("  -> no UI, no logic: skip build/tests/screenshots (Fast-path eligible).");
-  if (classOut === "B") console.log("  -> logic only: build+typecheck+lint+test. NO browser, NO screenshots.");
-  if (classOut === "C") console.log("  -> UI tweak: qa-gate + ONE screenshot at 1280. No 4-viewport sweep, no perf trace.");
-  if (classOut === "D") console.log("  -> new screen/redesign: qa-gate + 4 viewports (320/768/1280/1440) + qa-perf.");
-  if (classOut === "E") console.log("  -> native: analyze+test + device/emulator screenshot (G6b). NO browser gates.");
+  if (classOut === "A") console.log("  -> Review config, dependency and unknown-path impact before choosing Fast-path.");
+  if (surfaces.has("logic")) console.log("  -> logic: build+typecheck+lint+test; G5 if material web behavior is affected.");
+  if (gateIds.has("G5-fast")) console.log("  -> UI tweak: qa-gate render + risk-scoped G5-fast; screenshots only when useful or required.");
+  if (gateIds.has("G5")) console.log("  -> new screen/redesign: qa-gate render + G5 per live viewport policy + qa-perf.");
+  if (surfaces.has("native")) console.log("  -> native: analyze+test + device/emulator screenshot (G6b). Apply browser gates to affected web surfaces, not native-only work.");
 }
 process.exit(0);

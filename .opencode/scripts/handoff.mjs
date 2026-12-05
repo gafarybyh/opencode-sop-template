@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * handoff.mjs — validate a handoff document against Gate 8 + the model-independent
- * tokens (CLASS:, VERIFY:, VERIFY-MODE:, GRAPH:, DELEGATION:).
+ * tokens (CLASS:, VERIFY:, VERIFY-MODE:, GRAPH:, DELEGATION:, CI:).
  *
  * Why this exists: the SOP asks the agent to "report in this order" and to add a
  * VERIFY: line. Prose rules like this are skipped differently by each model.
@@ -67,11 +67,33 @@ const need = (label, re) => {
   else missing.push(label);
 };
 
-const classMatch = text.match(/CLASS:\s*([A-E])/i);
+const statusLine = (label, values) => {
+  const re = new RegExp(`^[ \\t]*(?:[-*+] +)?\\x60?${label}:[ \\t]*(${values})\\x60?(?=$|[ \\t\\r:—–])[ \\t:—–-]*(.*)$`, "im");
+  return text.match(re);
+};
+const field = (label, ok) => (ok ? present : missing).push(label);
+const trimSeparators = (value) => value.replace(/^[\s—–:;.,_`()[\]-]+|[\s—–:;.,_`()[\]-]+$/g, "");
+const hasReason = (value) => {
+  const reason = trimSeparators(value);
+  return /[\p{L}\p{N}]/u.test(reason) && !/^(?:reason|tbd|todo|n\/?a|none|pending|waived)$/i.test(reason);
+};
+const classMatch = statusLine("CLASS", "[A-E]");
 const cls = classArg || (classMatch ? classMatch[1].toUpperCase() : null);
+const verify = statusLine("VERIFY", "PASS|DEFERRED|LINT-ONLY|WAIVED");
+const ci = statusLine("CI", "PASS|FAIL|PENDING|WAIVED");
 
-need("CLASS: <A-E>", /CLASS:\s*[A-E]\b/i);
-need("VERIFY: <PASS|DEFERRED|LINT-ONLY|WAIVED>", /VERIFY:\s*(PASS|DEFERRED|LINT-ONLY|WAIVED)\b/i);
+field("CLASS: <A-E>", classMatch);
+field("VERIFY: <PASS|DEFERRED|LINT-ONLY|WAIVED>", verify);
+field("CI: <PASS|FAIL|PENDING|WAIVED>", ci);
+if (verify?.[1].toUpperCase() === "WAIVED") {
+  const reason = verify[2];
+  const gate = /\bG(?:3B|6B|[0-9])(?:-fast)?\b/i;
+  field("VERIFY: WAIVED <gate and accepted reason>", gate.test(reason) && hasReason(reason.replace(/\bG(?:3B|6B|[0-9])(?:-fast)?\b/gi, "")));
+}
+if (ci?.[1].toUpperCase() === "WAIVED") {
+  const reason = trimSeparators(ci[2]).replace(/^G9\b[\s—–:;.,-]*/i, "");
+  field("CI: WAIVED <accepted reason>", hasReason(reason));
+}
 need("VERIFY-MODE: <fast|auto|ask|off>", /^[ \t]*VERIFY-MODE:[ \t]*(fast|auto|ask|off)[ \t]*\r?$/im);
 
 // GRAPH token is required unless the class is A (docs-only: no codebase question).

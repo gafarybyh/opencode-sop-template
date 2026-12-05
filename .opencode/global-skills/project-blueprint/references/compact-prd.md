@@ -16,6 +16,9 @@ Status: draft / approved (only after user approval)
 
 ## Scope and acceptance
 
+Reuse existing IDs. For stable `REQ-*` IDs, use the same bold bullet format
+as the `US1` example (e.g. `- **REQ-AUTH-001** (Must) ...`).
+
 - **US1** (Must) <what the user needs to do>.
   - Acceptance: Given <context>, when <action>, then <observable result>.
 - Out of scope: <what this release will not do>.

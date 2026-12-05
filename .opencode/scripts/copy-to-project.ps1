@@ -14,7 +14,8 @@
 # (the global ~/.config/opencode/plugins/ is the machine layer) and must sit in
 # <project>/.opencode/plugins/ to be discovered.
 # -Force replaces the template-owned folders and preserves STACK.md, plans/,
-# node_modules and anything else you added under .opencode/.
+# node_modules and anything else you added under .opencode/. It never replaces
+# an active .github/workflows/qa-gate.yml.
 #
 # Ownership split (deliberate, no duplication):
 #   - Per project (this copy): SOPs, agents, commands, skills, instructions, plugins.
@@ -82,7 +83,8 @@ foreach ($d in $dirs) {
   Write-Host "  .opencode/$($d.Name)"
 }
 
-$files = Get-ChildItem $agentsDir -File | Where-Object { $_.Name -like '*.md' }
+# STACK.md records the detected stack of this project, never the source project.
+$files = Get-ChildItem $agentsDir -File -Filter '*.md' | Where-Object { $_.Name -ne 'STACK.md' }
 foreach ($f in $files) {
   Copy-Item -Path $f.FullName -Destination (Join-Path $agentsDst $f.Name) -Force
   Write-Host "  .opencode/$($f.Name)"
@@ -155,14 +157,17 @@ foreach ($k in $docsStubs.Keys) {
 # Never overwrite an existing workflow of the same name (the user may have edited it).
 $ciSrc = Join-Path $agentsDir 'ci\qa-gate.yml'
 $wfDir = Join-Path $Destination '.github\workflows'
-if (Test-Path $ciSrc) {
-  if (-not (Test-Path $wfDir)) { New-Item -ItemType Directory -Path $wfDir -Force | Out-Null }
+if (Test-Path -LiteralPath $ciSrc -PathType Leaf) {
+  if (-not (Test-Path -LiteralPath $wfDir)) { New-Item -ItemType Directory -Path $wfDir -Force | Out-Null }
   $wfDst = Join-Path $wfDir 'qa-gate.yml'
-  if (-not (Test-Path $wfDst)) {
-    Copy-Item -Path $ciSrc -Destination $wfDst -Force
+  if (-not (Test-Path -LiteralPath $wfDst)) {
+    [System.IO.File]::Copy($ciSrc, $wfDst)  # Throws rather than overwriting if a file appears here.
     Write-Host "  .github/workflows/qa-gate.yml (CI backstop)"
+  } elseif ((Test-Path -LiteralPath $wfDst -PathType Leaf) -and
+    ((Get-Content -LiteralPath $ciSrc -Raw) -replace "`r`n", "`n") -ceq ((Get-Content -LiteralPath $wfDst -Raw) -replace "`r`n", "`n")) {
+    Write-Host "  .github/workflows/qa-gate.yml already matches the template (left as-is)"
   } else {
-    Write-Host "  .github/workflows/qa-gate.yml already present (left as-is)"
+    Write-Warning 'Active workflow .github/workflows/qa-gate.yml differs from .opencode/ci/qa-gate.yml and was NOT overwritten. Review the diff and merge applicable gate updates manually.'
   }
 }
 

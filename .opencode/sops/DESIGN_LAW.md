@@ -1,16 +1,34 @@
 # SOP — Design Law (Anti-Slop)
 
-Three layers. Lower number beats higher number when they disagree.
+Choose the archetype **per surface** before selecting a skill or layout. A
+marketing homepage and the app it links to need not use the same structure.
 
-- **Layer 1 — Hallmark Floor.** Non-waivable, every user-visible UI. Load the
-  Hallmark skill only for new pages.
+| Archetype | Prioritize |
+|---|---|
+| Marketing / landing | Clear proposition, hero and primary action in the first viewport, concise editorial copy. |
+| SaaS application | Navigation, onboarding and the current task; use existing components. |
+| Admin dashboard | Scan status, filter and act; preserve useful table density. |
+| ERP / enterprise | Efficient repeated work, permissions, keyboard paths and dense forms/tables. |
+| Analytics / financial | Legible units, comparisons, time ranges, drill-down and meaningful density. |
+| E-commerce | Product discovery, price/availability and purchase flow; use hero rules only on promotional surfaces. |
+| Form-heavy | Labels, validation, recovery and sensible grouping; action placement follows the flow. |
+| Mobile | Task order, touch targets, safe areas and device-appropriate navigation. |
+| Documentation / knowledge | Search, navigation and readable prose measure; no promotional CTA required. |
+
+Three layers: lower number wins when applicable. Universal expectations include
+accessible controls, readable hierarchy, appropriate density, honest content,
+and consistent typography, spacing, color and interaction. Web/CSS-specific
+checks apply to web; native uses G6b rather than browser tooling.
+
+- **Layer 1 — Hallmark Floor.** Non-waivable where applicable. Use the Hallmark
+  page-composition flow for new expressive pages, not for task-led app screens.
 - **Layer 2 — refactoring-ui.** Diagnostic rulebook (151 rules).
 - **Layer 3 — design-taste / impeccable.** OKLCH colour, motion, interaction
   states, concrete bans.
 
-A UI task is not done until Layer 1 passes `sloplint` and Layer 2 has been
-walked. Verification commands and gate checklists: see **Verification** below and
-`.opencode/sops/QUALITY_GATE.md` gates 4-6.
+For web, enforce the applicable floor with `qa-gate` and use the Layer 2
+walk. Native applies platform-appropriate principles and follows G6b, not
+`sloplint` or web/cascading style sheet checks. See [QUALITY_GATE.md](QUALITY_GATE.md).
 
 ## Layer 1 — Hallmark Floor (never waivable)
 
@@ -35,14 +53,15 @@ building a new page.
     decorative status dots.
 11. Never a purple-to-blue gradient, a card inside a card, an emoji as an icon,
     or a hand-drawn browser/OS window.
-12. Hero headline, one sentence, and primary action all visible at the G5
-    `fast` viewport without scrolling.
-13. About 80 words on one screen; the hero's text is the headline, one sentence,
-    and its actions.
-14. Container capped and centred: at 1920 gutters grow, measure and grids do not.
+12. Promotional hero only: headline, one sentence and primary action all
+    visible at the G5 `fast` viewport without scrolling.
+13. Promotional composition only: about 80 words per screen; hero copy is the
+    headline, one sentence and actions. No cap on task-critical application data.
+14. Promotional layout: cap and center the container at wide viewports. For
+    apps and docs, constrain prose for readability; allow wide data regions.
 15. First non-empty line of the CSS source carries the critique stamp.
-16. Run `sloplint` before handing back. Fix every `FAIL`; fix or waive every
-    `REFLEX`.
+16. For final web verification use `qa-gate`. Fix every `FAIL`; resolve every
+    `REFLEX` or record an allowed exception.
 
 ## Layer 2 — refactoring-ui: detect before you judge
 
@@ -91,45 +110,54 @@ An explicit audit follows its own workflow.
 ### Static + render lint
 
 ```bash
-node .opencode/scripts/qa-gate.mjs <file-or-dir>
+rtk node .opencode/scripts/qa-gate.mjs <file-or-dir>
+rtk node .opencode/scripts/qa-gate.mjs <ui-dir> --url <preview-url>
 ```
 
-This runs `sloplint --render` and writes `.opencode/gate-status.json`. Run
-`sloplint` directly only to debug the linter itself.
+G4 uses `qa-gate`'s built-in app scope and render tier and writes
+`.opencode/gate-status.json`. Add `--no-status` for diagnostic runs, including
+`/ui-audit`, so they do not overwrite release evidence. Do not use raw
+`sloplint` except to debug the linter.
 
-- Exit `0` clean.
-- Exit `1` slop found. Fix every `FAIL`; fix or waive every `REFLEX` on record in
-  the CSS stamp with real evidence.
-- Exit `2` no `.html` found. For a dev-server build, pass `--url <address> --render`.
-- `--render` needs `puppeteer-core` (resolvable from the global npm root) and a
-  Chrome binary via `CHROME_PATH` (bootstrap installs both). Without them the
-  static tier still runs; say so and record the waiver.
+- Exit `0`: clean within the measured scope.
+- Exit `1`: findings. Fix every `FAIL`; resolve every `REFLEX` or record an
+  allowed CSS-stamp exception with evidence.
+- Exit `2`: could not run. For a served UI, use `--url` against its preview.
+- Exit `3`: render did not run; report it as unverified. Render needs
+  `puppeteer-core` and Chrome. A static-only result does not satisfy G4 render
+  or bypass machine enforcement.
 
-HTML/CSS export second opinion:
+Optional second opinion for exported HTML/CSS (only to resolve a finding):
 
 ```bash
-npx -y @gessobuild/anti-slop check <file-or-dir> --json
+rtk npx -y @gessobuild/anti-slop check <file-or-dir> --json
 ```
 
-### Real screenshots
+### Rendered inspection and screenshots
 
-Follow the Phase 4 verify checkpoint (`DEVELOPMENT.md`); do not ask again.
-Run release visual checks only during full verification; otherwise state that
-UI is not visually verified. Use Playwright CLI and the class-specific evidence
-rules in `.opencode/sops/QUALITY_GATE.md` (G5/G6).
+Follow the Phase 4 verification checkpoint; do not ask again. Use
+[G5](QUALITY_GATE.md#gate-5--browser-and-visual-verification-web) to decide
+whether to inspect the rendered UI, exercise a browser flow, or keep a
+screenshot. This SOP overrides Hallmark's early hero-render timing and its
+sweep's restriction on manual browser use: preview only when useful, and
+exercise required interactions separately. A tracer or static check is not a
+completed release sweep.
 
 ### Accessibility and performance
 
-Use `chrome-devtools` MCP against the production/preview server (`build` then
-`start`/`preview`), never the dev server. Run the performance trace
-(`performance_start_trace` -> `stop_trace` -> `analyze_insight`). Pass: LCP
-< 2.5 s, CLS < 0.1 on desktop; zero console errors; zero critical a11y.
+For applicable web G6, use `qa-perf` on the production preview and reuse valid
+results. Use Chrome DevTools only for unresolved accessibility, performance or
+runtime gaps and diagnosis; do not repeat a trace just to collect the same
+metrics. Follow G6 for thresholds and report missing required evidence as
+unmeasured.
 
 ## Rules of engagement
 
 - Never invent content or images. Placeholder text is labelled, or the section is
   omitted.
-- One idea per screen. Two primary actions means the design is unfinished.
+- Give each surface a clear purpose. On promotional pages, use one idea per
+  screen and a clear primary action; task-led screens may expose several
+  operations when hierarchy and consequences are clear.
 - Contrast: body >= 4.5:1, large text >= 3:1. Verify, do not estimate.
 - Reduced motion is a requirement. Dark mode is implemented or declared out of
   scope; half-way is a defect.

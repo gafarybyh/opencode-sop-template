@@ -9,14 +9,13 @@
  * actually ran after the latest UI change.
  *
  * Scope note (honest): this is G4 (design floor) only. It does NOT replace
- * G1 correctness, G3 tests, G5 four-viewport screenshots, or G6 a11y/perf.
+ * G1 correctness, G3 tests, G5 browser/visual evidence, or G6 a11y/perf.
  * "qa-gate PASS" means "design floor clean", not "SOP done".
  *
  * Render honesty: by default the render tier is REQUIRED. If Chrome/puppeteer
  * is missing it cannot run, so the gate reports INCOMPLETE and exits 3 — never
- * a clean PASS with page-only gates (34/56) silently skipped. To accept
- * static-only on purpose, pass --static; that is recorded as a waiver
- * (WAIVED G4 render) in gate-status.json so the handoff can name it.
+ * a clean PASS with applicable render gates silently skipped. `--static`
+ * reports only static results; it neither proves render nor accepts a waiver.
  *
  * SPA / served-asset note: for a single-page app whose CSS/JS load from
  * absolute paths (/static/...), rendering the file directly (file://) does NOT
@@ -28,12 +27,13 @@
  * render tier loads.
  *
  * Usage:
- *   node .opencode/scripts/qa-gate.mjs [target ...] [--static] [--url URL] [-- <flags>]
- *     no target  -> the project root
- *     a path     -> lint just that folder/file
- *     --static   -> accept static-only (no --render); recorded as a waiver
- *     --url URL  -> render this running URL instead of the local files (SPA)
- *     --genre x  -> forwarded to sloplint (any other leading-dash flag too)
+ *   node .opencode/scripts/qa-gate.mjs [target ...] [--static | --url URL] [--no-status] [--genre NAME]
+ *     no target   -> the project root
+ *     a path      -> lint just that folder/file
+ *     --static    -> only static checks; does not satisfy G4 render
+ *     --url URL   -> render this running URL instead of the local files (SPA)
+ *     --no-status -> diagnostic run; do not write .opencode/gate-status.json
+ *     --genre x  -> pass a genre hint to sloplint; scope remains app
  *
  * Exit: 0 clean · 1 slop found · 2 cannot run · 3 render tier did not run.
  */
@@ -61,20 +61,32 @@ if (!existsSync(slop)) die(`sloplint not found at ${slop} (is the hallmark skill
 // lint target (the old parser did, and crashed trying to stat the URL).
 const rawArgs = process.argv.slice(2);
 const staticOnly = rawArgs.includes("--static");
+const saveStatus = !rawArgs.includes("--no-status");
 let urlArg = null;
-const rest = [];
+const targets = [];
+const passthrough = [];
 for (let i = 0; i < rawArgs.length; i++) {
   const a = rawArgs[i];
+  if (a === "--no-status" || a === "--static" || a === "--") continue;
   if (a === "--url") {
     const v = rawArgs[i + 1];
     if (v && !v.startsWith("-")) { urlArg = v; i++; }
     else urlArg = "http://127.0.0.1:3000/";
     continue;
   }
-  rest.push(a);
+  if (a === "--genre") {
+    const genre = rawArgs[++i];
+    if (!genre || genre.startsWith("-")) die("--genre requires a value");
+    passthrough.push(a, genre);
+  } else if (a === "--render") {
+    if (staticOnly) die("--static cannot be combined with --url or --render");
+  } else if (a.startsWith("-")) {
+    die(`unsupported option ${a}; use sloplint directly to debug linter options`);
+  } else {
+    targets.push(a);
+  }
 }
-const targets = rest.filter((a) => !a.startsWith("-"));
-const passthrough = rest.filter((a) => a.startsWith("-") && a !== "--static");
+if (staticOnly && urlArg) die("--static cannot be combined with --url or --render");
 const scan = targets.length ? targets.map((t) => resolve(root, t)) : [root];
 
 // sloplint resolves puppeteer via `npm root -g`; hand it a Chrome if we can find one.
@@ -116,6 +128,7 @@ const rel = (p) => (p === root ? "." : p);
 const slopArgs = [slop, ...scan, "--scope", "app", ...(staticOnly ? [] : ["--render"]), ...(urlArg ? ["--url", urlArg] : []), "--json", ...passthrough];
 console.log(`qa-gate: sloplint ${staticOnly ? "(static only)" : "--render"} --scope app  ${scan.map(rel).join(" ")}${urlArg ? `  (render: ${urlArg})` : ""}`);
 
+const startingHash = saveStatus ? hashInputs(scan, root, viewportPolicy).hash : null;
 const r = await runSpawn(slopArgs, { encoding: "utf8", env, cwd: root });
 const code = r.code;
 const raw = (r.out || "").trim();
@@ -143,9 +156,10 @@ const fails = num(summary.fails, code === 0 ? 0 : -1);
 const reflex = num(summary.reflex, 0);
 const warns = num(summary.warns, 0);
 const render = typeof summary.render === "string" ? summary.render : "unknown";
-const renderRan = !staticOnly && render !== "off" && !render.startsWith("not run");
-const incomplete = !staticOnly && !renderRan; // render was required but did not run
-const ok = code === 0 && !incomplete;
+const renderRan = !staticOnly && render === "ran";
+const incomplete = !staticOnly && !renderRan && code < 2;
+const ok = code === 0 && Number.isFinite(summary.fails) && fails === 0 && reflex === 0 && !incomplete;
+const exit = incomplete ? 3 : code || (ok ? 0 : 2);
 
 // Show the worst findings so the fix is obvious without re-running.
 const rank = { FAIL: 0, REFLEX: 1 };
@@ -159,47 +173,51 @@ for (const f of shown) {
   console.log(`  ${f.grade} ${f.gate ?? ""} ${where} ${f.evidence ?? ""}${fix}`.trimEnd());
 }
 
-const inputHash = hashInputs(scan, root, viewportPolicy);
-
-const status = {
-  tool: "qa-gate",
-  v: 2,
-  at: new Date().toISOString(),
-  ok,
-  exit: incomplete ? 3 : code,
-  scope: "app",
-  files: num(summary.files, scan.length),
-  fails,
-  reflex,
-  warns,
-  render,
-  renderRan,
-  staticOnly,
-  incomplete,
-  renderUrl: urlArg || null,
-  viewportPolicy,
-  inputHash: inputHash.hash,
-  inputFiles: inputHash.files,
-  targets: scan.map(rel),
-  findings: shown.map((f) => ({ gate: f.gate, grade: f.grade, file: f.file, line: f.line, evidence: f.evidence })),
-};
-try {
-  mkdirSync(dirname(statusPath), { recursive: true });
-  writeFileSync(statusPath, JSON.stringify(status, null, 2) + "\n");
-} catch {
-  /* status file is best-effort; the exit code is the real signal */
+if (saveStatus) {
+  let inputHash;
+  try { inputHash = hashInputs(scan, root); }
+  catch { die("viewport policy changed or became unreadable while the gate was running; rerun G4", 3); }
+  if (inputHash.hash !== startingHash) die("UI inputs changed while the gate was running; rerun G4", 3);
+  const status = {
+    tool: "qa-gate",
+    v: 2,
+    at: new Date().toISOString(),
+    ok,
+    exit,
+    scope: "app",
+    files: num(summary.files, scan.length),
+    fails,
+    reflex,
+    warns,
+    render,
+    renderRan,
+    staticOnly,
+    incomplete,
+    renderUrl: urlArg || null,
+    viewportPolicy,
+    inputHash: inputHash.hash,
+    inputFiles: inputHash.files,
+    targets: scan.map(rel),
+    findings: shown.map((f) => ({ gate: f.gate, grade: f.grade, file: f.file, line: f.line, evidence: f.evidence })),
+  };
+  try {
+    mkdirSync(dirname(statusPath), { recursive: true });
+    writeFileSync(statusPath, JSON.stringify(status, null, 2) + "\n");
+  } catch (error) {
+    die(`could not save gate evidence (${error.code || "write failed"})`);
+  }
 }
 
 console.log("");
+const counts = `(${fails} FAIL, ${reflex} REFLEX, ${warns} WARN)`;
+const output = saveStatus ? ` -> ${statusPath}` : " (diagnostic only; gate status not written)";
 if (incomplete) {
-  console.log(`qa-gate: INCOMPLETE — render tier did NOT run (${render}).`);
-  console.log(`         Page-only gates (34 overflow, 56 sticky, hero fold) are UNCHECKED.`);
-  console.log(`         Needs Chrome + puppeteer-core (npm i -g puppeteer-core).`);
-  console.log(`         Or accept static-only with: node .opencode/scripts/qa-gate.mjs --static`);
-  console.log(`         (that is a recorded WAIVED G4 render — not a clean pass, and not valid for a UI commit).`);
-} else if (staticOnly) {
-  console.log(`qa-gate: PASS (static only, WAIVED G4 render — page-only gates 34/56 not checked)  (${fails} FAIL, ${reflex} REFLEX, ${warns} WARN)`);
+  console.log(`qa-gate: INCOMPLETE — render tier did NOT run (${render}).${output}`);
+  console.log("         Check Chrome and puppeteer-core; use --static --no-status for a static diagnostic, not G4 proof.");
+} else if (exit === 2) {
+  console.log(`qa-gate: ERROR — linter could not provide a valid result.${output}`);
 } else {
-  console.log(`qa-gate: ${ok ? "PASS" : "FAIL"}  (${fails} FAIL, ${reflex} REFLEX, ${warns} WARN)  -> ${statusPath}`);
+  const scope = staticOnly ? " (static only; G4 render not verified)" : "";
+  console.log(`qa-gate: ${ok ? "PASS" : "FAIL"}${scope}  ${counts}${output}`);
 }
-process.exit(incomplete ? 3 : code);
+process.exit(exit);

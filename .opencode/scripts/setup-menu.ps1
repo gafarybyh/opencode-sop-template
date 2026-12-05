@@ -221,7 +221,10 @@ function ActionCopy {
   if (-not $target) { Die 'no target folder chosen'; return 1 }
   $args = @('-Destination', $target)
   if ($Force) { $args += '-Force' }
-  if ($DryRun) { Info '(dry-run: dry-run flag is not supported by copy-to-project.ps1)' }
+  if ($DryRun) {
+    Info "DRY: copy-to-project.ps1 $($args -join ' ')"
+    return 0
+  }
   return (Invoke-Script $copier $args)
 }
 

@@ -33,8 +33,9 @@ estimate: <e.g. 3d or TBD>
 
 ## 3. Traceability
 Every feature can explain what asked for it.
-- PRD user stories: <US1, US3>
-- TRD requirements: <FR2, NFR performance>
+- PRD stories or requirements: <US1, REQ-AUTH-001, or a stable link>
+- TRD requirements: <FR2, REQ-SESSION-001, or a stable link>
+- Reuse the same IDs or stable links in tasks and acceptance evidence.
 - Screens / flow: [APP_FLOW.md](../APP_FLOW.md) - <which flows>
 - Tables: [BACKEND_SCHEMA.md](../BACKEND_SCHEMA.md) - <which tables>
 

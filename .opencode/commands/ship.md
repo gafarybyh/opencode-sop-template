@@ -17,10 +17,12 @@ browser or device verification. Do not commit, push or open a PR unless asked.
 1. Reuse Phase 1 preflight evidence or run it if missing. Compute the final
    class with `rtk node .opencode/scripts/classify.mjs`. Run only applicable
    gates, retaining gates for all affected surfaces.
-2. Run Phase 5b using the stack's verified commands. For affected server/schema,
-   run `qa-api`; this does not replace missing evidence for other gates.
-3. Run Phase 6. A/B skip browser; C/D run `qa-gate` plus G5 evidence for the
-   configured viewport policy; D also runs G6. Native E uses device G6b.
-4. Review per G7 and report per G8, including `VERIFY: <actual status>` and the
-   actual CI status. Use `handoff.mjs` for format. If anything is blocked or
-   incomplete, name the exact gate and next action; don't claim Done.
+2. Confirm the final risk level and reuse valid evidence per `QUALITY_GATE.md`.
+   Run outstanding Phase 5b checks, including `qa-api` for affected server/schema.
+3. Run outstanding Phase 6 checks for affected surfaces. Keep C/D `qa-gate`
+   render with release status and D G6 (`qa-perf` on production preview);
+   diagnostic `--no-status` runs do not write required G4 status. Follow G5
+   for journeys and visuals, and G6b for native device evidence.
+4. Review per G7 and report per G8, including `VERIFY: <actual status>` and
+   `CI: <actual status>` for the revision. Use `handoff.mjs` for format. If
+   anything is blocked or incomplete, name the gate and next action; don't claim Done.

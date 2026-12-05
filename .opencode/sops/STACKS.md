@@ -44,6 +44,7 @@ appear in that output:
 ctx_batch(commands: [
   "rtk json package.json",
   "rtk find . -maxdepth 2 -name pyproject.toml",
+  "rtk find . -maxdepth 2 -name requirements.txt",
   "rtk find . -maxdepth 2 -name go.mod",
   "rtk find . -maxdepth 2 -name Cargo.toml",
   "rtk find . -maxdepth 2 -name *.config.*",
@@ -52,12 +53,16 @@ ctx_batch(commands: [
   "rtk find . -maxdepth 2 -name pubspec.yaml",
   "rtk find . -maxdepth 2 -name app.json",
   "rtk find . -maxdepth 1 -name *lock*"
-], queries: ["version","dependencies","script","name","express","fastify","nestjs","hono","react-native","expo","pubspec","flutter"])
+], queries: ["version","dependencies","script","name","express","fastify","nestjs","hono","react-native","expo","pubspec","flutter","requirements.txt","pyproject.toml"])
 ```
 
 Windows rules: no quotes around globs, no `-not` / `-exec`, `rtk json` for JSON
 only, `locks` stays at `-maxdepth 1`. A command that fails or prints
-`0 for <pattern>` is information, not an error.
+`0 for <pattern>` is information, not an error. For a Python manifest found
+by the batch, read just its relevant dependency declarations. A
+`requirements.txt` without `pyproject.toml` is still a Python signal; choose
+`stacks/python.md` for a detected FastAPI, Django, or Flask dependency rather
+than inventing a framework.
 
 ### `.opencode/STACK.md`
 
@@ -95,13 +100,22 @@ No dedicated documentation server is required. Fetch library docs on demand via
 `.opencode/sops/CONTEXT.md` → **External library documentation** (whichever
 search or fetch tool is enabled).
 
+The table routes to existing profiles, not a guarantee of end-to-end validation
+on every platform. Before promoting a new stack, prove official initialization,
+static checks and typecheck where applicable, behavioral tests, build, and
+migration/recovery where applicable. Record exact commands and evidence,
+including local verification and CI/hook integration where applicable. Until
+then, project-provided commands are project-specific, not template support.
+Laravel, Spring Boot, ASP.NET Core, Deno and general monorepo/multi-service
+orchestration are not promoted; existing per-backend discovery still applies.
+
 ## 3. No stack detected
 
 Say so and stop:
 
-> No `package.json`, `pyproject.toml`, `go.mod`, or `Cargo.toml` found in
-> `<path>`. Nothing to detect. Point me at the project root, or tell me the stack
-> and I will scaffold it.
+> No `package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, or
+> `Cargo.toml` found in `<path>`. Nothing to detect. Point me at the project root,
+> or tell me the stack and I will scaffold it.
 
 Do not guess a stack and start writing files.
 

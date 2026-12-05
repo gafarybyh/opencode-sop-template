@@ -42,9 +42,9 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
   → build → mechanical verify → visual verify → review. Each phase has an exit
   condition.
 - **Evidence, not adjectives.** Done means the gates for the declared class pass:
-  `qa-gate` PASS (`sloplint`), screenshots per class and project viewport policy,
-  and LCP < 2.5 s / CLS < 0.1 for class D — not "looks good". Classes A/B and
-  native class E substitute their own gates (see `QUALITY_GATE.md`).
+  `qa-gate` PASS for web UI, G5 browser/visual evidence by risk, and LCP < 2.5 s /
+  CLS < 0.1 for class D — not "looks good". Save screenshots only when useful
+  or required. See `QUALITY_GATE.md` for applicability across A–E.
 - **Anti-slop design floor.** A deterministic linter (`sloplint`) plus a 151-rule
   design rulebook and a concrete ban catalogue.
 - **Small context, on demand.** `AGENTS.md` is a thin router; detailed SOPs and
@@ -251,8 +251,8 @@ With no policy file, or with `{"mode":"responsive"}`, existing responsive checks
 stay intact. Missing or vague requirements never opt out of mobile checks.
 `/stack` reports the effective scope. `qa-gate` and `qa-perf` read the same file
 locally and in CI; an invalid file blocks both. Use `qa-viewports.mjs` for the
-G5 screenshot list. Stage policy changes with fresh G4 evidence; a PASS from
-another policy cannot satisfy the hook. Native checks and verification timing
+G5 visual check widths when applicable. Stage policy changes with fresh G4
+evidence; a PASS from another policy cannot satisfy the hook. Native checks and verification timing
 are unchanged.
 
 ## What is inside
@@ -262,7 +262,7 @@ are unchanged.
 | `Setup.bat` | One-door setup menu (stays in the template, not copied) |
 | `AGENTS.md` | Routing table and hard rules; opencode reads it automatically |
 | `.gitignore` | Single source of truth for what must never be committed |
-| `.opencode/sops/` | Seven procedures (`DEVELOPMENT`, `DESIGN_LAW`, `QUALITY_GATE`, `CONTEXT`, `STACKS`, `EVAL`, `SUBAGENT_BRIEF`) + `stacks/` (one file per stack) + `context/TROUBLESHOOTING.md` |
+| `.opencode/sops/` | Eight procedures (`DEVELOPMENT`, `DESIGN_LAW`, `QUALITY_GATE`, `CONTEXT`, `STACKS`, `EVAL`, `SUBAGENT_BRIEF`, `RELEASE`) + `stacks/` (one file per stack) + `context/TROUBLESHOOTING.md` |
 | `.opencode/agents/` | `develop` (primary) plus `ui-designer`, `planner`, `reviewer`, `explore` (subagents) |
 | `.opencode/commands/` | `/stack`, `/new-feature`, `/ship`, `/build-ui`, `/ui-audit`, `/i-have-adhd` |
 | `.opencode/skills/hallmark` | Anti-slop design skill with a deterministic linter (`sloplint.mjs`) |
@@ -365,20 +365,38 @@ pick one. Routing is fixed per command:
 `.opencode/sops/QUALITY_GATE.md` is the definition of done: requirement
 traceability, correctness, build/typecheck/lint/tests, design floor, visual
 evidence, a11y and performance, review, and handoff. Gates are **risk-proportional**:
-declare the change class (A-E in its triage table) and run only that class's
-gates. Every gate passes or is **explicitly waived with a user-accepted reason** —
-a waived gate is never reported as passed.
+declare the change class (A–E) and keep applicable gates across all affected
+surfaces. Required gates must pass or be **explicitly waived where allowed, with
+a user-accepted reason**. A waived gate is never reported as passed.
 
-`qa-gate` writes `.opencode/gate-status.json`. The installed pre-commit hook
-checks for fresh UI and applicable backend evidence; CI runs separate checks
-on pushes and pull requests. `copy-to-project.ps1` installs the hook (via
-`core.hooksPath`) and workflow (under `.github/workflows/`); to reinstall the hook:
-`powershell -NoProfile -ExecutionPolicy Bypass -File .opencode/scripts/install-git-hooks.ps1`.
+`qa-gate` writes `.opencode/gate-status.json` for final checks. Use `--no-status`
+for diagnostics (including `/ui-audit`) so they do not replace final evidence.
+The pre-commit hook checks fresh UI and applicable backend evidence for staged
+inputs. In mixed projects, run G4 against an explicit product UI directory so
+script-only changes inside that scope can trigger the hook. The hook cannot
+infer external render dependencies or all UI routes; G5 and CI still apply.
+`copy-to-project.ps1` installs the hook and workflow; it does not
+replace an existing active workflow. Review project CI settings in
+[the workflow template](.opencode/ci/qa-gate.yml) before relying on G9:
 
-`qa-gate`'s render tier needs Chrome **and** `puppeteer-core`
-(`npm i -g puppeteer-core`). Without them `qa-gate` exits 3 (INCOMPLETE), never a
-false PASS. `--static` is an explicit, recorded waiver — and the pre-commit hook
-refuses a static-only gate on a UI commit, so a waiver can't become a bypass.
+- Web: set `QA_WEB_MODE` for mixed or ambiguous repos. Configure `QA_WEB_BUILD`,
+  `QA_WEB_ARTIFACT`, `QA_WEB_PREVIEW`, and a loopback `QA_WEB_URL` to check a built
+  SPA candidate. CI records the archive digest in `perf-status.json`. This
+  checks one URL, not every route or G5 journey. For static HTML, use
+  `QA_PERF_TARGET`; use `QA_UI_TARGET` when G4 scans different source files.
+- Backend: CI runs every tracked `qa-api.config.json`. List additional required
+  service roots in `QA_API_DIRS` (one per line). Use `QA_API_SETUP` for per-service
+  frozen installs. For Python, create a separate environment per service and set
+  `python` in its contract. Protected services need `hasAuth: true` and a 401 case.
+- Mechanical checks: configure applicable `G2_*` commands. Dependency changes
+  require a frozen install, tracked lockfiles, and an audit. For releases outside
+  the single-root npm default, configure `SBOM_COMMAND` to write CycloneDX JSON
+  to `$SBOM_OUTPUT`.
+
+`qa-gate`'s render tier needs Chrome and `puppeteer-core`. Missing render
+returns INCOMPLETE, not PASS. A clean `--static` result is a static result only;
+it is not G4 render evidence. The hook rejects static evidence by default; its
+explicit override does not satisfy the render gate or replace CI.
 
 ---
 
@@ -462,8 +480,8 @@ The **SOP text is OS-agnostic**; only the install scripts assume Windows.
 1. **`docs/` first, detect second.** Read the documents, then detect the stack.
 2. **One source of truth per fact.** No duplicated definitions across `docs/`,
    the SOP, and `AGENTS.md`.
-3. **Verify in a real browser.** A screenshot and a passing test are evidence;
-   "looks right" is not.
+3. **Use the browser where risk warrants it.** Test the affected flow; inspect
+   rendered visuals where relevant. A screenshot does not replace a behavior test.
 4. **No AI slop.** No gradients on flat surfaces, emoji as icons,
    rounded-everything, five shadows, or a hero on every page.
 

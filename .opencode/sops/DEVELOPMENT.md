@@ -41,19 +41,34 @@ fallback; do not bypass the guard. Use `explore` for broad unfamiliar scope.
   `rtk node .opencode/scripts/classify.mjs` before final verification; note or
   isolate unrelated work. Raise the computed class if the impact warrants it;
   never lower it. Use [QUALITY_GATE.md](QUALITY_GATE.md) for final gate coverage.
-- Small, isolated docs/config and logic fixes can use the Fast-path below.
+- Choose L0–L3 and applicable gates in QUALITY_GATE.md before implementation;
+  assign each check once. Small, isolated fixes can use the Fast-path below.
 
-## Phase 4 — Build
+## Phase 4 — Build a vertical slice
 
-- Follow adjacent patterns; keep one concern per diff. Build data/types and
-  logic before UI polish. Start UI work with the relevant skill and
-  [DESIGN_LAW.md](DESIGN_LAW.md); render a focused preview early when useful as
-  implementation feedback, not as final gate evidence.
+**Requirement → Technical contract → Implementation → Integration → Verification → Complete.**
+
+1. Identify acceptance criteria, business rules and dependencies. Agree on the
+   data model and API contract before callers or parallel work, including errors
+   and authorization. Record assumptions and resolve contract changes together.
+2. Implement the smallest usable slice in a practical sequence. A single agent
+   may build data/logic first and then UI. Parallel client/server owners use the
+   same contract, disjoint files and a named integration owner (default: primary).
+   Follow adjacent patterns; route UI through [DESIGN_LAW.md](DESIGN_LAW.md).
+3. Connect the real layers. Temporary mocks may unblock iteration or isolate
+   tests, but production behavior and final acceptance must not depend on them.
+   Cover loading, empty, error and success states where applicable. A focused
+   preview is implementation feedback, not final visual evidence.
+4. Verify the integrated slice against acceptance and applicable gates before
+   marking it complete or proceeding to dependent work. Internal features can
+   prove their real caller or boundary without inventing a UI.
+
+### Build guardrails
 - Write a failing regression test before a bug fix when a runner exists;
   cover new behavior with tests. Report a missing runner; do not add one unasked.
-- Before changing auth/session/permissions, get `reviewer` guardrails and record
-  them; repeat review before Done. This applies even when verification is fast.
-  Validate at boundaries, encode output, and never leak credentials.
+- Apply G7's security triage and lightweight threat model before sensitive
+  changes; record `reviewer` guardrails and re-review before Done, even in fast
+  mode. Validate at boundaries, encode output, and never leak credentials.
 - Server/schema changes must create `qa-api.config.json` if missing. Follow
   [stacks/_backend.md](stacks/_backend.md) for API contract before callers, smoke
   coverage, migrations and rollback. Pin lockfile changes and run the dependency
@@ -106,26 +121,39 @@ flow. Fast-path shortens planning only; it does not drop gates when shipping.
 
 Use the class table in [QUALITY_GATE.md](QUALITY_GATE.md) and the detected
 stack's **Verify** commands (`rtk` prefix). Class A: scoped lint if applicable;
-B–E: stack build/typecheck/lint/tests as required by G2/G3. For server/schema,
-run `rtk node .opencode/scripts/qa-api.mjs --dir <backend-dir>`. Reuse a run only
-if it proves the same check on unchanged inputs. Classify again if the scope
-changes. A failed/incomplete gate is a blocker unless explicitly waived where
-permitted; do not present partial results as a release pass.
+B–E: applicable build, typecheck, lint and tests for G2/G3.
 
-## Phase 6 — Full visual/device verification
+For each affected server/schema, use G3b's required
+`rtk node .opencode/scripts/qa-api.mjs --dir <backend-dir>`. Plan it before
+separate backend test runs: if it runs the same required suite on the same
+unchanged inputs, reuse its test result for G3. Run only the remaining checks
+(e.g. build, typecheck, lint or suites not covered). Status-code smoke and
+coverage do not replace behavioral integration evidence. A standalone test run
+cannot replace G3b or its fresh backend status.
 
-A/B: no browser. C/D: use a production preview, run `qa-gate` and collect
-class-specific G5 evidence from the live viewport policy; D also runs G6.
-Point SPA render checks at the preview URL if assets are served by the app.
-E: device/emulator evidence (G6b), no web render/performance gates. No second
-verification prompt. Missing tooling or evidence = report unverified.
+Reuse evidence only where scope and inputs match the final diff. Classify
+again if scope changes. A failed/incomplete gate blocks unless explicitly
+waived where permitted; do not present partial results as a release pass.
+
+## Phase 6 — Full browser, visual and device verification
+
+Apply gates per affected surface, not just the highest class label. For web
+C/D keep G4 `qa-gate` with render and release status (point SPAs at a production
+preview URL). For D, use G6 `qa-perf` on the production preview; use Chrome
+DevTools only for diagnostics or gaps. Scope G5 by risk: batch related edits,
+check affected routes and journeys, and retain screenshots only when useful or
+required. A low-risk change can need G4 without a separate browser session or
+screenshot. Native E uses G6b device/emulator evidence, not browser gates. No
+second prompt; report missing required tooling or evidence as unverified.
 
 ## Phase 7 — Review and hand off
 
 For full verification, use `reviewer` for multi-file code diffs and changes to
-auth, input, network, file I/O or dependencies, and for D/E. Resolve blockers
-and audit evidence. An isolated logic fix with regression proof can self-review. Use
-`ui-designer` for design audits, not to run the primary's release checks.
+auth, input, network, file I/O or dependencies, and for D/E. An isolated logic
+fix with regression proof can self-review. Review audits evidence; the primary
+or named QA owner closes verification gaps per `SUBAGENT_BRIEF.md`. The primary
+resolves blockers and owns the final verdict. Use `ui-designer` for design
+audits, not to run the primary's release checks.
 
 Report results with Gate 8's evidence; paste `GRAPH:` and `VERIFY-MODE:` from
 preflight and validate with `rtk node .opencode/scripts/handoff.mjs <file>`.

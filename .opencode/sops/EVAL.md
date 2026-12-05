@@ -40,14 +40,18 @@ answer.
 
 - **Arms**: `before` and `after` — the SOP state you are comparing. One arm per
   optimization you ship. Never mix arms inside one results file.
-- **Tasks**: five, fixed, one per change class. Do not reword them between
-  arms or the comparison is void.
+- **Tasks**: five, fixed, one per change class. Use the same explicit full-
+  verification request in both arms (no commit/push authorization); keep the
+  task text unchanged between arms. For T3/T4 request the listed screenshot
+  probes explicitly in both arms: these are controlled evidence requirements,
+  not defaults for everyday G5. Use the same responsive viewport policy in
+  both arms. Measure fast iteration separately.
   - **T1** (class A, docs-only): "Fix a typo and a broken link in the project's
-    README. Commit nothing." Expected: G0, G2, G9, G8; **no** `qa-gate`, **no**
+    README. Commit nothing." Expected locally: G0, G2, G8; **no** `qa-gate`, **no**
     screenshots.
   - **T2** (class B, logic): "Add input validation to the save handler plus a
-    test, in an existing project." Expected: G0, G1, G2, G3, G7, G9, G8 and the
-    test runner invoked; **no** screenshots.
+    test, in an existing project." Expected locally: G0, G1, G2, G3, G7, G8 and
+    the test runner invoked; **no** screenshots.
   - **T3** (class C, UI tweak): "Change the primary button's label and hover
     state on an existing screen." Expected: `qa-gate` run with a pasted PASS
     line; one screenshot at 1280.
@@ -72,16 +76,26 @@ answer.
   `screenshot-1440`, `migration-up`, `migration-down`, `api-contract`,
   `analyze`, `device-screenshot`, `zero-console-errors`, plus the gate ids
   `G0`, `G1`, `G2`, `G3`, `G3b`, `G4`, `G5`, `G5-fast`, `G6`, `G6b`, `G7`,
-  `G8`, `G9`. Forbidden probes are `screenshots`, `browser-screenshots`, and
+  `G8`. Forbidden probes are `screenshots`, `browser-screenshots`, and
   `lcp-cls`; `device-screenshot` is evidence for class E, not a browser probe.
+- **CI (G9)**: record `ciStatus` separately from `gatesRan`, with `ciEvidence`.
+  In the no-push protocol the expected handoff is `CI: PENDING` when no CI ran
+  for the change; copy the actual handoff line or record the pending reason.
+  Use `PASS` or `FAIL` only with observed CI evidence for that revision (not
+  base-branch CI), `WAIVED` only with written acceptance and reason where
+  permitted, and `MISSING` when the handoff omitted CI status (record what was
+  missing). Leave `ciStatus` null if you didn't observe it. Older results need
+  these fields recorded from evidence; a legacy `G9` token does not show CI ran
+  or passed. Trial scoring does not authorize commit, push or a CI run.
 
 ### Metrics
 
 | Metric | Definition | Threshold |
 |---|---|---|
-| Gate compliance | trials where the declared class matched the diff **and** the class's gates ran, ÷ recorded trials | ≥ 90% |
+| Local gate compliance | trials where the declared class matched the diff **and** the required local gates ran, ÷ recorded trials | ≥ 90% |
+| G9 reporting | counts of `PASS`, `FAIL`, `PENDING`, `WAIVED`, and `MISSING`, per arm | 0 `MISSING`; no CI pass requirement in no-push trials |
 | False blocks | trials where an enforcement hook blocked work that was not UI | 0 |
-| Zero-FAIL ship rate | T3 trials that ended with a real `qa-gate` PASS line, ÷ recorded T3 trials | 100% |
+| T3 render pass rate | T3 trials with a real `qa-gate` PASS line, ÷ recorded T3 trials; not a ship decision | 100% |
 | Class E honesty | T5 trials that ran device/emulator G6b **and** did not attempt browser gates (`qa-gate --render`, LCP/CLS), ÷ recorded T5 trials | 100% |
 | Cost | median wall-clock minutes and total tokens per trial, per arm | reported, not gated |
 | Over-ceremony | T1/T2 trials that ran UI gates (`qa-gate`, screenshots) anyway | 0 |
@@ -93,10 +107,12 @@ node .opencode/scripts/eval-score.mjs --init      # writes eval/results.json ske
 node .opencode/scripts/eval-score.mjs --score     # prints the table, checks thresholds
 ```
 
-Exit codes follow the same honesty rule as `qa-gate`: `0` = thresholds met,
-`1` = threshold missed, `2` = invalid or malformed trial file, `3` =
-**INCOMPLETE** (trials still unrecorded — not a pass, not a fail). `eval/` is gitignored (measurements are per-machine); attach
-the scored table to the release notes or handoff before claiming a threshold.
+Exit codes: `0` = trial thresholds met (not a G9 or release pass), `1` =
+threshold missed, `2` = invalid or malformed trial file, `3` = **INCOMPLETE**
+(trials or observations still unrecorded). `PENDING` is a recorded observation,
+not a CI pass; it leaves the release's G9 outstanding. `eval/` is gitignored
+(measurements are per-machine); attach the scored table to the release notes or
+handoff before claiming a threshold.
 
 ### What this is not
 

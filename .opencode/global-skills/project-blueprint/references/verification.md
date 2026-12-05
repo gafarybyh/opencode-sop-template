@@ -64,12 +64,28 @@ functional requirement that the upstream doc never defines.
       (e.g. a schema/feature citing US9-US13 when the PRD stops at US8).
 - [ ] **Every `FRx` referenced anywhere exists in TRD Sec. 3.** List orphans
       (e.g. a feature citing FR10 when the TRD stops at FR9).
-- [ ] Each feature's "PRD user stories" and "TRD requirements" lines point to real IDs
-      **and** the cited stories actually match that feature's scope (not just present).
-- [ ] Every **Must** user story is covered by at least one FR and at least one
-      feature/task. Every FR maps back to a US.
-- [ ] Every feature file's traceability block is present (no feature left with an empty
-      "PRD user stories" / "TRD" line while other features fill theirs).
+- [ ] **Every stable `REQ-*` reference points to one canonical definition.** The
+      verifier recognizes uppercase alphanumeric segments separated by hyphens
+      (e.g. `REQ-AUTH-001`), defined in `PRD.md` or `TRD.md` as a bold bullet
+      (`- **REQ-AUTH-001** ...`) or in the first cell of a table row
+      (`| REQ-AUTH-001 | ...`, optionally bold or backticked). Fenced examples
+      do not count. Once this convention is in use, missing or duplicate
+      definitions for IDs in the checked files fail; `--file` still reads both
+      source docs for definitions. Reuse an ID downstream; do not redefine it.
+- [ ] **Manually verify inherited sources the script cannot read.** A
+      `[REQ-MANUAL]` warning (stable IDs cited but no recognized definitions)
+      is not a traceability pass. For each applicable ID or stable link in an
+      inherited format, record the owning doc and heading/row and the citing
+      feature/task and acceptance evidence. An absent or ambiguous source is
+      a FAIL, not N/A. In mixed-format docs reconcile any orphan diagnostic
+      against the actual source and fix the definition format or record a
+      user-accepted waiver with that evidence.
+- [ ] Each feature cites the applicable PRD stories and TRD requirements by ID
+      or stable link. Confirm they match the feature's scope, and that tasks
+      and acceptance evidence reuse those references.
+- [ ] Where the artifacts are in scope, every **Must** story maps to at least
+      one technical requirement and at least one feature/task. Every functional
+      requirement maps back to a product story or requirement.
 
 ## 4. Single source of truth
 

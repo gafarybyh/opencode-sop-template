@@ -47,11 +47,8 @@ Web viewport policy: <mode and source>; G5 fast/full: <sizes or N/A>
 
 ## If nothing is detected
 
-Stop and say exactly:
-
-> No `package.json`, `pyproject.toml`, `go.mod`, or `Cargo.toml` in `<path>`.
-> Nothing to detect. Point me at the project root, or tell me the stack and I
-> will scaffold it.
+If none of the stack signals apply, stop and use the exact wording in
+`.opencode/sops/STACKS.md` §3.
 
 Do not guess. Do not scaffold uninvited.
 

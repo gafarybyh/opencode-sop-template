@@ -232,7 +232,7 @@ mustContain(".opencode/commands/ship.md", /classify\.mjs/, "ship must compute th
 mustContain(".opencode/agents/develop.md", /classify\.mjs/, "develop working-style must route class through classify.mjs");
 mustNotContain(".opencode/sops/DEVELOPMENT.md", /Declare: `Fast-path Class A/, "Fast-path class must come from classify.mjs, not a hand-typed declaration");
 mustContain(".opencode/commands/build-ui.md", /verify checkpoint/, "build-ui must route Phase 4 into the verify checkpoint");
-mustContain(".opencode/ci/qa-gate.yml", /backend manifest exists but no qa-api\.config\.json/, "CI must fail when a detected backend lacks qa-api.config.json");
+mustContain(".opencode/ci/qa-gate.yml", /Declared backend[^\n]*missing qa-api\.config\.json/, "CI must fail when a declared backend lacks qa-api.config.json");
 mustContain(".opencode/ci/qa-gate.yml", /sop-consistency:/, "installed project CI must run SOP consistency checks");
 mustNotContain(".opencode/ci/qa-gate.yml", /check-template\.ps1/, "copied project workflow must not run the template-only checker");
 mustContain(".opencode/scripts/eval-score.mjs", /id: "T5"/, "eval scorer must cover the class-E task");
@@ -245,9 +245,9 @@ mustContain(".opencode/sops/stacks/rust.md", /qa-api\.config\.json/, "Rust backe
 mustContain(".opencode/scripts/qa-api.mjs", /statusKey[\s\S]*api-status/, "qa-api must write one status file per backend");
 mustContain(".opencode/scripts/qa-api.mjs", /go:\s*\["go", "test"/, "qa-api must support Go as a backend framework");
 mustContain(".opencode/scripts/qa-api.mjs", /rust:\s*\["cargo", "test"\]/, "qa-api must support Rust as a backend framework");
-mustContain(".opencode/scripts/precommit-gate.mjs", /mjs\|js\|cjs\|ts\|py\|go\|rs\|sql/, "precommit backend gate must detect Python, Go, and Rust source");
+mustContain(".opencode/scripts/precommit-gate.mjs", /BACKEND_EXTS[^\n]*["']\.py["'][^\n]*["']\.go["'][^\n]*["']\.rs["']/, "precommit backend gate must detect Python, Go, and Rust source");
 mustContain(".opencode/scripts/install-opencode-config.ps1", /action = 'ctx_\*'; resource = '\*'/, "installer must write a complete V2 ctx_* rule");
-mustContain(".opencode/ci/qa-gate.yml", /git ls-files '\*package\.json'/, "CI backend detection must cover nested package.json files");
+mustContain(".opencode/ci/qa-gate.yml", /git ls-files[^\n]*'(?:(?:\:\(glob\)\*\*\/)|\*)package\.json'/, "CI backend detection must cover nested package.json files");
 mustNotContain(".opencode/sops/CONTEXT.md", /schema rejects that action/, "CONTEXT must not claim ctx_* is invalid in V2");
 if (existsSync(join(root, ".opencode", "global-skills"))) {
   mustContain(".github/workflows/template-self-check.yml", /check-template\.ps1/, "template repo must run its own self-check in CI");

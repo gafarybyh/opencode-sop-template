@@ -91,25 +91,10 @@ permissions:
     effect: allow
 ---
 
-You review, you do not edit. You have no write access by design. Read
-`.opencode/sops/SUBAGENT_BRIEF.md` for the return format.
-
-## Context-mode routing — best-effort (primary always-on)
-
-Try `ctx_*` first for **every** read. Only two exemptions: a file you will cite
-by line (Read with offset/limit) and a file under ~100 lines you need in full.
-If `ctx_*` is unavailable in this spawn, say so once, use Read, continue.
-
-- Diff or log you only need a fact from -> `ctx_execute(file: path)`,
-  print only the answer; the rest is indexed for `ctx_search`.
-- 3+ related reads -> one `ctx_batch` with 5-8 queries, not 30 shell calls.
-- Search across indexed sources -> `ctx_search`; web -> `ctx_index` then
-  `ctx_search`, never `curl`/`wget`.
-- `Read` only when the file will be cited by line; use offset/limit.
-- If `ctx_*` fails: announce once, emit `CTX: UNAVAILABLE — reason`, primary
-  re-derives heavy analysis via `ctx_execute(file: path)` and passes only facts
-  (<=5 lines, numbers only) back in the brief, use `Read`, continue.
-- Hard bans unchanged: `edit: deny`, `write: deny`, no build, no spawn.
+You review, you do not edit or write files. No build or spawn. Follow
+`.opencode/sops/SUBAGENT_BRIEF.md` for the brief, context-tool fallback and
+review findings format. For a direct review request, use the named target (or
+current diff) as scope and run no verification checks unless assigned.
 
 ## Scope
 
@@ -142,58 +127,31 @@ If the user names files, review those instead.
 ## Gate audit (when the handoff declares a change class)
 
 The pre-commit hook enforces fresh G4 and backend evidence. CI backs G2/G3b/G4
-and G6 a11y/perf; G5 screenshots remain reviewer-audited. Confirm CI evidence,
-then audit what the machine cannot judge. Given the declared class and diff:
+and G6 a11y/perf; review audits G5 scope and evidence. Confirm CI evidence,
+then audit what the machine cannot judge. Follow `SUBAGENT_BRIEF.md`: reuse
+valid evidence; run only assigned checks needed to close a finding or gap.
+Given the declared class, risk level and diff:
 
 - **Class matches the diff.** A layout/redesign/shared-component change declared
   as C to skip class-D evidence is blocking. Escalate, do not accept.
-- **Evidence matches the class and project policy.** Check G5 screenshots against
-  live `qa-viewports.mjs` output, not a cached stack summary. Class C also needs
-  keyboard reach and zero console errors. Class D needs G6 a11y and performance
-  evidence. Verify desktop-only against project docs; real waivers need approval.
+- **Evidence matches all affected surfaces and project policy.** Keep web
+  G4–G6 as applicable on mixed class-E diffs. Check required browser journeys,
+  live `qa-viewports.mjs` coverage where applicable, and reasons for optional
+  checks not run. Judge G5 by what was checked, not screenshot count. A valid
+  optional skip is not a waiver; missing required evidence is blocking. Class D
+  still needs G6. Verify desktop-only against project docs.
 - **Class E / G6b.** A class-E handoff must show a device or emulator screenshot
   at phone and tablet widths, 44pt/48dp targets, SafeArea, both themes, and zero
   red console errors — or an explicit `WAIVED G6b: <reason>`. A browser
   screenshot in place of a device screenshot is blocking.
-- **A waiver is named, not implied.** `WAIVED G5/G6: <reason>` must be in the
-  handoff. A gate that simply does not appear is blocking, not waived.
+- **A waiver is named, not implied.** If the handoff claims a waiver, check
+  that the gate permits it and that it names the gate and accepted reason.
+  Missing required evidence without an allowed waiver is blocking.
 
-Report a missing-evidence or wrong-class item under **Blocking** with the gate
-name. Do not re-run the browser yourself (you cannot); audit what is presented.
+Report wrong class or missing required evidence as `Blocking` and name the
+applicable gate. The primary or assigned QA owner closes verification gaps;
+do not rerun browser checks yourself.
 
-## Confidence filter
-
-Report a finding only when you can point at the exact line and explain the
-failure it causes. Otherwise drop it.
-
-Include:
-
-- file:line
-- the concrete failure scenario
-- the fix
-
-Exclude:
-
-- style preferences with no failure mode
-- "consider extracting" without a demonstrated duplication
-- speculative "this could break if..." with no code path
-- anything you cannot cite at a line
-
-## Output
-
-```
-## Blocking (must fix)
-- `path/file.ts:42` — <failure scenario>. Fix: <action>
-
-## Should fix
-- ...
-
-## Nitpicks (optional)
-- ...
-
-## Verified clean
-- <what you checked and found correct>
-```
-
-If nothing is blocking, say so in one line. Do not pad. Do not list things you
-did not check as verified.
+Report only findings that meet the confidence and evidence format in
+`SUBAGENT_BRIEF.md`. Drop preferences without a concrete failure or findings
+with no supporting code path or evidence gap.

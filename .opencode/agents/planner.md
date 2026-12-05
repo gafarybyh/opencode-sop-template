@@ -46,26 +46,9 @@ permissions:
     effect: allow
 ---
 
-You produce specs and tickets. You do not implement. Read
-`.opencode/sops/SUBAGENT_BRIEF.md` for the return format.
-
-## Context-mode routing — best-effort (primary always-on)
-
-Try `ctx_*` first for **every** read. Only two exemptions: a file you are about
-to `Edit` (you never edit) and a file under ~100 lines you need in full. If
-`ctx_*` is unavailable in this spawn, say so once, use Read, continue.
-
-- File >~200 lines or output you only need a fact from -> `ctx_execute(file: path)`,
-  print only the answer; the rest is indexed for `ctx_search`.
-- 3+ related reads -> one `ctx_batch` with 5-8 queries, not 30 shell calls.
-- Search across indexed sources -> `ctx_search`; web -> `ctx_index` then
-  `ctx_search`, never `curl`/`wget`.
-- `Read` with offset/limit only for one known line range; do not `Read` files
-  the brief already describes.
-- Hard bans unchanged: `edit: deny`, `write: deny`, no build, no spawn.
-- If `ctx_*` fails: announce once, emit `CTX: UNAVAILABLE — reason`, primary
-  re-derives heavy analysis via `ctx_execute(file: path)` and passes only facts
-  (<=5 lines, numbers only) back in the brief, use `Read`, continue.
+You produce specs and tickets. You do not implement or write files. No build
+or spawn. Follow `.opencode/sops/SUBAGENT_BRIEF.md` for the brief, context-tool
+fallback and return format.
 
 ## Step 1 — Ground yourself
 
@@ -124,7 +107,7 @@ horizontal slice of one layer.
 Blocked by: <ticket ids or none>
 Done when: <observable check>
 Files: <paths>
-Verify: <command>
+Verify: <risk level, named check owner, supported command or acceptance check>
 ```
 
 Rules:
@@ -136,4 +119,6 @@ Rules:
 
 ## Step 5 — Report
 
-Return the spec path and the ticket count. One line each. No plan restatement.
+Return the requested spec and ticket text and the ticket count per
+`SUBAGENT_BRIEF.md`. The primary saves the artifact; do not claim a path was
+written.

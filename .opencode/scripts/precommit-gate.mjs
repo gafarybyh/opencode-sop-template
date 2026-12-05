@@ -1,173 +1,228 @@
 #!/usr/bin/env node
 /**
- * precommit-gate.mjs — block a commit that touches UI without a fresh clean gate.
- *
- * Safety rule (no false blocks): act ONLY when the staged change touches a
- * lint-relevant file (html/css/jsx/tsx/vue/svelte/astro). Code-only commits
- * (Node API, docs, config) pass straight through, so this is safe on any repo.
- *
- * When UI is staged it requires .opencode/gate-status.json to be a clean pass
- * whose inputHash matches the CURRENT tree — i.e. qa-gate ran AFTER the last
- * edit. Stale/missing/failed => exit 1 with the exact command to run.
- *
- * Exit: 0 allow · 1 block.
+ * Block commits with missing or stale UI/backend evidence. QA hashes the
+ * worktree; accept that evidence only if its covered inputs match the index.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve, relative, isAbsolute } from "node:path";
-import { hashInputs, hashWithExts } from "./lib-gate-hash.mjs";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { hashInputs, hashWithExts, listHashInputs, skipsHashDir, UI_EXTS, UI_INPUT_EXTS } from "./lib-gate-hash.mjs";
 import { viewportPolicyPath } from "./qa-viewports.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "..", "..");
-const UI = /\.(html|css|jsx|tsx|vue|svelte|astro)$/i;
-
-// Files staged for commit (added/copied/modified/renamed).
-const staged = spawnSync("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR"], {
-  cwd: root,
-  encoding: "utf8",
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const BACKEND_EXTS = new Set([".mjs", ".js", ".cjs", ".ts", ".py", ".go", ".rs", ".sql", ".json"]);
+const API_CONFIG = "qa-api.config.json";
+const posix = (p) => p.split(sep).join("/");
+const rel = (p) => posix(relative(root, p));
+const inScope = (file, target) => !target || file === target || file.startsWith(`${target}/`);
+const dirsOf = (file) => file.split("/").slice(0, -1);
+const isProduct = (file) => !dirsOf(file).some(skipsHashDir);
+const hasExt = (file, exts) => exts.has(extname(file).toLowerCase());
+const covers = (file, targets, exts) => hasExt(file, exts) && targets.some((target) => {
+  if (!inScope(file, target)) return false;
+  if (file === target) return true;
+  const inner = file.slice(target.length ? target.length + 1 : 0);
+  return !dirsOf(inner).some(skipsHashDir);
 });
-if (staged.status !== 0) {
-  console.error("precommit-gate: git not available; allowing commit.");
-  process.exit(0);
-}
-const uiStaged = staged.stdout
-  .split(/\r?\n/)
-  .filter((f) => UI.test(f))
-  // Only PRODUCT UI is this gate's business. The SOP's own tooling (skills,
-  // scripts, plugins, sops) ships .css/.js assets that are not lint targets and
-  // are excluded from hashInputs; gating them false-blocks a fresh project's
-  // first commit. Mirrors lib-gate-hash's ".opencode/" and dotted-dir skip.
-  .filter((f) => !/(^|\/)\.opencode\//.test(f) && !/(^|\/)\.[^/]+\//.test(f));
+const label = (path) => JSON.stringify(path || ".");
+const fail = (why) => { throw new Error(why); };
 
-// --- Backend gate (opt-in) -------------------------------------------------
-// Only acts when the repo declares a backend smoke contract (qa-api.config.json).
-// Same safety idea as the UI rule: a stale/missing backend gate on changed
-// source is blocked, so "the API works" cannot be an honor-system claim. Repos
-// with no config are untouched.
-const BACKEND_EXT = /\.(mjs|js|cjs|ts|py|go|rs|sql)$/i;
-const allStaged = staged.stdout.split(/\r?\n/).filter(Boolean);
-
-// Discover backend dirs by locating qa-api.config.json (shallow, skip deps/dot).
-const apiDirs = [];
-const findApiDirs = (dir, depth) => {
-  if (depth > 3) return;
-  let ents;
-  try { ents = readdirSync(dir, { withFileTypes: true }); } catch { return; }
-  if (ents.some((e) => e.isFile() && e.name === "qa-api.config.json")) { apiDirs.push(dir); return; }
-  for (const e of ents) {
-    if (e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules") findApiDirs(join(dir, e.name), depth + 1);
+function git(args, input) {
+  const { status, signal, error, stdout, stderr } = spawnSync("git", args, {
+    cwd: root, input, maxBuffer: 32 * 1024 * 1024,
+  });
+  if (error || status !== 0) {
+    fail(`git ${args[0]} failed: ${error?.message || stderr?.toString().trim() || signal || `exit ${status}`}`);
   }
-};
-findApiDirs(root, 0);
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(stdout);
+}
 
-if (apiDirs.length) {
-  const statusFor = (dir) => {
-    const key = encodeURIComponent((relative(root, dir) || "root").replace(/\\/g, "/"));
-    const p = join(root, ".opencode", "api-status", `${key}.json`);
-    if (!existsSync(p)) return null;
-    try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; }
-  };
-  const apiBlock = (why, dir) => {
-    console.error("");
-    console.error(`precommit-gate: BLOCKED — ${why}`);
-    console.error(`  Run:  node .opencode/scripts/qa-api.mjs --dir ${relative(root, dir).replace(/\\/g, "/")}`);
-    console.error("  Fix every FAIL (tests, coverage, smoke, secrets), then commit again.");
-    console.error("");
-    process.exit(1);
-  };
-  for (const dir of apiDirs) {
-    const relDir = relative(root, dir).replace(/\\/g, "/");
-    const touched = allStaged.some((f) => {
-      const abs = resolve(root, f).replace(/\\/g, "/");
-      return abs.startsWith(dir.replace(/\\/g, "/") + "/") && BACKEND_EXT.test(f);
-    });
-    if (!touched) continue;
-    const apiStatus = statusFor(dir);
-    if (!apiStatus) apiBlock(`backend source changed but no backend gate has run for ${relDir}`, dir);
-    if (apiStatus.tool !== "qa-api") apiBlock("the backend status file was not written by qa-api", dir);
-    const statusDir = resolve(root, apiStatus.dir || "").replace(/\\/g, "/");
-    if (statusDir !== dir.replace(/\\/g, "/")) apiBlock(`the last backend gate ran on a different dir (${apiStatus.dir})`, dir);
-    if (apiStatus.ok !== true) apiBlock(`the last backend gate did not pass (ok=${apiStatus.ok})`, dir);
-    const { hash: nowHash } = hashWithExts([dir], root, new Set([".mjs", ".js", ".cjs", ".ts", ".py", ".go", ".rs", ".sql", ".json"]));
-    if (apiStatus.srcHash !== nowHash) apiBlock("backend source changed since the last clean gate (stale PASS)", dir);
+function gitPaths(args) {
+  const data = git(args);
+  if (!data) return [];
+  if (!data.endsWith("\0")) fail(`git ${args[0]} returned incomplete path data`);
+  return data.slice(0, -1).split("\0");
+}
+
+function readStatus(path) {
+  try { return JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
+}
+
+function worktreeStat(path) {
+  try { return lstatSync(join(root, path)); } catch (error) {
+    if (!["ENOENT", "ENOTDIR"].includes(error.code)) throw error;
   }
 }
 
-const policyDiff = spawnSync("git", ["diff", "--cached", "--quiet", "--", viewportPolicyPath], { cwd: root });
-if (uiStaged.length === 0 && policyDiff.status === 0) process.exit(0);
-
-const block = (why) => {
-  console.error("");
-  console.error(`precommit-gate: BLOCKED — ${why}`);
-  console.error(`  UI files staged: ${uiStaged.slice(0, 6).join(", ")}${uiStaged.length > 6 ? " …" : ""}`);
-  console.error("  Run:  node .opencode/scripts/qa-gate.mjs");
-  console.error("  Fix every FAIL, then commit again. A --static run is a recorded waiver and will NOT satisfy this hook.");
-  console.error("");
-  process.exit(1);
-};
-
-if (![0, 1].includes(policyDiff.status)) block("cannot inspect staged viewport policy");
-const policyInIndex = spawnSync("git", ["ls-files", "--", viewportPolicyPath], { cwd: root, encoding: "utf8" });
-const policyWorktreeDiff = spawnSync("git", ["diff", "--quiet", "--", viewportPolicyPath], { cwd: root });
-if (policyInIndex.status !== 0 || policyWorktreeDiff.status !== 0 ||
-  Boolean(policyInIndex.stdout.trim()) !== existsSync(join(root, viewportPolicyPath))) {
-  block("working-tree viewport policy differs from staged policy; stage the intended policy and rerun G4");
+function requireRegularPath(path) {
+  // Hash traversal ignores symlinks below directories; do not let an explicit
+  // target or config follow an external or non-indexed directory through one.
+  const parts = path.split("/");
+  for (let i = 1; i <= parts.length; i++) {
+    if (worktreeStat(parts.slice(0, i).join("/"))?.isSymbolicLink()) {
+      fail(`cannot verify symlink ${label(path)} against the index`);
+    }
+  }
 }
 
-const statusPath = join(root, ".opencode", "gate-status.json");
-if (!existsSync(statusPath)) block("no design gate has run (gate-status.json missing)");
+// --stdin-paths takes Git C-quoted paths, not NUL-delimited input. Octal-quote
+// control bytes so even names with embedded line breaks stay one record.
+const quoteGit = (path) => `"${path.replace(/["\\\x00-\x1f\x7f]/g, (c) =>
+  c === '"' || c === "\\" ? `\\${c}` : `\\${c.charCodeAt(0).toString(8).padStart(3, "0")}`)}"`;
 
-let st;
+function requireMatchingInputs(targets, exts, extra, index, dirty) {
+  const files = new Set(listHashInputs(targets.map((target) => join(root, target)), exts, { strict: true }).map(rel));
+  for (const file of extra) {
+    requireRegularPath(file);
+    const stat = worktreeStat(file);
+    if (stat && !stat.isFile()) fail(`worktree input ${label(file)} is not a regular file`);
+    if (stat) files.add(file);
+  }
+  const mismatch = (file) => fail(`worktree input ${label(file)} differs from the index; stage the intended inputs or set aside unrelated edits, then rerun the gate`);
+
+  // Check both directions: the scanner sees even ignored inputs while the
+  // index supplies inputs missing from the worktree (e.g. unstaged deletions).
+  for (const file of index.keys()) {
+    if ((covers(file, targets, exts) || extra.includes(file)) && !files.has(file)) mismatch(file);
+  }
+  const paths = [...files];
+  for (const file of paths) {
+    if (!index.get(file)?.regular || dirty.has(file)) mismatch(file);
+  }
+  if (!paths.length) return;
+
+  // Hash the files as Git would stage them (e.g. normalizing CRLF on Windows).
+  // Unlike git diff alone, this checks contents even for assume-unchanged or
+  // skip-worktree entries, and does not rely on cached stat information.
+  const hashes = git(["hash-object", "--stdin-paths"], paths.map(quoteGit).join("\n") + "\n").trimEnd().split("\n");
+  if (hashes.length !== paths.length) fail("git hash-object returned incomplete input hashes");
+  paths.forEach((file, i) => { if (index.get(file).oid !== hashes[i].trimEnd()) mismatch(file); });
+}
+
+function checkBackend(dir, index, dirty) {
+  const config = dir ? `${dir}/${API_CONFIG}` : API_CONFIG;
+  try {
+    if (!index.get(config)?.regular) fail(`backend config ${label(config)} is missing from the index; stage the required QA contract`);
+    if (dir) requireRegularPath(dir);
+    requireMatchingInputs([dir], BACKEND_EXTS, [config], index, dirty);
+    const key = encodeURIComponent((dir || "root").replace(/\\/g, "/"));
+    const status = readStatus(join(root, ".opencode", "api-status", `${key}.json`));
+    if (!status) fail(`backend inputs changed but no backend gate has run for ${label(dir)}`);
+    if (status.tool !== "qa-api") fail("the backend status file was not written by qa-api");
+    if (typeof status.dir !== "string" || resolve(root, status.dir) !== join(root, dir)) {
+      fail("the last backend gate ran on a different directory");
+    }
+    if (status.ok !== true) fail("the last backend gate did not pass");
+    const { hash } = hashWithExts([join(root, dir)], root, BACKEND_EXTS, { strict: true });
+    if (status.srcHash !== hash) fail("backend input changed since the last clean gate (stale PASS)");
+  } catch (error) {
+    fail(`${error.message}\n  Run: node .opencode/scripts/qa-api.mjs --dir ${label(dir)}`);
+  }
+}
+
+function designTargets(targets) {
+  if (!Array.isArray(targets) || !targets.length) fail("invalid design gate targets");
+  return targets.map((target) => {
+    if (typeof target !== "string" || !target || target.includes("\0")) fail("invalid design gate target");
+    const p = relative(root, resolve(root, target));
+    if (isAbsolute(p) || p === ".." || p.startsWith(`..${sep}`) || (p && !isProduct(`${posix(p)}/`))) {
+      fail(`design gate target ${label(target)} is outside product coverage`);
+    }
+    if (p) requireRegularPath(posix(p));
+    return posix(p);
+  });
+}
+
+function checkUI(uiStaged, status, index, dirty) {
+  try {
+    if (!status) fail("no design gate has run (gate-status.json missing or unreadable)");
+    if (status.tool !== "qa-gate") fail("gate-status.json was not written by qa-gate");
+    if (status.ok !== true) fail("the last design gate did not pass");
+
+    const allowStatic = process.env.PRECOMMIT_ALLOW_STATIC === "1";
+    if (status.renderRan !== true && !allowStatic) {
+      fail("the last design gate was static-only (render tier did not run) — not valid evidence for a UI commit");
+    }
+    const scope = designTargets(status.targets ?? ["."]);
+    const outside = uiStaged.filter((file) => !covers(file, scope, UI_INPUT_EXTS));
+    if (outside.length) fail(`staged UI inputs outside the clean gate's scope: ${outside.slice(0, 6).map(label).join(", ")}`);
+
+    requireMatchingInputs(scope, UI_INPUT_EXTS, [viewportPolicyPath], index, dirty);
+    const { hash } = hashInputs(scope.map((target) => join(root, target)), root, undefined, { strict: true });
+    if (status.inputHash !== hash) fail("UI or viewport policy changed since the last clean gate (stale PASS)");
+    if (status.renderRan !== true) {
+      console.error("precommit-gate: WARNING — committing on a static-only gate (PRECOMMIT_ALLOW_STATIC=1).");
+      console.error("  The render tier did NOT run; page-only gates (overflow/sticky/fold) are unverified.");
+    }
+    console.log("precommit-gate: OK — design gate clean, inputs match.");
+  } catch (error) {
+    fail(`${error.message}\n  Run: node .opencode/scripts/qa-gate.mjs`);
+  }
+}
+
+function main() {
+  // Disabling rename detection reports both endpoints as delete/add, including
+  // a move out of a gated path. Deletions and type changes are inputs too.
+  const diff = ["diff", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv", "-z"];
+  const staged = gitPaths([...diff, "--cached", "--"]);
+  const product = staged.filter(isProduct);
+  const uiStaged = product.filter((file) => hasExt(file, UI_EXTS));
+  const policyStaged = staged.includes(viewportPolicyPath);
+  const backendStaged = product.filter((file) => hasExt(file, BACKEND_EXTS));
+  const scriptStaged = product.filter((file) => !hasExt(file, UI_EXTS) && hasExt(file, UI_INPUT_EXTS));
+  if (!uiStaged.length && !policyStaged && !backendStaged.length && !scriptStaged.length) return;
+
+  const index = new Map();
+  for (const record of gitPaths(["ls-files", "--stage", "--full-name", "-z", "--"])) {
+    const tab = record.indexOf("\t");
+    const header = /^([0-7]{6}) ([0-9a-f]{40}|[0-9a-f]{64}) ([0-3])$/.exec(record.slice(0, tab));
+    if (!header || tab < 0 || !record.slice(tab + 1)) fail("git ls-files returned an invalid index entry");
+    index.set(record.slice(tab + 1), { oid: header[2], regular: header[3] === "0" && /^100(644|755)$/.test(header[1]) });
+  }
+
+  // A declared backend can only be affected by its own config changing or by
+  // staged inputs beneath it. Walk those ancestors (no depth limit); consider
+  // both snapshots so deleting or leaving a config unstaged cannot hide it.
+  const backendDirs = new Set();
+  const seen = new Set();
+  for (const file of backendStaged) {
+    const parts = file.split("/");
+    parts.pop();
+    while (true) {
+      const dir = parts.join("/");
+      if (seen.has(dir)) break;
+      seen.add(dir);
+      const config = dir ? `${dir}/${API_CONFIG}` : API_CONFIG;
+      if (index.has(config) || staged.includes(config) || worktreeStat(config)) backendDirs.add(dir);
+      if (!parts.length) break;
+      parts.pop();
+    }
+  }
+
+  const status = (uiStaged.length || policyStaged || scriptStaged.length)
+    ? readStatus(join(root, ".opencode", "gate-status.json")) : null;
+  if (scriptStaged.length && status?.tool === "qa-gate" && status.targets) {
+    // A prior explicit app target can classify ambiguous JS/TS paths, even
+    // when the evidence itself is stale. Never use a default/root scan for
+    // classification, and don't infer UI for a declared backend's paths.
+    let explicit = [];
+    try { explicit = designTargets(status.targets).filter(Boolean); } catch { /* not an authoritative scope */ }
+    for (const file of scriptStaged) {
+      if (explicit.length && covers(file, explicit, UI_INPUT_EXTS) &&
+        ![...backendDirs].some((dir) => inScope(file, dir))) uiStaged.push(file);
+    }
+  }
+  const checkDesign = uiStaged.length || policyStaged;
+  if (!backendDirs.size && !checkDesign) return;
+  const dirty = new Set(gitPaths([...diff, "--"]));
+  for (const dir of backendDirs) checkBackend(dir, index, dirty);
+  if (checkDesign) checkUI(uiStaged, status, index, dirty);
+}
+
 try {
-  st = JSON.parse(readFileSync(statusPath, "utf8"));
-} catch {
-  block("gate-status.json is unreadable");
-}
-
-if (st.tool !== "qa-gate") block("gate-status.json was not written by qa-gate");
-if (st.ok !== true) block(`the last design gate did not pass (ok=${st.ok}, fails=${st.fails})`);
-
-// Render honesty, enforced: a --static run reports ok:true but renderRan:false.
-// It is a handoff waiver, NOT proof the page renders. Committing UI on it would
-// let the design floor be bypassed silently, so require a real render here.
-// Escape hatch is explicit and logged: PRECOMMIT_ALLOW_STATIC=1 (CI stays the backstop).
-if (st.renderRan !== true) {
-  if (process.env.PRECOMMIT_ALLOW_STATIC === "1") {
-    console.error("precommit-gate: WARNING — committing on a static-only gate (PRECOMMIT_ALLOW_STATIC=1).");
-    console.error("  The render tier did NOT run; page-only gates (overflow/sticky/fold) are unverified.");
-  } else {
-    block("the last design gate was static-only (render tier did not run) — not valid evidence for a UI commit");
-  }
-}
-
-// Compare against the SAME scope qa-gate was run on, not blindly the whole root.
-// qa-gate <path> hashes only <path>, so hashing the root here false-blocked a
-// clean gate on multi-folder repos. But a scoped gate must not license unrelated
-// UI: every staged UI file has to live inside the gate's target. Gate the root
-// (default) and both checks are the whole tree — the strictest, correct case.
-const targets = Array.isArray(st.targets) && st.targets.length ? st.targets : ["."];
-const norm = (p) => resolve(root, p).replace(/\\/g, "/");
-let gateHash;
-try {
-  gateHash = hashInputs(targets.map((t) => resolve(root, t)), root).hash;
+  main();
 } catch (error) {
-  block(error.message);
+  console.error(`precommit-gate: BLOCKED — ${error.message}`);
+  process.exitCode = 1;
 }
-
-if (st.inputHash !== gateHash) {
-  block("UI or viewport policy changed since the last clean gate (stale PASS)");
-}
-
-const outside = uiStaged.filter((f) => !targets.some((t) => {
-  const abs = norm(f);
-  const dir = norm(t);
-  return abs === dir || abs.startsWith(dir + "/");
-}));
-if (outside.length) {
-  block(`the clean gate covered ${targets.join(", ")}, but these staged UI files are outside it: ${outside.slice(0, 6).join(", ")}`);
-}
-
-console.log(`precommit-gate: OK — design gate clean (${st.fails} FAIL, ${st.reflex} REFLEX), inputs match.`);
-process.exit(0);

@@ -28,8 +28,9 @@ verify: <command that proves done>
 <The one thing this task achieves.>
 
 ## 2. Context
-- Why: <the feature requirement this serves, link it>
+- Why: <link the feature requirement this serves; reuse its ID or stable link>
 - Preconditions: <what must be true before starting>
+- Contract / integration owner, if applicable: <link to agreed contract; owner>
 
 ## 3. Steps
 1. <...>
@@ -45,8 +46,9 @@ Conditions that can fail - a tester accepts or rejects without asking the author
 - [ ] Verify passes: `<command>` -> expected <result>
 
 ## 6. Evidence
-- What proves it is done: <test output / screenshot / log / PR link>. A status or a
-  ticked box is not a substitute for this.
+- Map acceptance/requirement ID or stable link -> changed code -> check and result
+  -> artifact. Record the risk level, runner and coverage, plus any invalidated
+  or remaining check. A status or ticked box is not proof.
 
 ## 7. Depends on / blocks
 - Depends on: <task ids>

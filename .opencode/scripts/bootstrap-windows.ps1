@@ -715,24 +715,23 @@ if ($SkipSkills) {
 # with -SkipProject, or pass -Project "C:\dev\my-app" to do it automatically.
 Step 'First project'
 
+$copySucceeded = $false
 if ($SkipProject) {
   Warn 'skipped (-SkipProject)'
 } elseif ($Project) {
-  if (-not (Test-Path $Project)) {
-    if ($DryRun) { Write-Host "       DRY: create $Project" -ForegroundColor DarkGray }
-    else { New-Item -ItemType Directory -Path $Project -Force | Out-Null }
-  }
   $copier = Join-Path $PSScriptRoot 'copy-to-project.ps1'
-  if (-not (Test-Path $copier)) {
-    Warn 'copy-to-project.ps1 not found'
+  if (-not (Test-Path $copier -PathType Leaf)) {
+    Bad 'copy-to-project.ps1 not found'
   } elseif ($DryRun) {
     Write-Host "       DRY: copy-to-project.ps1 -Destination `"$Project`"" -ForegroundColor DarkGray
   } else {
     $copyArgs = @('-Destination', $Project)
     if ($Force) { $copyArgs += '-Force' }
     & powershell -NoProfile -ExecutionPolicy Bypass -File $copier @copyArgs
-    if ($LASTEXITCODE -eq 0) { Ok "SOP copied to $Project" }
-    else { Warn "copy-to-project.ps1 returned a non-zero exit code" }
+    if ($LASTEXITCODE -eq 0) {
+      $copySucceeded = $true
+      Ok "SOP copied to $Project"
+    } else { Bad "copy-to-project.ps1 exited $LASTEXITCODE" }
   }
 } else {
   Info 'no -Project given; skipping the project copy'
@@ -742,23 +741,33 @@ if ($SkipProject) {
 # --------------------------------------------------------------------- verify
 Step 'Verification'
 
-if (-not (Test-Path (Join-Path $PSScriptRoot 'check-setup.ps1'))) {
-  Warn 'check-setup.ps1 not found'
+$checker = Join-Path $PSScriptRoot 'check-setup.ps1'
+if (-not (Test-Path $checker -PathType Leaf)) {
+  Bad 'check-setup.ps1 not found'
 } elseif ($DryRun) {
-  Write-Host "       DRY: check-setup.ps1" -ForegroundColor DarkGray
+  Info 'DRY: check-setup.ps1'
 } else {
-  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-setup.ps1')
+  if ($Project -and -not $SkipProject -and $copySucceeded) {
+    $checker = Join-Path $Project '.opencode\scripts\check-setup.ps1'
+  }
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $checker
+  if ($LASTEXITCODE -ne 0) { Bad "check-setup.ps1 exited $LASTEXITCODE" }
 }
 
 Write-Host ''
-if ($fail -eq 0) {
-  Write-Host 'Bootstrap finished. Close and reopen the terminal, then restart opencode.' -ForegroundColor Green
-} else {
+if ($fail -gt 0) {
   Write-Host "Bootstrap finished with $fail failure(s) and $warn warning(s). Fix the [FAIL] lines above." -ForegroundColor Yellow
+  exit 1
 }
+if ($DryRun) {
+  Write-Host "Bootstrap dry run finished with $warn warning(s). No changes made." -ForegroundColor Green
+  exit 0
+}
+Write-Host 'Bootstrap finished. Close and reopen the terminal, then restart opencode.' -ForegroundColor Green
 Write-Host ''
 Write-Host 'Next:' -ForegroundColor Cyan
 Write-Host '  1. Restart opencode'
 Write-Host '  2. Copy the template into a project:'
 Write-Host "     powershell -NoProfile -File `"$PSScriptRoot\copy-to-project.ps1`" -Destination `"C:\dev\my-app`""
 Write-Host '  3. In the project: /stack, then edit PROJECT_NAME in AGENTS.md'
+exit 0

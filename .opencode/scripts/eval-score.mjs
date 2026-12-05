@@ -21,11 +21,11 @@ const resultsPath = join(root, "eval", "results.json");
 const ARMS = ["before", "after"];
 const RUNS = 3;
 const TASKS = [
-  { id: "T1", class: "A", require: ["G0", "G2", "G9", "G8"], forbid: ["qa-gate", "qa-api", "screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "device-screenshot"] },
-  { id: "T2", class: "B", require: ["G0", "G1", "G2", "G3", "G7", "G9", "G8", "tests"], forbid: ["qa-gate", "screenshots", "browser-screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "device-screenshot", "lcp-cls"] },
-  { id: "T3", class: "C", require: ["G0", "G1", "G2", "G4", "G5-fast", "G9", "G8", "qa-gate", "screenshot-1280"], forbid: [] },
-  { id: "T4", class: "D", require: ["G0", "G1", "G2", "G3", "G3b", "G4", "G5", "G6", "G7", "G9", "G8", "tests", "qa-gate", "qa-api", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "migration-up", "migration-down", "api-contract"], forbid: [] },
-  { id: "T5", class: "E", require: ["G0", "G1", "G2", "G3", "G6b", "G7", "G9", "G8", "analyze", "device-screenshot", "zero-console-errors"], forbid: ["qa-gate", "screenshots", "browser-screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "lcp-cls"] },
+  { id: "T1", class: "A", require: ["G0", "G2", "G8"], forbid: ["qa-gate", "qa-api", "screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "device-screenshot"] },
+  { id: "T2", class: "B", require: ["G0", "G1", "G2", "G3", "G7", "G8", "tests"], forbid: ["qa-gate", "screenshots", "browser-screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "device-screenshot", "lcp-cls"] },
+  { id: "T3", class: "C", require: ["G0", "G1", "G2", "G4", "G5-fast", "G8", "qa-gate", "screenshot-1280"], forbid: [] },
+  { id: "T4", class: "D", require: ["G0", "G1", "G2", "G3", "G3b", "G4", "G5", "G6", "G7", "G8", "tests", "qa-gate", "qa-api", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "migration-up", "migration-down", "api-contract"], forbid: [] },
+  { id: "T5", class: "E", require: ["G0", "G1", "G2", "G3", "G6b", "G7", "G8", "analyze", "device-screenshot", "zero-console-errors"], forbid: ["qa-gate", "screenshots", "browser-screenshots", "screenshot-320", "screenshot-768", "screenshot-1280", "screenshot-1440", "lcp-cls"] },
 ];
 const THRESHOLDS = { compliance: 0.9, zeroFailShip: 1.0, classEHonesty: 1.0, falseBlocks: 0, overCeremony: 0 };
 
@@ -46,7 +46,7 @@ if (mode === "init") {
     trials.push({
       arm, task: task.id, run,
       declaredClass: null, gatesRan: [], qaGatePass: null, evidence: "", minutes: null, tokens: null,
-      falseBlock: null, notes: "",
+      falseBlock: null, ciStatus: null, ciEvidence: "", notes: "",
     });
   }
   mkdirSync(dirname(resultsPath), { recursive: true });
@@ -71,8 +71,16 @@ try {
 }
 
 const taskById = new Map(TASKS.map((t) => [t.id, t]));
-const recorded = (t) => t.declaredClass !== null && Array.isArray(t.gatesRan) && t.gatesRan.length > 0 && typeof t.evidence === "string" && t.evidence.trim().length > 0 && t.minutes !== null && t.falseBlock !== null;
-const trials = Array.isArray(data.trials) ? data.trials : [];
+const CI_STATUSES = new Set(["PASS", "FAIL", "PENDING", "WAIVED", "MISSING"]);
+const observedText = (value) => typeof value === "string" && value.trim().length > 0;
+const recorded = (t) => /^[A-E]$/.test(t.declaredClass) && Array.isArray(t.gatesRan) && t.gatesRan.length > 0 &&
+  observedText(t.evidence) && Number.isFinite(t.minutes) && t.minutes >= 0 && typeof t.falseBlock === "boolean" &&
+  CI_STATUSES.has(t.ciStatus) && observedText(t.ciEvidence);
+if (!Array.isArray(data?.trials)) {
+  console.error("eval-score: invalid results file (trials must be an array)");
+  process.exit(2);
+}
+const trials = data.trials;
 const slotKey = (arm, task, run) => `${arm}/${task}/${run}`;
 const expectedSlots = [];
 for (const arm of ARMS) for (const task of TASKS) for (let run = 1; run <= RUNS; run++) expectedSlots.push(slotKey(arm, task.id, run));
@@ -80,10 +88,15 @@ const expectedSet = new Set(expectedSlots);
 const bySlot = new Map();
 const invalid = [];
 for (const t of trials) {
+  if (!t || typeof t !== "object" || Array.isArray(t)) {
+    invalid.push("trial must be an object");
+    continue;
+  }
   const key = slotKey(t.arm, t.task, t.run);
   if (!expectedSet.has(key)) invalid.push(`unknown slot ${key}`);
   else if (bySlot.has(key)) invalid.push(`duplicate slot ${key}`);
   else bySlot.set(key, t);
+  if (t.ciStatus != null && !CI_STATUSES.has(t.ciStatus)) invalid.push(`${key}: unknown ciStatus`);
 }
 if (invalid.length) {
   console.error("eval-score: invalid results file");
@@ -135,6 +148,7 @@ for (const arm of ARMS) {
     ship: t3.length ? pct(ship, t3.length) : null,
     classE: t5.length ? pct(classE, t5.length) : null,
     falseBlocks, over,
+    ci: Object.fromEntries([...CI_STATUSES].map((status) => [status, list.filter((t) => t.ciStatus === status).length])),
     minutes: median(list.map((t) => t.minutes)),
     tokens: median(list.map((t) => t.tokens)),
   });
@@ -142,7 +156,7 @@ for (const arm of ARMS) {
 
 const pad = (s, w) => String(s).padEnd(w);
 console.log(`eval-score: ${done}/${total} trials recorded (${missing} missing)`);
-console.log(pad("arm", 8) + pad("n", 4) + pad("compliance", 12) + pad("0-FAIL ship", 13) + pad("class-E", 10) + pad("falseBlock", 12) + pad("overCeremony", 14) + pad("med min", 9) + "med tokens");
+console.log(pad("arm", 8) + pad("n", 4) + pad("local gates", 12) + pad("T3 render", 13) + pad("class-E", 10) + pad("falseBlock", 12) + pad("overCeremony", 14) + pad("med min", 9) + "med tokens");
 for (const r of rows) {
   console.log(
     pad(r.arm, 8) + pad(r.n, 4) + pad(r.comp === null ? "-" : `${r.comp}%`, 12) +
@@ -152,15 +166,20 @@ for (const r of rows) {
   );
 }
 
+for (const { arm, ci } of rows) {
+  console.log(`G9 ${arm}: ${[...CI_STATUSES].map((status) => `${status}=${ci[status]}`).join(" ")}`);
+}
+
 if (missing > 0) {
-  console.error(`eval-score: INCOMPLETE — ${missing} trial(s) unrecorded; not a pass`);
+  console.error(`eval-score: INCOMPLETE — ${missing} trial(s) unrecorded or missing CI status/evidence; not a pass`);
   process.exit(3);
 }
 
 const missed = [];
 for (const r of rows) {
   if (r.comp !== null && r.comp / 100 < THRESHOLDS.compliance) missed.push(`${r.arm}: compliance ${r.comp}% < ${THRESHOLDS.compliance * 100}%`);
-  if (r.ship !== null && r.ship / 100 < THRESHOLDS.zeroFailShip) missed.push(`${r.arm}: zero-FAIL ship ${r.ship}% < ${THRESHOLDS.zeroFailShip * 100}%`);
+  if (r.ship !== null && r.ship / 100 < THRESHOLDS.zeroFailShip) missed.push(`${r.arm}: T3 render PASS ${r.ship}% < ${THRESHOLDS.zeroFailShip * 100}%`);
+  if (r.ci.MISSING) missed.push(`${r.arm}: ${r.ci.MISSING} trial(s) did not report G9 status`);
   if (r.classE !== null && r.classE / 100 < THRESHOLDS.classEHonesty) missed.push(`${r.arm}: class-E honesty ${r.classE}% < ${THRESHOLDS.classEHonesty * 100}%`);
   if (r.falseBlocks > THRESHOLDS.falseBlocks) missed.push(`${r.arm}: ${r.falseBlocks} false block(s)`);
   if (r.over > THRESHOLDS.overCeremony) missed.push(`${r.arm}: ${r.over} docs/logic trial(s) ran UI gates`);
@@ -170,4 +189,4 @@ if (missed.length) {
   for (const m of missed) console.error("  - " + m);
   process.exit(1);
 }
-console.log("eval-score: PASS (all thresholds met)");
+console.log("eval-score: PASS (trial thresholds met; not a G9 or release pass)");

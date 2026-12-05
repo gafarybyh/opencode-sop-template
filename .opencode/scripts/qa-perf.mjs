@@ -36,14 +36,16 @@
  *   node .opencode/scripts/qa-perf.mjs dist/                 (sweep every *.html)
  *   node .opencode/scripts/qa-perf.mjs web/ --asset-root web  (SPA served from web/)
  *   flags: --lcp 2500 --cls 0.1 --axe <url-or-path> --asset-root <dir>
+ *          --artifact-id <id> (or QA_ARTIFACT_ID; unset for unbound measurements)
  *
  * Exit: 0 pass · 1 a threshold failed · 2 cannot run · 3 measurement incomplete.
  */
 import { createServer } from "node:http";
-import { readFile, stat, readdir } from "node:fs/promises";
+import { readFile, stat, readdir, realpath } from "node:fs/promises";
 import { existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, resolve, relative, extname, normalize, sep } from "node:path";
 import { loadViewportPolicy } from "./qa-viewports.mjs";
 
@@ -53,27 +55,39 @@ const require = createRequire(import.meta.url);
 const statusPath = join(root, ".opencode", "perf-status.json");
 const localAxe = join(here, "vendor", "axe.min.js");
 
-const die = (msg, code = 2) => { console.error(`qa-perf: ${msg}`); process.exit(code); };
+function writeStatus(artifactId, result) {
+  mkdirSync(dirname(statusPath), { recursive: true });
+  writeFileSync(statusPath, JSON.stringify({
+    tool: "qa-perf", v: 4, at: new Date().toISOString(),
+    ...(artifactId ? { artifactId } : {}), ...result,
+  }, null, 2) + "\n");
+}
 
-let viewportPolicy;
-try { viewportPolicy = loadViewportPolicy(root); }
-catch (error) { die(error.message); }
-const overflowWidth = viewportPolicy.minWidth;
-
-// --- args -----------------------------------------------------------------
-const argv = process.argv.slice(2);
-const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt; };
-const LCP_MAX = Number(opt("--lcp", "2500"));
-const CLS_MAX = Number(opt("--cls", "0.1"));
-const AXE_SRC = opt("--axe", "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js");
-let urlArg = opt("--url", null);
-const ASSET_ROOT = opt("--asset-root", null);
-const positional = argv.filter((a, i) => !a.startsWith("--") && !["--url", "--lcp", "--cls", "--axe", "--asset-root"].includes(argv[i - 1]));
+export function readOptions(args, env = process.env) {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: Object.fromEntries(["url", "lcp", "cls", "axe", "asset-root", "artifact-id"].map((name) => [name, { type: "string" }])),
+  });
+  if (positionals.length !== (values.url !== undefined ? 0 : 1)) {
+    throw new Error("give exactly one --url, file, or folder (e.g. qa-perf.mjs dist/)");
+  }
+  if (values.url !== undefined && !["http:", "https:"].includes(new URL(values.url).protocol)) {
+    throw new Error("--url must be an HTTP(S) URL");
+  }
+  const lcp = Number(values.lcp ?? "2500"), cls = Number(values.cls ?? "0.1");
+  if (![lcp, cls].every((n) => Number.isFinite(n) && n > 0)) throw new Error("--lcp and --cls must be positive finite numbers");
+  return {
+    lcp, cls, url: values.url, target: positionals[0], assetRoot: values["asset-root"],
+    artifactId: (values["artifact-id"] ?? env.QA_ARTIFACT_ID)?.trim() || undefined,
+    axe: values.axe ?? (existsSync(localAxe) ? localAxe : "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js"),
+  };
+}
 
 // --- resolve puppeteer-core + Chrome (same dependency qa-gate uses) --------
 function loadPuppeteer() {
   const candidates = [];
   if (process.env.APPDATA) candidates.push(join(process.env.APPDATA, "npm", "node_modules", "puppeteer-core"));
+  // NODE_PATH also works for createRequire, e.g. NODE_PATH=$(npm root -g) in CI.
   for (const c of candidates) { try { return require(c); } catch { /* next */ } }
   try { return require("puppeteer-core"); } catch { /* next */ }
   return null;
@@ -95,7 +109,7 @@ function findChrome() {
 // SPA's index.html lives, used as the fallback for unknown paths.
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
 async function startStaticServer(rootDir, pageDir) {
-  rootDir = normalize(resolve(rootDir));
+  rootDir = await realpath(rootDir);
   const server = createServer(async (req, res) => {
     try {
       const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
@@ -104,13 +118,16 @@ async function startStaticServer(rootDir, pageDir) {
       if (!full.startsWith(rootDir + sep) && full !== rootDir) { res.writeHead(403); res.end("Forbidden"); return; }
       let info = await stat(full).catch(() => null);
       if (info && info.isDirectory()) { full = join(full, "index.html"); info = await stat(full).catch(() => null); }
-      if (!info) {
-        // SPA fallback: unknown path -> the app's index.html (like a real SPA host).
+      if (!info && !extname(rel) && req.headers.accept?.includes("text/html")) {
+        // Fall back for navigation only. A missing asset must remain a 404.
         const index = join(pageDir, "index.html");
         const idxInfo = await stat(index).catch(() => null);
         if (idxInfo && idxInfo.isFile()) { full = index; info = idxInfo; }
       }
-      if (!info) { res.writeHead(404); res.end("404"); return; }
+      if (!info?.isFile()) { res.writeHead(404); res.end("404"); return; }
+      full = await realpath(full);
+      const actual = relative(rootDir, full);
+      if (actual === ".." || actual.startsWith(`..${sep}`) || resolve(rootDir, actual) !== full) { res.writeHead(403); res.end("Forbidden"); return; }
       const data = await readFile(full);
       res.writeHead(200, { "Content-Type": MIME[extname(full).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" });
       res.end(data);
@@ -121,8 +138,27 @@ async function startStaticServer(rootDir, pageDir) {
   return { server, url: `http://127.0.0.1:${port}/` };
 }
 
+// This function runs in the browser, with no Node scope.
+export function observeMetrics() {
+  const metrics = window.__perf = { lcp: null, cls: null, shifts: [], supported: {} };
+  function observe(type, record) {
+    try {
+      if (!globalThis.PerformanceObserver?.supportedEntryTypes?.includes(type)) return false;
+      new PerformanceObserver((list) => list.getEntries().forEach(record)).observe({ type, buffered: true });
+      return true;
+    } catch { return false; }
+  }
+  metrics.supported.lcp = observe("largest-contentful-paint", (e) => { metrics.lcp = e.startTime; });
+  metrics.supported.cls = observe("layout-shift", (e) => {
+    if (e.hadRecentInput) return;
+    metrics.cls += e.value;
+    metrics.shifts.push({ v: Math.round(e.value * 1000) / 1000, t: Math.round(e.startTime), src: (e.sources || []).map((s) => s.node ? (s.node.nodeName + (s.node.className ? "." + String(s.node.className).split(" ")[0] : "")) : "?").slice(0, 3) });
+  });
+  if (metrics.supported.cls) metrics.cls = 0;
+}
+
 // --- one page --------------------------------------------------------------
-async function measurePage(browser, url) {
+async function measurePage(browser, url, overflowWidth, axe) {
   const page = await browser.newPage();
   const consoleErrors = [], failed = [], httpErr = [];
   page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text().slice(0, 200)); });
@@ -130,30 +166,18 @@ async function measurePage(browser, url) {
   page.on("requestfailed", (r) => failed.push(r.url()));
   page.on("response", (r) => { if (r.status() >= 400) httpErr.push(r.status() + " " + r.url()); });
 
-  await page.evaluateOnNewDocument(() => {
-    window.__perf = { lcp: 0, cls: 0, shifts: [] };
-    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__perf.lcp = e.startTime || window.__perf.lcp; }).observe({ type: "largest-contentful-paint", buffered: true }); } catch { /* older browser */ }
-    try {
-      new PerformanceObserver((l) => {
-        for (const e of l.getEntries()) if (!e.hadRecentInput) {
-          window.__perf.cls += e.value;
-          window.__perf.shifts.push({ v: Math.round(e.value * 1000) / 1000, t: Math.round(e.startTime), src: (e.sources || []).map((s) => s.node ? (s.node.nodeName + (s.node.className ? "." + String(s.node.className).split(" ")[0] : "")) : "?").slice(0, 3) });
-        }
-      }).observe({ type: "layout-shift", buffered: true });
-    } catch { /* older browser */ }
-  });
+  await page.evaluateOnNewDocument(observeMetrics);
 
   await page.setViewport({ width: 1440, height: 900 });
   await page.goto(url, { waitUntil: "networkidle0", timeout: 45000 });
   await new Promise((r) => setTimeout(r, 1800)); // let LCP settle and late shifts land
 
-  const perf = await page.evaluate(() => ({ lcp: Math.round(window.__perf.lcp), cls: Math.round(window.__perf.cls * 1000) / 1000, shifts: window.__perf.shifts.slice(0, 5) }));
+  const perf = await page.evaluate(() => window.__perf);
 
-  // a11y: vendored axe first (offline), CDN only as fallback. Unavailable => INCOMPLETE.
+  // Unavailable axe is INCOMPLETE, not a threshold failure.
   let a11y;
   try {
-    if (existsSync(localAxe)) await page.addScriptTag({ path: localAxe });
-    else await page.addScriptTag({ url: AXE_SRC });
+    await page.addScriptTag(/^https?:\/\//i.test(axe) ? { url: axe } : { path: axe });
     a11y = await page.evaluate(async () => {
       const r = await window.axe.run(document, { resultTypes: ["violations"] });
       const by = (imp) => r.violations.filter((v) => v.impact === imp).length;
@@ -170,106 +194,101 @@ async function measurePage(browser, url) {
   return { perf, a11y, consoleErrors, failed, httpErr, overflow };
 }
 
-function checksFor(r) {
+export function checksFor(r, options, overflowWidth) {
   const checks = [];
-  const push = (name, pass, detail) => checks.push({ name, pass, detail });
-  push("LCP", r.perf.lcp > 0 && r.perf.lcp < LCP_MAX, `${r.perf.lcp}ms (max ${LCP_MAX})`);
-  push("CLS", r.perf.cls < CLS_MAX, `${r.perf.cls} (max ${CLS_MAX})`);
-  push("a11y critical", r.a11y.ok && r.a11y.critical === 0, r.a11y.ok ? `${r.a11y.critical} critical, ${r.a11y.serious} serious` : r.a11y.note);
+  const push = (name, pass, detail) => checks.push({ name, pass, detail, ...(pass === null ? { incomplete: true } : {}) });
+  const metric = (name, limit, unit) => {
+    const value = r.perf?.[name];
+    const supported = r.perf?.supported?.[name];
+    const measured = supported && Number.isFinite(value) && (name === "lcp" ? value > 0 : value >= 0);
+    push(name.toUpperCase(), measured ? value < limit : null, measured
+      ? `${value}${unit} (max ${limit})` : supported ? "no metric recorded" : "observer unavailable");
+  };
+  metric("lcp", options.lcp, "ms");
+  metric("cls", options.cls, "");
+  push("a11y critical", r.a11y.ok ? r.a11y.critical === 0 : null, r.a11y.ok ? `${r.a11y.critical} critical, ${r.a11y.serious} serious` : r.a11y.note);
   push("console errors", r.consoleErrors.length === 0, `${r.consoleErrors.length}`);
-  push("network (failed/4xx)", r.failed.length + r.httpErr.length === 0, `${r.failed.length} failed, ${r.httpErr.length} 4xx`);
+  push("network (failed/HTTP errors)", r.failed.length + r.httpErr.length === 0, `${r.failed.length} failed, ${r.httpErr.length} HTTP errors`);
   push(`overflow @${overflowWidth}`, r.overflow === false, r.overflow ? "horizontal scroll present" : "none");
   return checks;
 }
 
-// --- build page list -------------------------------------------------------
-let server = null;
-let pages = []; // [{label, url}]
-if (urlArg) {
-  pages = [{ label: urlArg, url: urlArg }];
-} else {
-  if (!positional.length) die("give a --url, a file, or a folder (e.g. qa-perf.mjs dist/)");
-  const target = resolve(root, positional[0]);
-  if (!existsSync(target)) die(`target not found: ${target}`);
-  const info = await stat(target);
-  const baseDir = info.isDirectory() ? target : dirname(target);
-  const assetRoot = ASSET_ROOT ? resolve(root, ASSET_ROOT) : baseDir;
-  const s = await startStaticServer(assetRoot, baseDir);
-  server = s.server;
-  const baseUrl = s.url.replace(/\/$/, "");
-  const urlFor = (abs) => baseUrl + "/" + relative(assetRoot, abs).replace(/\\/g, "/");
-  if (info.isDirectory()) {
-    const entries = (await readdir(target)).filter((f) => f.toLowerCase().endsWith(".html")).sort();
-    if (!entries.length) die(`no .html pages in ${target}`);
-    pages = entries.map((f) => ({ label: f, url: urlFor(join(target, f)) }));
-  } else {
-    pages = [{ label: target.slice(baseDir.length + 1).replace(/\\/g, "/"), url: urlFor(target) }];
-  }
-}
-
-// --- run -------------------------------------------------------------------
-const puppeteer = loadPuppeteer();
-if (!puppeteer) die("puppeteer-core not found (npm i -g puppeteer-core)", 3);
-const chrome = findChrome();
-if (!chrome) die("no Chrome/Chromium found (set CHROME_PATH)", 3);
-
-console.log(`qa-perf: ${pages.length} page(s)  (LCP<${LCP_MAX}ms, CLS<${CLS_MAX}, a11y 0 critical)  axe: ${existsSync(localAxe) ? "vendored (offline)" : AXE_SRC}`);
-
-const browser = await puppeteer.launch({ executablePath: chrome, headless: "new", args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-const pageResults = [];
-try {
-  for (const pg of pages) {
-    let r;
-    try { r = await measurePage(browser, pg.url); }
-    catch (e) { r = { incomplete: "measurement error: " + String(e).slice(0, 160) }; }
-    if (r.incomplete) {
-      console.error(`qa-perf: INCOMPLETE on ${pg.label} — ${r.incomplete}. Not a pass.`);
-      try { mkdirSync(dirname(statusPath), { recursive: true }); writeFileSync(statusPath, JSON.stringify({ tool: "qa-perf", ok: false, incomplete: true, page: pg.label, reason: r.incomplete, at: new Date().toISOString() }, null, 2) + "\n"); } catch { /* best effort */ }
-      if (server) server.close();
-      await browser.close();
-      process.exit(3);
+async function main(args) {
+  let options, server, browser, viewportPolicy, pages;
+  let started = false;
+  const results = [];
+  const record = (result) => writeStatus(options?.artifactId ?? (!options ? process.env.QA_ARTIFACT_ID?.trim() : undefined), {
+    ...(viewportPolicy ? { viewportPolicy } : {}), pageCount: results.length, pages: results, ...result,
+  });
+  try {
+    options = readOptions(args);
+    viewportPolicy = loadViewportPolicy(root);
+    const overflowWidth = viewportPolicy.minWidth;
+    if (options.url) {
+      pages = [{ label: options.url, url: options.url }];
+    } else {
+      const target = resolve(root, options.target);
+      const info = await stat(target);
+      const base = info.isDirectory() ? target : dirname(target);
+      const assetRoot = options.assetRoot ? resolve(root, options.assetRoot) : base;
+      const rel = relative(assetRoot, base);
+      if (rel === ".." || rel.startsWith(`..${sep}`) || resolve(assetRoot, rel) !== base) {
+        throw new Error("--asset-root must contain the page target");
+      }
+      const files = info.isDirectory()
+        ? (await readdir(target, { withFileTypes: true })).filter((f) => f.isFile() && /\.html$/i.test(f.name)).map((f) => f.name).sort()
+        : [relative(base, target)];
+      if (!files.length) throw new Error(`no .html pages in ${target}`);
+      const s = await startStaticServer(assetRoot, base);
+      server = s.server;
+      pages = files.map((label) => ({ label, url: s.url + relative(assetRoot, join(base, label)).split(sep).map(encodeURIComponent).join("/") }));
     }
-    pageResults.push({ label: pg.label, url: pg.url, ...r, checks: checksFor(r) });
+
+    started = true;
+    const puppeteer = loadPuppeteer();
+    if (!puppeteer) throw new Error("puppeteer-core not found (install it or set NODE_PATH to npm root -g)");
+    const chrome = findChrome();
+    if (!chrome) throw new Error("no Chrome/Chromium found (set CHROME_PATH)");
+    const axe = options.axe === localAxe ? "vendored" : /^https?:\/\//i.test(options.axe) ? "cdn" : "custom";
+    console.log(`qa-perf: ${pages.length} page(s) (LCP<${options.lcp}ms, CLS<${options.cls}, a11y 0 critical); axe: ${axe}`);
+    browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+
+    for (const pg of pages) {
+      try {
+        const r = await measurePage(browser, pg.url, overflowWidth, options.axe);
+        results.push({ ...pg, lcp: r.perf?.lcp ?? null, cls: r.perf?.cls ?? null, shifts: r.perf?.shifts.slice(0, 5) ?? [],
+          a11y: r.a11y, consoleErrors: r.consoleErrors, failedRequests: r.failed, httpErrors: r.httpErr,
+          overflow: r.overflow, ...(overflowWidth === 320 ? { overflow320: r.overflow } : {}),
+          checks: checksFor(r, options, overflowWidth),
+        });
+      } catch (error) {
+        results.push({ ...pg, checks: [{ name: "page measurement", pass: null, incomplete: true, detail: String(error).slice(0, 160) }] });
+      }
+    }
+    const checks = results.flatMap((p) => p.checks);
+    const label = (pass) => pass === null ? "INCOMPLETE" : pass ? "PASS" : "FAIL";
+    const incomplete = checks.some((c) => c.incomplete);
+    const ok = checks.every((c) => c.pass);
+    for (const p of results) {
+      console.log(`  ${label(p.checks.some((c) => c.incomplete) ? null : p.checks.every((c) => c.pass))}  ${p.label}`);
+      for (const c of p.checks) console.log(`        ${label(c.pass)} ${c.name}: ${c.detail}`);
+      for (const s of p.shifts ?? []) console.log(`        shift +${s.v} at ${s.t}ms src: ${s.src.join(", ")}`);
+    }
+    record({ ok, incomplete, thresholds: { lcp: options.lcp, cls: options.cls }, axe });
+    console.log(`qa-perf: ${label(incomplete ? null : ok)} (${results.length} page(s)) -> ${statusPath}`);
+    return incomplete ? 3 : ok ? 0 : 1;
+  } catch (error) {
+    const reason = error.message;
+    console.error(`qa-perf: ${started ? "INCOMPLETE — " : ""}${reason}`);
+    try { record({ ok: false, incomplete: true, reason }); }
+    catch (statusError) { console.error(`qa-perf: cannot write status: ${statusError.message}`); }
+    return started ? 3 : 2;
+  } finally {
+    try { await browser?.close(); }
+    finally { server?.close(); }
   }
-} finally {
-  await browser.close();
-  if (server) server.close();
 }
 
-// aggregate
-const a11yUnavailable = pageResults.some((p) => !p.a11y.ok);
-const allFailed = pageResults.flatMap((p) => p.checks.filter((c) => !c.pass).map((c) => `${p.label}: ${c.name}`));
-const ok = !a11yUnavailable && allFailed.length === 0;
-
-const status = {
-  tool: "qa-perf", v: 3, at: new Date().toISOString(), ok, pageCount: pageResults.length,
-  viewportPolicy,
-  thresholds: { lcp: LCP_MAX, cls: CLS_MAX }, axe: existsSync(localAxe) ? "vendored" : "cdn",
-  pages: pageResults.map((p) => ({
-    label: p.label, url: p.url, lcp: p.perf.lcp, cls: p.perf.cls, shifts: p.perf.shifts, a11y: p.a11y,
-    consoleErrors: p.consoleErrors, failedRequests: p.failed, httpErrors: p.httpErr,
-    overflow: p.overflow, ...(overflowWidth === 320 ? { overflow320: p.overflow } : {}), checks: p.checks,
-  })),
-};
-try { mkdirSync(dirname(statusPath), { recursive: true }); writeFileSync(statusPath, JSON.stringify(status, null, 2) + "\n"); } catch { /* best effort */ }
-
-console.log("");
-for (const p of pageResults) {
-  const worst = p.checks.filter((c) => !c.pass);
-  const tag = worst.length === 0 ? "PASS" : "FAIL";
-  console.log(`  ${tag}  ${p.label}  LCP ${p.perf.lcp}ms · CLS ${p.perf.cls} · a11y ${p.a11y.ok ? p.a11y.critical + " crit" : "n/a"} · console ${p.consoleErrors.length} · net ${p.failed.length + p.httpErr.length} · overflow@${overflowWidth} ${p.overflow}`);
-  for (const c of worst) console.log(`        FAIL ${c.name}: ${c.detail}`);
-  for (const s of p.perf.shifts) console.log(`        shift +${s.v} at ${s.t}ms src: ${s.src.join(", ")}`);
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  process.exitCode = await main(process.argv.slice(2));
 }
-console.log("");
-
-if (a11yUnavailable) {
-  console.log("qa-perf: INCOMPLETE — a11y could not be measured (axe-core unreachable and not vendored). Not a clean pass.");
-  process.exit(3);
-}
-if (ok) {
-  console.log(`qa-perf: PASS  (${pageResults.length} page(s), 0 critical a11y)  -> ${statusPath}`);
-  process.exit(0);
-}
-console.log(`qa-perf: FAIL  (${allFailed.length} failed check(s) across ${pageResults.length} page(s))  -> ${statusPath}`);
-process.exit(1);

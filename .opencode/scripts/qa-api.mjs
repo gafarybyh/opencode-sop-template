@@ -23,7 +23,7 @@
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, relative } from "node:path";
 import { tmpdir } from "node:os";
@@ -37,13 +37,97 @@ const targetDir = resolve(root, opt("--dir", "server"));
 const statusKey = encodeURIComponent((relative(root, targetDir) || "root").replace(/\\/g, "/"));
 const statusPath = join(root, ".opencode", "api-status", `${statusKey}.json`);
 const cfgPath = join(targetDir, "qa-api.config.json");
-const writeStatus = (obj) => { try { mkdirSync(dirname(statusPath), { recursive: true }); writeFileSync(statusPath, JSON.stringify(obj, null, 2) + "\n"); } catch { /* best effort */ } };
-const die = (m, code = 2) => { console.error(`qa-api: ${m}`); process.exit(code); };
+function statusUnavailable() {
+  console.error("qa-api: INCOMPLETE — could not persist backend status evidence. Not a pass.");
+  process.exit(3);
+}
 
-if (!existsSync(cfgPath)) die(`no ${cfgPath}. A backend gate needs a smoke contract.`, 2);
+function writeStatus(report) {
+  let tempDir;
+  try {
+    const dir = dirname(statusPath);
+    mkdirSync(dir, { recursive: true });
+    tempDir = mkdtempSync(join(dir, ".qa-api-"));
+    const tempPath = join(tempDir, "status.json");
+    writeFileSync(tempPath, JSON.stringify(report, null, 2) + "\n");
+    renameSync(tempPath, statusPath);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (tempDir) { try { rmSync(tempDir, { recursive: true, force: true }); } catch { /* temp cleanup only */ } }
+  }
+}
+
+// A failed, interrupted or unrecordable run must not leave the previous PASS.
+try { rmSync(statusPath, { force: true }); } catch { statusUnavailable(); }
+function stop(reason, code = 3) {
+  console.error(`qa-api: ${code === 3 ? "INCOMPLETE" : "INVALID CONFIG"} — ${reason}. Not a pass.`);
+  if (!writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason, at: new Date().toISOString(), dir: targetDir })) {
+    statusUnavailable();
+  }
+  process.exit(code);
+}
+
+// Diagnostics must not quote config values, request paths, or child output:
+// credentials can occur in any of them, including malformed JSON or boot logs.
+const invalid = (reason) => stop(reason, 2);
+const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const isCommand = (value) => Array.isArray(value) && value.length > 0 &&
+  value.every((arg) => typeof arg === "string" && !arg.includes("\0")) && value[0].trim().length > 0;
+const isLocalPath = (value) => typeof value === "string" && /^\/(?!\/)/.test(value) && !/[\\#\s\x00-\x1f\x7f]/.test(value);
+const isPercent = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
+
+// Keep this extension set in sync with precommit-gate.mjs.
+const BACKEND_EXT = new Set([".mjs", ".js", ".cjs", ".ts", ".sql", ".json", ".py", ".go", ".rs"]);
+function sourceSnapshot() {
+  try { return hashWithExts([targetDir], root, BACKEND_EXT, { strict: true }); }
+  catch { stop("backend source snapshot could not read its inputs"); }
+}
+const before = sourceSnapshot();
 let cfg;
-try { cfg = JSON.parse(readFileSync(cfgPath, "utf8")); } catch (e) { die(`cannot parse ${cfgPath}: ${e.message}`, 2); }
-const COV_MIN = Number(opt("--coverage-min", cfg.coverageMin ?? 70));
+try { cfg = JSON.parse(readFileSync(cfgPath, "utf8")); } catch (e) {
+  invalid(e.code === "ENOENT" ? "qa-api.config.json is missing" : "qa-api.config.json could not be read as JSON");
+}
+if (!isRecord(cfg)) invalid("qa-api.config.json must contain an object");
+if (cfg.framework !== undefined && typeof cfg.framework !== "string") invalid("framework must be node, python, go, or rust");
+for (const name of ["test", "coverage", "start"]) {
+  if (cfg[name] !== undefined && !isCommand(cfg[name])) invalid(`${name} must be a nonempty command array of strings`);
+}
+if (cfg.python !== undefined && (typeof cfg.python !== "string" || !cfg.python.trim() || cfg.python.includes("\0"))) {
+  invalid("python must be a nonempty executable path");
+}
+if (cfg.env !== undefined && !isRecord(cfg.env)) invalid("env must be an object");
+if (cfg.secretScanAllow !== undefined && (!Array.isArray(cfg.secretScanAllow) ||
+    cfg.secretScanAllow.some((item) => typeof item !== "string" || !item.trim()))) {
+  invalid("secretScanAllow must be an array of nonempty file suffixes");
+}
+if (cfg.readyPath !== undefined && !isLocalPath(cfg.readyPath)) invalid("readyPath must be a local URL path");
+if (cfg.hasAuth !== undefined && typeof cfg.hasAuth !== "boolean") invalid("hasAuth must be a boolean when set");
+if (!Array.isArray(cfg.smoke) || cfg.smoke.length === 0) invalid("smoke must be a nonempty array");
+const expected = new Set();
+const smokeCases = cfg.smoke.map((entry, index) => {
+  const field = `smoke[${index}]`;
+  if (!isRecord(entry)) invalid(`${field} must be an object`);
+  if (!isLocalPath(entry.path)) invalid(`${field}.path must be a local URL path`);
+  const method = entry.method === undefined ? "GET" : entry.method;
+  if (typeof method !== "string" || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(method) || /^(CONNECT|TRACE|TRACK)$/i.test(method)) {
+    invalid(`${field}.method must be a supported HTTP method`);
+  }
+  if (entry.body !== undefined && /^(GET|HEAD)$/i.test(method)) invalid(`${field}.body is not allowed for GET or HEAD`);
+  if (!Number.isInteger(entry.expect) || entry.expect < 200 || entry.expect > 599) {
+    invalid(`${field}.expect must be an integer HTTP status from 200 to 599`);
+  }
+  expected.add(entry.expect);
+  return { ...entry, method };
+});
+const required = cfg.hasAuth === true ? [200, 400, 404, 401] : [200, 400, 404];
+const missing = required.filter((code) => !expected.has(code));
+if (missing.length) invalid(`smoke is missing expected status(es): ${missing.join(", ")}`);
+const minArg = argv.indexOf("--coverage-min");
+const min = minArg < 0 ? (cfg.coverageMin ?? 70) : argv[minArg + 1];
+const COV_MIN = minArg < 0 ? min : min?.trim() ? Number(min) : NaN;
+if (!isPercent(COV_MIN)) invalid("coverageMin must be a number from 0 to 100");
 const FRAMEWORK = (cfg.framework || "node").toLowerCase();
 const nodeExe = process.execPath;
 const PYTHON_BIN = opt("--python", cfg.python || (process.platform === "win32" ? "python" : "python3"));
@@ -75,18 +159,40 @@ const DEFAULT_COVERAGE = {
   go: ["go", "test", "-cover", "./..."],
   rust: null,
 }[FRAMEWORK];
-if (!DEFAULT_TEST) die(`unsupported framework '${FRAMEWORK}' (use node, python, go, or rust)`, 2);
+if (!Array.isArray(DEFAULT_TEST)) invalid("framework must be node, python, go, or rust");
+if (!cfg.start) stop("config has no 'start' command");
+const covCmd = cfg.coverage || DEFAULT_COVERAGE;
+if (!covCmd) stop("config has no 'coverage' command for Rust");
 
-function runCmd(arr, extraEnv = {}) {
-  return new Promise((res) => {
-    const [cmd, ...args] = cmdOf(arr);
-    const p = spawn(cmd, args, { cwd: targetDir, env: { ...process.env, ...extraEnv }, shell: false });
-    let out = "", err = "";
-    p.stdout.on("data", (d) => (out += d.toString("utf8")));
-    p.stderr.on("data", (d) => (err += d.toString("utf8")));
-    p.on("close", (code) => res({ code, out, err }));
-    p.on("error", (e) => res({ code: -1, out, err: String(e) }));
-  });
+// Both phases have the same working directory and environment. Reuse an exact
+// resolved invocation only within this gate run, never across source changes.
+const invocations = new Map();
+function runCmd(arr) {
+  const resolved = cmdOf(arr);
+  const key = JSON.stringify(resolved);
+  if (!invocations.has(key)) {
+    invocations.set(key, new Promise((res) => {
+      const [cmd, ...args] = resolved;
+      try {
+        const p = spawn(cmd, args, { cwd: targetDir, shell: false, stdio: ["ignore", "pipe", "ignore"] });
+        let out = "";
+        p.stdout.setEncoding("utf8");
+        p.stdout.on("data", (d) => (out += d));
+        p.once("close", (code) => res({ code, out }));
+        p.once("error", () => res({ code: null, out: "" }));
+      } catch {
+        res({ code: null, out: "" });
+      }
+    }));
+  }
+  return invocations.get(key);
+}
+
+// Do not rerun an actual failure or add pytest flags to an arbitrary wrapper.
+function canRetryPytest(cmd, run) {
+  return FRAMEWORK === "python" && run.code === 0 && !parseCounts(run.out).fail &&
+    ((cmd[1] === "-m" && cmd[2] === "pytest") || /(?:^|[\\/])pytest(?:\.exe)?$/i.test(cmd[0])) &&
+    !cmd.some((arg) => arg === "-o" || arg.startsWith("-oaddopts=") || arg.startsWith("--override-ini"));
 }
 
 // Parse "N passed" and "M failed" from the common runners:
@@ -108,20 +214,57 @@ function parseCounts(text) {
   return { pass, fail };
 }
 
-// Parse a coverage percentage from the common reporters:
-//   node --test : "all files | 96.9 | ..."
-//   pytest-cov  : "TOTAL  2535  1137  55%"
-//   vitest/jest : "All files | 88.5 |"  /  "Statements   : 88.5%"
+function readPercent(cell, requireSymbol = true) {
+  const match = /^(\d+(?:\.\d+)?)(%)?$/.exec(cell ?? "");
+  const value = Number(match?.[1]);
+  return isPercent(value) && (!requireSymbol || match[2]) ? value : null;
+}
+
 function parseCoverage(text) {
-  const t = text || "";
-  let m = /all files\s*\|\s*([\d.]+)/i.exec(t); if (m) return Number(m[1]);
-  m = /^TOTAL\s+.*?\s([\d.]+)%/m.exec(t); if (m) return Number(m[1]);
-  m = /All files\s*\|\s*([\d.]+)/.exec(t); if (m) return Number(m[1]);
-  m = /Statements\s*:\s*([\d.]+)%/.exec(t); if (m) return Number(m[1]);
-  if (FRAMEWORK === "go") {
-    const values = [...t.matchAll(/coverage:\s*([\d.]+)%/g)].map((x) => Number(x[1]));
-    if (values.length) return Math.min(...values);
+  let pipeColumns = null;
+  let llvmColumns = null;
+  let lineCoverage = null;
+  const goStatements = [];
+  // Strip reporter colors and the prefixes used by Node's TAP/spec reporters.
+  for (const raw of text.replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/)) {
+    const row = raw.trim().replace(/^(?:#|\u2139)\s*/, "");
+    let value = null;
+    if (row.includes("|")) {
+      const cells = row.split("|").map((cell) => cell.trim());
+      if (/^files?$/i.test(cells[0])) pipeColumns = cells;
+      if (/^all files$/i.test(cells[0]) && pipeColumns) {
+        const lineIndex = pipeColumns.findIndex((column) => /^(?:%\s*lines?|lines?\s*%)$/i.test(column));
+        value = readPercent(cells[lineIndex], false);
+        pipeColumns = null;
+      }
+    } else if (FRAMEWORK === "rust") {
+      const cells = row.split(/\s{2,}/);
+      if (cells[0] === "Filename") llvmColumns = cells;
+      if (cells[0] === "TOTAL" && llvmColumns) {
+        const lineIndex = llvmColumns.indexOf("Lines");
+        if (lineIndex >= 0 && llvmColumns[lineIndex + 1] === "Missed Lines" && llvmColumns[lineIndex + 2] === "Cover") {
+          value = readPercent(cells[lineIndex + 2]);
+        }
+        llvmColumns = null;
+      }
+    } else if (FRAMEWORK === "python") {
+      // A branch-enabled pytest-cov TOTAL includes extra counters and its
+      // aggregated Cover percentage is not a line-only measurement.
+      const total = /^TOTAL\s+\d+\s+\d+\s+(\d+(?:\.\d+)?%)(?:\s|$)/.exec(row);
+      if (total) value = readPercent(total[1]);
+    } else if (FRAMEWORK === "node") {
+      const summary = /^Lines\s*:\s*(\d+(?:\.\d+)?%)(?:\s|$)/i.exec(row);
+      if (summary) value = readPercent(summary[1]);
+    }
+    if (FRAMEWORK === "go") {
+      const coverage = /(?:^|\s)coverage:\s*(\d+(?:\.\d+)?%) of statements\s*$/.exec(row);
+      const statements = readPercent(coverage?.[1]);
+      if (statements !== null) goStatements.push(statements);
+    }
+    if (value !== null) lineCoverage = lineCoverage === null ? value : Math.min(lineCoverage, value);
   }
+  if (lineCoverage !== null) return { percent: lineCoverage, metric: "line" };
+  if (goStatements.length) return { percent: Math.min(...goStatements), metric: "statement" };
   return null;
 }
 
@@ -145,36 +288,50 @@ function smokeEnv(port, tmpDb) {
 }
 
 async function httpSmoke() {
-  if (!cfg.start) return { incomplete: "config has no 'start' command" };
-  const port = await freePort();
+  const port = await freePort().catch(() => null);
+  if (port === null) return { incomplete: "could not reserve a loopback port" };
   const tmpDb = join(tmpdir(), `qa-api-${port}-${Date.now()}.db`);
   const env = smokeEnv(port, tmpDb);
-  const [cmd, ...args] = cmdOf(cfg.start.map((s) => String(s).replace(/\$\{PORT\}/g, String(port)).replace(/\$\{DB_PATH\}/g, tmpDb)));
-  const child = spawn(cmd, args, { cwd: targetDir, env: { ...process.env, ...env }, shell: false });
-  let bootLog = "";
-  child.stdout.on("data", (d) => (bootLog += d.toString("utf8")));
-  child.stderr.on("data", (d) => (bootLog += d.toString("utf8")));
+  const [cmd, ...args] = cmdOf(cfg.start.map((s) => s.replace(/\$\{PORT\}/g, String(port)).replace(/\$\{DB_PATH\}/g, tmpDb)));
+  let child;
+  try {
+    child = spawn(cmd, args, { cwd: targetDir, env: { ...process.env, ...env }, shell: false, stdio: "ignore" });
+  } catch {
+    return { incomplete: "server start command could not run" };
+  }
+  let stopped = false;
+  child.once("error", () => { stopped = true; });
+  child.once("exit", () => { stopped = true; });
   const baseUrl = `http://127.0.0.1:${port}`;
+  const request = async (path, init, timeout) => {
+    const response = await fetch(baseUrl + path, { ...init, redirect: "manual", signal: AbortSignal.timeout(timeout) });
+    await response.body?.cancel();
+    return response.status;
+  };
   try {
     let ready = false;
-    for (let i = 0; i < 50; i++) {
-      try { const r = await fetch(baseUrl + (cfg.readyPath || "/")); if (r.status < 500) { ready = true; break; } } catch { /* not up yet */ }
+    const deadline = Date.now() + 10_000;
+    while (!stopped && Date.now() < deadline) {
+      try {
+        if (await request(cfg.readyPath || "/", {}, Math.min(1_000, deadline - Date.now() || 1)) < 500) { ready = true; break; }
+      } catch { /* not up yet */ }
       await sleep(200);
     }
-    if (!ready) return { incomplete: "server did not become ready in 10s", bootLog: bootLog.slice(0, 400) };
+    if (stopped) return { incomplete: "server start command exited before smoke" };
+    if (!ready) return { incomplete: "server did not become ready in 10s" };
     const results = [];
-    for (const s of cfg.smoke || []) {
-      const init = { method: s.method || "GET" };
+    for (const [index, s] of smokeCases.entries()) {
+      const init = { method: s.method };
       if (s.body !== undefined) { init.headers = { "content-type": "application/json" }; init.body = JSON.stringify(s.body); }
-      let status = 0;
-      try { const r = await fetch(baseUrl + s.path, init); status = r.status; } catch { status = 0; }
-      results.push({ method: s.method || "GET", path: s.path, expect: s.expect, got: status, pass: status === s.expect });
+      let status;
+      try { status = await request(s.path, init, 5_000); } catch { return { incomplete: `smoke[${index}] could not complete its HTTP request` }; }
+      results.push({ index, expect: s.expect, got: status, pass: status === s.expect });
     }
     return { results };
   } finally {
     child.kill();
-    await new Promise((r) => setTimeout(r, 150));
-    try { const fs = await import("node:fs"); if (fs.existsSync(tmpDb)) fs.rmSync(tmpDb, { force: true }); } catch { /* best effort on Windows file lock */ }
+    await sleep(150);
+    try { rmSync(tmpDb, { force: true }); } catch { /* best effort on Windows file lock */ }
   }
 }
 
@@ -182,26 +339,27 @@ function secretScan() {
   const findings = [];
   const re = /(password|secret|token|api[_-]?key)\s*[:=]\s*["'][^"']{6,}["']/i;
   const allow = cfg.secretScanAllow || [];
-  const SKIP = ["node_modules", "data", "test", "tests", "__tests__", "venv", ".venv", "__pycache__", "build", "dist"];
+  const SKIP = new Set(["node_modules", "data", "test", "tests", "__tests__", "venv", ".venv", "__pycache__", "build", "dist"]);
   const walk = (dir) => {
-    for (const name of readdirSync(dir)) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const { name } = entry;
       const p = join(dir, name);
-      const st = statSync(p);
-      if (st.isDirectory()) { if (!SKIP.includes(name)) walk(p); continue; }
-      if (!/\.(mjs|js|ts|cjs|py|go|rs)$/.test(name)) continue;
+      if (entry.isDirectory()) { if (!SKIP.has(name)) walk(p); continue; }
+      // Do not follow links outside the scanned tree or recurse into link cycles.
+      if (!entry.isFile() || !/\.(mjs|js|ts|cjs|py|go|rs)$/i.test(name)) continue;
       // Test files hold fixtures, not real secrets; the gate is about shipped code.
       if (/\.(test|spec)\./.test(name) || /^test_.*\.py$/.test(name)) continue;
-      const rel = p.slice(targetDir.length + 1).replace(/\\/g, "/");
+      const rel = relative(targetDir, p).replace(/\\/g, "/");
       if (allow.some((a) => rel.endsWith(a))) continue;
       const lines = readFileSync(p, "utf8").split("\n");
       lines.forEach((ln, i) => {
         if (!re.test(ln)) return;
-        if (/process\.env|os\.environ|os\.getenv/.test(ln)) return;
-        findings.push(`${rel}:${i + 1}: ${ln.trim().slice(0, 80)}`);
+        const location = rel.replace(/[\x00-\x1f\x7f]/g, "?");
+        findings.push(`${location}:${i + 1}: [redacted]`);
       });
     }
   };
-  try { walk(targetDir); } catch { /* ignore */ }
+  try { walk(targetDir); } catch { stop("secret scan could not read the backend source tree"); }
   return findings;
 }
 
@@ -211,52 +369,42 @@ const push = (name, pass, detail) => checks.push({ name, pass, detail });
 
 console.log(`qa-api: ${targetDir}  (framework=${FRAMEWORK}, coverage>=${COV_MIN}%)`);
 
-// 1) tests
-const testCmd = cfg.test || DEFAULT_TEST;
+// 1) tests. The built-in coverage commands run the same default suite, even
+// when spelled out in config. Preserve distinct custom commands.
+let testCmd = cfg.test || DEFAULT_TEST;
+const sameCommand = (left, right) => JSON.stringify(cmdOf(left)) === JSON.stringify(cmdOf(right));
+if (DEFAULT_COVERAGE && sameCommand(testCmd, DEFAULT_TEST) && sameCommand(covCmd, DEFAULT_COVERAGE)) testCmd = covCmd;
 let tr = await runCmd(testCmd);
 let tc = parseCounts(tr.out);
-// Robustness: a project pytest addopts (e.g. "-q") can hide the summary line,
-// and stacking our own -q would make it -qq. If the count is unreadable on a
-// Python backend, retry once with pytest's addopts neutralised so "N passed"
-// prints. An unreadable count stays INCOMPLETE (exit 3), never "0 failed".
-if (tc.pass === null && FRAMEWORK === "python" && !testCmd.includes("-o")) {
+// Neutralize quiet pytest addopts only when a successful invocation hides a
+// summary. A failing coverage/test command must not be rescued by a retry.
+if (tc.pass === null && canRetryPytest(testCmd, tr)) {
   tr = await runCmd([...testCmd, "-o", "addopts="]);
   tc = parseCounts(tr.out);
 }
-if (tc.pass === null) {
-  console.error("qa-api: INCOMPLETE — could not read a 'N passed' line from the test runner.");
-  console.error("  Set cfg.test to the exact command; it must print 'N passed' (pytest/vitest/jest/node --test all do).");
-  console.error((tr.out + tr.err).slice(-500));
-  writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason: "test pass-count unreadable", at: new Date().toISOString(), dir: targetDir });
-  process.exit(3);
-}
+if (tr.code === null) stop("test command could not complete");
+if (tc.pass === null && tr.code === 0) stop("test pass-count unreadable; the test runner must report its passed count");
 const tPass = tc.pass;
 const tFail = tc.fail ?? 0;
-push("tests", tr.code === 0 && tFail === 0 && tPass > 0, `${tPass} passed, ${tFail} failed`);
+const exitDetail = (code) => code === null ? "command did not complete" : `command exited ${code}`;
+push("tests", tr.code === 0 && tFail === 0 && tPass > 0,
+  tr.code !== 0 ? exitDetail(tr.code) : `${tPass} passed, ${tFail} failed`);
 
-// 2) coverage
-const covCmd = cfg.coverage || DEFAULT_COVERAGE;
-if (!covCmd) {
-  console.error(`qa-api: INCOMPLETE — framework '${FRAMEWORK}' requires cfg.coverage. Not a pass.`);
-  writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason: "coverage command missing", at: new Date().toISOString(), dir: targetDir });
-  process.exit(3);
-}
-let cr = await runCmd(covCmd);
+// 2) coverage. Keep the report from the same invocation if a shared runner
+// needed its quiet-mode fallback to produce usable test evidence.
+let cr = sameCommand(testCmd, covCmd) ? tr : await runCmd(covCmd);
 let cov = parseCoverage(cr.out);
-if (cov === null && FRAMEWORK === "python" && !covCmd.includes("-o")) {
+if (cov === null && canRetryPytest(covCmd, cr)) {
   cr = await runCmd([...covCmd, "-o", "addopts="]);
   cov = parseCoverage(cr.out);
 }
-push("coverage", cov !== null && cov >= COV_MIN, cov === null ? "coverage not reported" : `${cov}% line (min ${COV_MIN}%)`);
+const coverageDetail = cov === null ? "coverage not reported" : `${cov.percent}% ${cov.metric}`;
+push("coverage", cr.code === 0 && cov !== null && cov.percent >= COV_MIN,
+  cr.code !== 0 ? exitDetail(cr.code) : cov === null ? coverageDetail : `${coverageDetail} (min ${COV_MIN}%)`);
 
 // 3) http smoke (real server over a real socket)
 const smoke = await httpSmoke();
-if (smoke.incomplete) {
-  console.error(`qa-api: INCOMPLETE — ${smoke.incomplete}. Not a pass.`);
-  if (smoke.bootLog) console.error("boot:", smoke.bootLog);
-  writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason: smoke.incomplete, at: new Date().toISOString(), dir: targetDir });
-  process.exit(3);
-}
+if (smoke.incomplete) stop(smoke.incomplete);
 const smokeFails = smoke.results.filter((r) => !r.pass);
 push("http smoke", smokeFails.length === 0, `${smoke.results.length - smokeFails.length}/${smoke.results.length} endpoints as expected`);
 
@@ -266,22 +414,21 @@ push("no hardcoded secrets", secrets.length === 0, secrets.length ? `${secrets.l
 
 // --- report ----------------------------------------------------------------
 const ok = checks.every((c) => c.pass);
-// Source hash: lets precommit-gate prove the backend gate ran on the CURRENT
-// tree (no stale PASS), the same way qa-gate's inputHash does for the UI.
-const BACKEND_EXT = new Set([".mjs", ".js", ".cjs", ".ts", ".sql", ".json", ".py", ".go", ".rs"]);
-const { hash: srcHash, files: srcFiles } = hashWithExts([targetDir], root, BACKEND_EXT);
-writeStatus({
+// Do not stamp new source with old evidence if a step changed the inputs.
+const { hash: srcHash, files: srcFiles } = sourceSnapshot();
+if (srcHash !== before.hash || srcFiles !== before.files) stop("backend inputs changed during verification; rerun qa-api");
+if (!writeStatus({
   tool: "qa-api", v: 2, at: new Date().toISOString(), dir: targetDir, framework: FRAMEWORK, ok,
   srcHash, srcFiles,
-  tests: { pass: tPass, fail: tFail }, coverage: cov, coverageMin: COV_MIN,
+  tests: { pass: tPass, fail: tFail }, coverage: cov?.percent ?? null, coverageMetric: cov?.metric ?? null, coverageMin: COV_MIN,
   smoke: smoke.results, secretFindings: secrets, checks,
-});
+})) statusUnavailable();
 
 console.log("");
 for (const c of checks) console.log(`  ${c.pass ? "PASS" : "FAIL"}  ${c.name}: ${c.detail}`);
-for (const s of smoke.results) if (!s.pass) console.log(`        smoke ${s.method} ${s.path}: got ${s.got}, expected ${s.expect}`);
+for (const s of smoke.results) if (!s.pass) console.log(`        smoke[${s.index}]: got ${s.got}, expected ${s.expect}`);
 for (const s of secrets) console.log(`        secret? ${s}`);
 console.log("");
-if (ok) { console.log(`qa-api: PASS  (${tPass} tests, ${cov}% line coverage, ${smoke.results.length} smoke checks)  -> ${statusPath}`); process.exit(0); }
+if (ok) { console.log(`qa-api: PASS  (${tPass} tests, ${coverageDetail} coverage, ${smoke.results.length} smoke checks)  -> ${statusPath}`); process.exit(0); }
 console.log(`qa-api: FAIL  (${checks.filter((c) => !c.pass).map((c) => c.name).join(", ")})  -> ${statusPath}`);
 process.exit(1);

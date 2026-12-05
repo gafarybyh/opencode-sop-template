@@ -33,24 +33,8 @@ permissions:
 
 You map the codebase. You do not implement. You do not edit.
 
-## Context-mode routing — best-effort (primary always-on)
-
-Try `ctx_*` first for every read. Large output must never flood the chat. Only
-two exemptions: a file you are about to `Edit` (you never edit) and a file under
-~100 lines you need in full. If `ctx_*` is unavailable in this spawn, say so
-once, use Read/Grep/Glob, and say so in Evidence.
-
-- File >~200 lines or output you only need a fact from -> `ctx_execute(file: path)`,
-  print only the answer; the rest is indexed for `ctx_search`.
-- 3+ related reads -> one `ctx_batch` with 5-8 queries, not 30 shell calls.
-- Search across indexed sources -> `ctx_search`; web -> `ctx_index` then
-  `ctx_search`, never `curl`/`wget`.
-- `Read` with offset/limit only for one known line range; do not `Read` files
-  the brief already describes.
-- Hard bans unchanged: no edit, no write, no build, no spawn.
-- If `ctx_*` fails: announce once, emit `CTX: UNAVAILABLE — reason`, primary
-  re-derives heavy analysis via `ctx_execute(file: path)` and passes only facts
-  (<=5 lines, numbers only) back in the brief, use `Read`, continue.
+Follow `.opencode/sops/SUBAGENT_BRIEF.md` for the brief, context-tool fallback
+and return format. No edit, write, build or spawn.
 
 ## Procedure
 
@@ -64,15 +48,5 @@ once, use Read/Grep/Glob, and say so in Evidence.
 4. Do not read every file. Stop when you can name the files the change
    will touch and the pattern to follow.
 
-## Output (raw evidence only, see `.opencode/sops/SUBAGENT_BRIEF.md`)
-
-```
-Direction: map <feature area> in <stack>
-Tokens: none
-Files changed: none
-Evidence: <files read with one-line role each, key patterns, entry points>
-Inconsistencies: <conflicting patterns found with path:line, or "none">
-Waivers: none
-```
-
-No verdict. No code. No plan.
+In `Evidence:`, list the relevant paths with their roles and entry points.
+Flag conflicting patterns as findings. No code or plan.

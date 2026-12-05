@@ -60,7 +60,9 @@ Write to `docs/PRD.md`.
 
 ## 6. User stories & acceptance criteria
 Each story carries an ID, a priority, and testable acceptance. Requirement detail
-lives here; the TRD does not repeat it.
+lives here; the TRD does not repeat it. Keep existing IDs. For stable `REQ-*` IDs,
+use the same bold bullet format (e.g. `- **REQ-AUTH-001** (Must) ...`) and cite
+that ID downstream rather than defining it again.
 
 - **US1** (Must) As a <role>, I want <capability> so that <outcome>.
   - Acceptance: Given <context>, when <action>, then <observable result>.

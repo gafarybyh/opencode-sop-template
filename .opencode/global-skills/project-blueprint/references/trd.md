@@ -50,7 +50,11 @@ this TRD covers, and what it deliberately leaves to other documents.>
 
 ## 3. Functional requirements
 Decompose the PRD's user stories into buildable, testable technical requirements.
-| ID | Requirement | Traces to (US) | Priority (MoSCoW) | Acceptance |
+Keep existing IDs. A technical obligation may define its own stable `REQ-*` ID
+in the first column; put the upstream user story ID, requirement ID, or stable
+link in the trace column, not in the definition column.
+
+| ID | Requirement | Traces to (PRD) | Priority (MoSCoW) | Acceptance |
 |---|---|---|---|---|
 | FR1 | <behaviour the system must provide> | US1 | Must | <testable condition> |
 
@@ -122,7 +126,9 @@ Detailed tables and types live in `BACKEND_SCHEMA.md`; this section states the s
 - Environments: <dev / staging / prod and how they differ>
 - Migration strategy: <schema/data migrations, backward compatibility>
 - Rollout: <big-bang / canary / progressive exposure; feature flags>
-- Rollback: <how to reverse a bad deploy and a bad migration>
+- Recovery: <separate application rollback and schema recovery; include compatibility, backup/restore proof and owner>
+- Observability: <health, smoke and alert thresholds; link the release runbook>
+- Significant decisions: <link existing ADRs; do not duplicate them here>
 - Smoke checks: <post-deploy checks that must pass>
 
 ## 12. Assumptions, dependencies & technical risks
