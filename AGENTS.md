@@ -45,8 +45,8 @@ Machine-wide rules are owned by `~/.config/opencode/AGENTS.md` (source:
 `.opencode/instructions/ALWAYS-ON.md`) and load in every session. Follow them;
 they are not restated here to avoid drift: `i-have-adhd` output style (default
 on, until "stop adhd mode"), automatic `graphify update .`, `rtk` prefix on every
-shell command, context-mode routing, Windows PowerShell 5.1 shell rules. Full
-ruleset: `ALWAYS-ON.md` and `.opencode/skills/i-have-adhd/SKILL.md`.
+shell command, context-mode routing, and syntax for the active session shell.
+Full ruleset: `ALWAYS-ON.md` and `.opencode/skills/i-have-adhd/SKILL.md`.
 
 Project rules (owned here):
 

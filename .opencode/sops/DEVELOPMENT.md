@@ -24,8 +24,9 @@ follow backend conventions, and keep tests with the existing test layout.
 
 Read the nearest implementation and tests. For broad exploration, follow
 [CONTEXT.md](CONTEXT.md) §3: query a usable graph before bulk grep. For a known
-small scope, read files directly. Run `rtk node .opencode/scripts/preflight.mjs`
-for `GRAPH:` and `VERIFY-MODE:`. Use `--build` only when a graph is needed:
+small scope, skip the graph query and follow CONTEXT.md §2 for file reads.
+Run `rtk node .opencode/scripts/preflight.mjs` for `GRAPH:` and `VERIFY-MODE:`.
+Use `--build` only when a graph is needed:
 check `.graphifyignore` against the real project first (exclude generated files,
 dependencies, secrets and scratch; preserve relevant source/docs), then remove
 its `TEMPLATE STARTER` marker. On graph failure, report it and use the CONTEXT

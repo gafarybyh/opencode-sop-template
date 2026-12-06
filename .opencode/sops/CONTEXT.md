@@ -30,12 +30,14 @@ rtk pytest tests/   rtk gh pr view <n>   rtk json <file>
 Use `rtk rg`, not `rtk grep`, for a recursive directory search: `rtk grep`
 proxies GNU grep, which is not recursive. `rtk grep` is fine on one file.
 
-Shell is Windows PowerShell 5.1: no `&&`. Use one call per command, or `;` when
-the next step may run after a failure. Use the raw command only when debugging
-rtk, or `rtk proxy <cmd>` for unfiltered but tracked.
+Use the shell configured for the current OpenCode session; detect it if unknown.
+Only in Windows PowerShell 5.1, do not use `&&`: use separate calls and check the
+first result before continuing, or use `;` when the next step may run after a
+failure. For other shells, use their own syntax. Use the raw command only when
+debugging rtk, or `rtk proxy <cmd>` for unfiltered but tracked.
 
-**Scope `rtk find`**: prefer a path (`rtk find src -name *.tsx`). A root scan is
-allowed only with a depth bound (`rtk find . -maxdepth 2 -name *.toml`); never an
+**Scope `rtk find`**: prefer a path (`rtk find src -name '*.tsx'`). A root scan is
+allowed only with a depth bound (`rtk find . -maxdepth 2 -name '*.toml'`); never an
 unbounded `rtk find .` from the repo root. `-maxdepth N` works, and
 `-not -path` is passed through to GNU find. No `-exec`. `0 for '<pattern>'` is a
 valid "no match", not proof a file is absent when the path is relative.
@@ -48,11 +50,12 @@ first. Relative examples assume the project root. A relative `0 for '*'` means
 Missing `rtk` / `ctx_*`: announce once, use the fallback. Full table:
 `context/TROUBLESHOOTING.md`.
 
-## 2. context-mode: route everything through the sandbox — primary is always on, subagents best-effort
+## 2. context-mode: default analysis route with read exceptions
 
-Use `ctx_*` for reading and analysis; derive the answer instead of loading raw
-output. This is mandatory for the primary and best-effort for subagents. If
-`ctx_*` fails or is unavailable, report it once, use the permitted fallback
+Use `ctx_*` by default for analysis and large-file investigation; derive the
+answer instead of loading raw output. This rule applies to the primary with the
+read exceptions below; subagents use context-mode best-effort. If `ctx_*` fails
+or is unavailable, report it once, use the permitted fallback
 (Read/Grep/Glob for subagents), and do not retry in a loop. Permissions alone
 do not load the context-mode plugin in a child runtime. Subagents record their
 status per [SUBAGENT_BRIEF.md](SUBAGENT_BRIEF.md#return-format).
@@ -65,10 +68,12 @@ status per [SUBAGENT_BRIEF.md](SUBAGENT_BRIEF.md#return-format).
 | Fetch a web page | `Invoke-WebRequest` | `ctx_index(url: "…")` then `ctx_search` |
 | Two questions about same data | two calls | one `ctx_search(queries: ["q1","q2"])` |
 
-**Two legitimate exemptions** (no sandbox needed):
+**Direct `Read` exceptions** (no sandbox needed):
 
 1. **A file you are about to `Edit`** — `Read` it for exact bytes.
-2. **A file under ~100 lines you need in full** — `Read` with `offset`/`limit`.
+2. **A file under ~100 lines you need in full** — `Read` it directly.
+
+For one known line range, use `Read` with `offset` and `limit`.
 
 `ctx_batch` `commands` is a list of raw shell strings (there is no `label` field
 and no `concurrency` parameter — the tool runs them in one sandbox call).
@@ -114,10 +119,9 @@ Order: `graphify query` -> `graphify-out/wiki/index.md` -> `GRAPH_REPORT.md`
 (broad review only) -> `rtk grep` + 2-3 file reads. Dirty `graphify-out/` is
 expected; never skip graphify because of it.
 
-**Exception — a known single file.** Reading one file you already identified (a
-typo fix, a one-line tweak, the Fast-path in `DEVELOPMENT.md`) is a direct read,
-not a graph query. Graphify-first applies to "where/what/why in this codebase"
-questions, not to opening a file whose path you already have.
+**Graphify exception — a known single file.** Skip the graph query for a file
+whose path you already know and follow §2 for tool routing. Graphify-first
+applies to "where/what/why in this codebase" questions.
 
 ## 3b. Source of truth — read in this order
 

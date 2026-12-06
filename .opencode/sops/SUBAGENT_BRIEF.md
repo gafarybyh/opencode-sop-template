@@ -52,7 +52,7 @@ check to close it. Say `Findings: none` if none; distinguish scope actually
 checked from work not run. No generic approval or padding.
 
 Return requested artifact text when read-only; the primary saves it per
-[CONTEXT.md §2](CONTEXT.md#2-context-mode-route-everything-through-the-sandbox--primary-is-always-on-subagents-best-effort).
+[CONTEXT.md §2](CONTEXT.md#2-context-mode-default-analysis-route-with-read-exceptions).
 
 ## Context-tool fallback
 

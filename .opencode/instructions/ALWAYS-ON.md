@@ -25,12 +25,15 @@
 - If the plugin did not run and the graph exists, use `rtk node .opencode/scripts/preflight.mjs --update`. Do not bypass the guard with raw `graphify update .`.
 - Build the first graph only after reviewing `.graphifyignore` per `DEVELOPMENT.md` Phase 1. Keep Graphify output quiet.
 
-## context-mode is mandatory
-- Analyze/parse/filter/count/summarize a file -> `ctx_execute(file: path)`.
+## context-mode is the default for analysis
+- File analysis (parse/filter/count/summarize) and large-file investigation ->
+  `ctx_execute(file: path)`.
 - 3+ related shell reads -> one `ctx_batch`.
 - Command output you only need a fact from -> `ctx_execute`; print only the answer.
 - Web -> `ctx_index` then `ctx_search`; never `curl`/`wget`.
-- `Read` only when the file will be `Edit`ed. One known line range -> `Read` offset/limit.
+- Skip the sandbox for direct `Read` of a file about to be `Edit`ed (for exact
+  bytes) or a file under ~100 lines needed in full. For one known line range,
+  use `Read` with `offset` and `limit`.
 - On resume -> `ctx_search(sort:"timeline")` before asking the user.
 - Write artifacts to files, not inline.
 
@@ -55,4 +58,7 @@
   template, no preamble (i-have-adhd wins).
 
 ## Shell
-- Prefix every command with `rtk`. Windows PowerShell 5.1: no `&&`, use `;`.
+- Prefix every shell command with `rtk`. Use the current OpenCode session's
+  configured shell; detect it if unknown. Only in Windows PowerShell 5.1, avoid
+  `&&`: use separate calls, or `;` if the next command may run after a failure.
+  In other shells, use their own syntax.

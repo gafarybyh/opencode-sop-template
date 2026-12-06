@@ -64,6 +64,9 @@ Rules the agent must follow:
 - Create it in the **same change** that adds the server/route/schema.
 - `framework` is `node` (default), `python`, `go` or `rust`. Match the runner
   and coverage output to the parser; Rust needs an explicit coverage command.
+- `coverageMin` sets the coverage floor for this backend as a percentage. Omit
+  it to use the default shown in [G3b](../QUALITY_GATE.md#gate-3b--backend-api--db-serverschema-changes).
+  Follow G3b's threshold and exception policy when setting this value.
 - `start` is the exact command that boots the server; use `${PORT}` where the
   port goes (the gate substitutes a free one). `readyPath` is a local URL path
   that returns a status below 500 once the server is up.

@@ -100,10 +100,14 @@ Use only the layers that address the risk and acceptance criteria:
 - [ ] Every affected backend must have `qa-api.config.json`; create it if absent.
   Use [stacks/_backend.md](stacks/_backend.md) for config and verification details.
 - [ ] `rtk node .opencode/scripts/qa-api.mjs --dir <backend-dir>` PASS (exit 0):
-  tests, applicable coverage (default floor 70%), real HTTP smoke (200/400/404,
-  plus 401 with `hasAuth: true`), and the hardcoded-secret scan. Require saved
-  evidence. Exit 3 means incomplete, not PASS; see the backend SOP for metrics
-  and compatibility with older configs.
+  tests, applicable coverage, real HTTP smoke (200/400/404, plus 401 with
+  `hasAuth: true`), and the hardcoded-secret scan. Require saved evidence.
+  Exit 3 means incomplete, not PASS; see the backend SOP for metrics and
+  compatibility with older configs.
+- [ ] Coverage defaults to a 70% floor. Set a different `coverageMin` in the
+  backend config only based on an explicit project baseline or a documented
+  quality decision. Do not lower it just to pass a failing gate. Document the
+  rationale and a measurable improvement target for any temporary exception.
 - [ ] Status smoke is not behavioral QA. Prove the contract and side effects
   with integration tests per the backend SOP (including 401 for protected
   routes and authenticated authorization denials). Verify migration on a fresh
