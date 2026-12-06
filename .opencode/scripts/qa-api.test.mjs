@@ -99,6 +99,7 @@ for (const [label, overrides, statuses] of [
     const result = f.run();
     assert.equal(result.code, 0, result.output);
     assert.equal(result.status.ok, true);
+    assert.equal(result.status.coverageMin, 70);
     assert.match(result.status.srcHash, /^[a-f\d]{64}$/);
     assert.deepEqual(result.status.smoke.map((entry) => entry.got), statuses);
     assert.deepEqual(f.runs(), ["test", "coverage"]);
@@ -202,12 +203,25 @@ for (const [phase, mode, exit] of [["coverage", "coverage-error", 7], ["test", "
   });
 }
 
-test("passing coverage below the floor fails", (t) => {
+test("coverage below the configured floor fails", (t) => {
   const f = fixture(t);
-  const result = f.run([], ["--coverage-min", "95"]);
+  f.config({ ...defaultConfig, coverageMin: 95 });
+  const result = f.run();
   assert.equal(result.code, 1, result.output);
+  assert.equal(result.status.coverageMin, 95);
   assert.match(result.output, /FAIL +coverage: 90% line \(min 95%\)/);
 });
+
+for (const args of [["--coverage-min", "70"], ["--coverage-min=70"]]) {
+  test(`coverage floor is config-only (${args.join(" ")})`, (t) => {
+    const f = fixture(t);
+    const result = f.run([], args);
+    assert.equal(result.code, 2, result.output);
+    assert.match(result.output, /set coverageMin in qa-api\.config\.json/);
+    assert.equal(result.status.ok, false);
+    assert.throws(f.runs, { code: "ENOENT" });
+  });
+}
 
 test("unreportable coverage fails even with a zero exit", (t) => {
   const f = fixture(t);

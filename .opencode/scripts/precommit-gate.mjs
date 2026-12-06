@@ -116,6 +116,17 @@ function checkBackend(dir, index, dirty) {
     if (status.ok !== true) fail("the last backend gate did not pass");
     const { hash } = hashWithExts([join(root, dir)], root, BACKEND_EXTS, { strict: true });
     if (status.srcHash !== hash) fail("backend input changed since the last clean gate (stale PASS)");
+    let cfg;
+    try { cfg = JSON.parse(git(["cat-file", "blob", index.get(config).oid])); }
+    catch { fail(`staged backend config ${label(config)} could not be read as JSON`); }
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) {
+      fail(`staged backend config ${label(config)} must contain an object`);
+    }
+    const coverageMin = cfg.coverageMin ?? 70;
+    if (!Number.isFinite(coverageMin) || coverageMin < 0 || coverageMin > 100) {
+      fail("staged backend coverageMin must be a number from 0 to 100");
+    }
+    if (status.coverageMin !== coverageMin) fail("backend evidence coverageMin does not match the staged config");
   } catch (error) {
     fail(`${error.message}\n  Run: node .opencode/scripts/qa-api.mjs --dir ${label(dir)}`);
   }

@@ -17,7 +17,7 @@
  * check that cannot run is INCOMPLETE (exit 3) — never a silent PASS. If the
  * runner's pass count cannot be read, that is INCOMPLETE too, not "0 failed".
  *
- * Usage: node .opencode/scripts/qa-api.mjs [--dir server] [--coverage-min 70]
+ * Usage: node .opencode/scripts/qa-api.mjs [--dir server]
  *        [--python <path-to-python>]   (override the interpreter; default: python)
  * Exit: 0 pass · 1 a check failed · 2 cannot run · 3 measurement incomplete.
  */
@@ -78,6 +78,10 @@ const isCommand = (value) => Array.isArray(value) && value.length > 0 &&
 const isLocalPath = (value) => typeof value === "string" && /^\/(?!\/)/.test(value) && !/[\\#\s\x00-\x1f\x7f]/.test(value);
 const isPercent = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
 
+if (argv.some((arg) => arg === "--coverage-min" || arg.startsWith("--coverage-min="))) {
+  invalid("set coverageMin in qa-api.config.json instead of using --coverage-min");
+}
+
 // Keep this extension set in sync with precommit-gate.mjs.
 const BACKEND_EXT = new Set([".mjs", ".js", ".cjs", ".ts", ".sql", ".json", ".py", ".go", ".rs"]);
 function sourceSnapshot() {
@@ -124,9 +128,7 @@ const smokeCases = cfg.smoke.map((entry, index) => {
 const required = cfg.hasAuth === true ? [200, 400, 404, 401] : [200, 400, 404];
 const missing = required.filter((code) => !expected.has(code));
 if (missing.length) invalid(`smoke is missing expected status(es): ${missing.join(", ")}`);
-const minArg = argv.indexOf("--coverage-min");
-const min = minArg < 0 ? (cfg.coverageMin ?? 70) : argv[minArg + 1];
-const COV_MIN = minArg < 0 ? min : min?.trim() ? Number(min) : NaN;
+const COV_MIN = cfg.coverageMin ?? 70;
 if (!isPercent(COV_MIN)) invalid("coverageMin must be a number from 0 to 100");
 const FRAMEWORK = (cfg.framework || "node").toLowerCase();
 const nodeExe = process.execPath;

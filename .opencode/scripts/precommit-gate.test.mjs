@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { hashInputs } from "./lib-gate-hash.mjs";
+import { hashInputs, hashWithExts } from "./lib-gate-hash.mjs";
 
 const scripts = dirname(fileURLToPath(import.meta.url));
 const env = { ...process.env };
@@ -206,6 +206,27 @@ test("backend diffs match the QA hash scope, including JSON inputs and unstaged 
   f.write(config, "{\"unstaged\":true}");
   f.verify(differs);
 });
+
+for (const [label, cfg, floor] of [["default", {}, 70], ["custom", { coverageMin: 82.5 }, 82.5]]) {
+  test(`backend evidence must match the ${label} coverage floor`, (t) => {
+    const f = fixture(t);
+    const config = "server/qa-api.config.json";
+    f.write(config, JSON.stringify(cfg));
+    f.stage(config);
+
+    const dir = join(f.root, "server");
+    const srcHash = hashWithExts([dir], f.root, new Set([".json"])).hash;
+    const evidence = (coverageMin) => f.write(".opencode/api-status/server.json", JSON.stringify({
+      tool: "qa-api", ok: true, dir, srcHash, coverage: 100, coverageMin,
+    }));
+    for (const other of [floor - 1, floor + 1, String(floor), undefined]) {
+      evidence(other);
+      f.verify(/BLOCKED.*coverageMin does not match the staged config/i);
+    }
+    evidence(floor);
+    f.verify(null);
+  });
+}
 
 test("a Git inspection error blocks instead of allowing the commit", (t) => {
   const f = fixture(t);
