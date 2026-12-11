@@ -236,9 +236,8 @@ if (Test-Path (Join-Path $root 'README.md')) {
   else { Note "README.md at project root (the project's own readme)" }
 }
 
-# Skills are project-local by design. Every agent and command in this SOP
-# references them by a project relative path, and sloplint.mjs is executed
-# from that path, so a global copy is a duplicate that is never used.
+# Vendored SOP skills are project-local. Global folders with the same name
+# can still be used elsewhere and must not be removed by setup.
 $vendoredSkills = @('design-taste','hallmark','i-have-adhd','refactoring-ui','design-md')
 foreach ($v in $vendoredSkills) {
   $local = Join-Path $root ".opencode\skills\$v\SKILL.md"
@@ -247,7 +246,7 @@ foreach ($v in $vendoredSkills) {
   }
   $globalCopy = Join-Path $userHome ".config\opencode\skills\$v\SKILL.md"
   if (Test-Path $globalCopy) {
-    Warn "duplicate global skill '$v': it is also in .opencode/skills/. Global copies are never used; run bootstrap-windows.ps1 to remove them."
+    Note "global skill '$v' shares a name with a project-local skill; left untouched"
   }
 }
 
@@ -295,7 +294,7 @@ $required = @(
   '.opencode/sops/stacks/go.md','.opencode/sops/stacks/rust.md','.opencode/sops/stacks/_template.md',
   '.opencode/agents/develop.md','.opencode/agents/ui-designer.md','.opencode/agents/reviewer.md','.opencode/agents/planner.md',
   '.opencode/commands/ship.md','.opencode/commands/new-feature.md','.opencode/commands/ui-audit.md','.opencode/commands/build-ui.md','.opencode/commands/stack.md','.opencode/commands/i-have-adhd.md',
-  '.opencode/scripts/bootstrap-windows.ps1','.opencode/scripts/copy-to-project.ps1','.opencode/scripts/install-skills.ps1','.opencode/scripts/lib-jsonc.ps1','.opencode/scripts/check-template.ps1','.opencode/scripts/setup-menu.ps1',
+  '.opencode/scripts/bootstrap-windows.ps1','.opencode/scripts/copy-to-project.ps1','.opencode/scripts/install-skills.ps1','.opencode/scripts/lib-jsonc.ps1','.opencode/scripts/lib-global-skills.ps1','.opencode/scripts/check-template.ps1','.opencode/scripts/setup-menu.ps1',
   '.opencode/scripts/qa-gate.mjs','.opencode/scripts/lib-gate-hash.mjs','.opencode/scripts/precommit-gate.mjs','.opencode/scripts/install-git-hooks.ps1','.opencode/scripts/eval-consistency.mjs','.opencode/scripts/eval-score.mjs',
   '.opencode/sops/EVAL.md','.opencode/sops/RELEASE.md','.opencode/ci/qa-gate.yml',
   '.opencode/instructions/ALWAYS-ON.md',

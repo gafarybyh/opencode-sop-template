@@ -39,7 +39,7 @@ $required = @(
   '.opencode/commands/stack.md','.opencode/commands/new-feature.md','.opencode/commands/build-ui.md',
   '.opencode/commands/ui-audit.md','.opencode/commands/ship.md','.opencode/commands/i-have-adhd.md',
   '.opencode/scripts/bootstrap-windows.ps1','.opencode/scripts/copy-to-project.ps1',
-  '.opencode/scripts/install-skills.ps1','.opencode/scripts/lib-jsonc.ps1',
+  '.opencode/scripts/install-skills.ps1','.opencode/scripts/lib-jsonc.ps1','.opencode/scripts/lib-global-skills.ps1',
   '.opencode/scripts/setup-menu.ps1',
   '.opencode/scripts/install-opencode-config.ps1',
   '.opencode/scripts/check-setup.ps1',

@@ -67,9 +67,7 @@ function MachineState {
   $s['mcp']     = $raw -match 'chrome-devtools'
   $s['plugin']  = $raw -match 'context-mode'
   $s['agents']  = Test-Path (Join-Path $cfg 'AGENTS.md')
-  # Allowed global skills: the tool-owned ones (graphify, playwright-cli) plus the
-  # template's global skill(s) shipped in .opencode/global-skills/. The vendored
-  # template skills are project-local on purpose; a stray global copy is flagged.
+  # Additional global skills are informational, not cleanup targets.
   $globalSkillDir = Join-Path $cfg 'skills'
   $allowedGlobal = @('graphify','playwright-cli')
   # Template-owned global skills (source: .opencode/global-skills/). Fall back to
@@ -85,10 +83,9 @@ function MachineState {
   $s['globalSkills'] = @(foreach ($n in $templateGlobal) {
     [pscustomobject]@{ Name = $n; Installed = (Test-Path (Join-Path $globalSkillDir "$n\SKILL.md")) }
   })
-  # Stray global skills: any global folder that is not in the allowed set.
-  $s['straySkills'] = @()
+  $s['additionalSkills'] = @()
   if (Test-Path $globalSkillDir) {
-    $s['straySkills'] = @(Get-ChildItem $globalSkillDir -Directory -ErrorAction SilentlyContinue |
+    $s['additionalSkills'] = @(Get-ChildItem $globalSkillDir -Directory -ErrorAction SilentlyContinue |
                           Where-Object { $allowedGlobal -notcontains $_.Name } | Select-Object -ExpandProperty Name)
   }
   return $s
@@ -125,9 +122,8 @@ function ShowState {
     if ($gs.Installed) { Write-Host "    [OK]   $($gs.Name)" -ForegroundColor Green }
     else { Write-Host "    [--]   $($gs.Name) (not installed)" -ForegroundColor DarkGray }
   }
-  # Surface a line only when there is actually a stray global skill.
-  if ($st['straySkills'].Count -gt 0) {
-    Write-Host "    [!!]   unexpected: $($st['straySkills'] -join ', ')" -ForegroundColor Yellow
+  if ($st['additionalSkills'].Count -gt 0) {
+    Write-Host "    [i]    additional (preserved): $($st['additionalSkills'] -join ', ')" -ForegroundColor DarkGray
   }
   Write-Host ''
   if (-not $target) {
@@ -296,7 +292,7 @@ function Menu {
   Write-Host '  2. Machine layer only      (once per PC)'
   Write-Host '  3. Copy SOP into project   (without the machine layer)'
   Write-Host '  4. Check status            (what is present / missing)'
-  Write-Host '  5. Re-sync                 (global rules + config)'
+  Write-Host '  5. Re-sync                 (global rules + config + bundled global skills)'
   Write-Host '  6. Open project in opencode'
   Write-Host '  7. Preview                 (dry-run of the full setup)'
   Write-Host '  0. Exit'

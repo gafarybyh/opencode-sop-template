@@ -310,6 +310,8 @@ if (Has-Cmd 'graphify') {
   $gPlugin = Join-Path $cfgDir 'plugins\graphify.js'
   if (Test-Path $gPlugin) {
     Ok 'graphify global plugin present'
+  } elseif (Test-Path -LiteralPath (Join-Path $cfgDir 'skills\graphify')) {
+    Warn 'graphify plugin missing; skipped installer to preserve the existing global skill'
   } else {
     Write-Host '       installing the graphify global plugin'
     if ($DryRun) { Write-Host '       DRY: graphify install' -ForegroundColor DarkGray }
@@ -652,61 +654,18 @@ if ($SkipBrowsers) {
 }
 
 # ------------------------------------------------------------------- skills
-# The vendored skills are project-local on purpose: every agent and command in
-# this SOP references them by a project relative path, and hallmark's
-# sloplint.mjs is executed directly from that path. A global copy would be a
-# duplicate that is never used. The global always-on rules live in
-# ~/.config/opencode/AGENTS.md, written by the "global always-on rules" step
-# above. The only global skills are the ones owned by the tools themselves
-# (graphify, playwright-cli), installed by those tools.
 Step 'Skills'
 
 if ($SkipSkills) {
   Warn 'skipped (-SkipSkills)'
 } else {
-  Write-Host '       vendored skills stay project-local; installing template global skills' -ForegroundColor DarkGray
-  $globalSkillDir = Join-Path $userHome '.config\opencode\skills'
-  if (Test-Path $globalSkillDir) {
-    $vendored = @('design-taste', 'hallmark', 'i-have-adhd', 'refactoring-ui', 'design-md')
-    $stale = @()
-    foreach ($v in $vendored) {
-      if (Test-Path (Join-Path $globalSkillDir $v)) { $stale += $v }
-    }
-    if ($stale.Count -gt 0) {
-      if ($DryRun) {
-        Write-Host "       DRY: remove stale global skill copies: $($stale -join ', ')" -ForegroundColor DarkGray
-      } else {
-        foreach ($v in $stale) {
-          Remove-Item -Recurse -Force (Join-Path $globalSkillDir $v)
-        }
-        Ok "removed $($stale.Count) stale global skill copy/copies: $($stale -join ', ')"
-      }
-    } else {
-      Ok 'no stale global skill copies'
-    }
-  } else {
-    Ok 'no global skills folder to clean'
-  }
-
-  # Install the template's global skills into ~/.config/opencode/skills/.
-  # These are reusable across every project and carry no project-relative paths,
-  # so they belong in the global layer. The source lives in
-  # .opencode/global-skills/ and is never copied into a project.
-  $globalSkillsSrc = Join-Path (Split-Path -Parent $PSScriptRoot) 'global-skills'
-  if (Test-Path $globalSkillsSrc) {
-    foreach ($skill in Get-ChildItem $globalSkillsSrc -Directory) {
-      $dest = Join-Path $globalSkillDir $skill.Name
-      if ($DryRun) {
-        Write-Host "       DRY: install global skill $($skill.Name) -> $dest" -ForegroundColor DarkGray
-      } else {
-        if (-not (Test-Path $globalSkillDir)) { New-Item -ItemType Directory -Path $globalSkillDir -Force | Out-Null }
-        if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
-        Copy-Item $skill.FullName $dest -Recurse -Force
-        Ok "global skill installed: $($skill.Name)"
-      }
-    }
-  } else {
-    Write-Host '       no .opencode/global-skills/ to install' -ForegroundColor DarkGray
+  # Only sync bundled global skills. Project-local and external skills are
+  # not cleanup targets, even when a folder name matches a vendored skill.
+  try {
+    . (Join-Path $PSScriptRoot 'lib-global-skills.ps1')
+    Sync-OpenCodeGlobalSkills -Source (Join-Path $agentsDir 'global-skills') -ConfigDir $cfgDir -DryRun:$DryRun
+  } catch {
+    Bad "global skill sync failed: $($_.Exception.Message)"
   }
 }
 
