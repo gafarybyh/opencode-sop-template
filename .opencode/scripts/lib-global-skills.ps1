@@ -17,7 +17,16 @@ function Get-OpenCodeSkillFingerprint([string]$Path) {
         $pending.Push($child)
       }
     } else {
-      $hash = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
+      # Use .NET directly instead of Get-FileHash so the helper also works
+      # on older Windows PowerShell versions used by some self-hosted runners.
+      $stream = [IO.File]::OpenRead($item.FullName)
+      $fileSha = [Security.Cryptography.SHA256]::Create()
+      try {
+        $hash = [BitConverter]::ToString($fileSha.ComputeHash($stream)).Replace('-', '')
+      } finally {
+        $fileSha.Dispose()
+        $stream.Dispose()
+      }
       $entries.Add("F:${hash}:$relative")
     }
   }
