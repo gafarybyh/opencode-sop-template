@@ -9,6 +9,10 @@ Write to `docs/implementations/NN-<feature>.md`.
 
 ## Frontmatter (required)
 
+Seven keys are required for every feature: `feature`, `status`, `depends-on`,
+`owner`, `priority`, `estimate`, and `ui`. `ui-contract` is also required when
+`ui: true`.
+
 ```yaml
 ---
 feature: <slug>
@@ -17,6 +21,8 @@ depends-on: []          # feature slugs this needs first
 owner: <name or TBD>
 priority: must | should | could
 estimate: <e.g. 3d or TBD>
+ui: false               # set true when rendered UI changes
+ui-contract: []         # docs-root relative path; required when ui: true
 ---
 ```
 
@@ -37,6 +43,7 @@ Every feature can explain what asked for it.
 - TRD requirements: <FR2, REQ-SESSION-001, or a stable link>
 - Reuse the same IDs or stable links in tasks and acceptance evidence.
 - Screens / flow: [APP_FLOW.md](../APP_FLOW.md) - <which flows>
+- UI contract: <link design/patterns/NN-<feature>.md when ui: true; otherwise N/A>
 - Tables: [BACKEND_SCHEMA.md](../BACKEND_SCHEMA.md) - <which tables>
 
 ## 4. Dependencies
@@ -53,12 +60,16 @@ Status rolls up from each task file's frontmatter; do not hand-maintain it here.
 ## 6. Acceptance / DoD
 - [ ] <testable, falsifiable condition>
 - [ ] <...>
+- [ ] When ui: true, the UI contract acceptance criteria and hard gate pass.
 
 ## 7. Verify
 - <exact command(s) that close this feature>
+- When ui: true, include declared viewport/state renders, automated checks, and
+  manual keyboard/visual review evidence required by the UI contract.
 
 ## 8. Risks & notes
 - <feature-specific risk or open issue, and how it is handled>
 
 ## 9. Links
-- [IMPLEMENTATION_PLAN.md](../IMPLEMENTATION_PLAN.md) - [PRD.md](../PRD.md) - [TRD.md](../TRD.md) - [APP_FLOW.md](../APP_FLOW.md) - [DESIGN_BRIEF.md](../DESIGN_BRIEF.md) - [BACKEND_SCHEMA.md](../BACKEND_SCHEMA.md)
+- [IMPLEMENTATION_PLAN.md](../IMPLEMENTATION_PLAN.md) - [PRD.md](../PRD.md) - [TRD.md](../TRD.md) - [APP_FLOW.md](../APP_FLOW.md) - [BACKEND_SCHEMA.md](../BACKEND_SCHEMA.md)
+- Design: [DESIGN_BRIEF.md](../DESIGN_BRIEF.md) - [DESIGN.md](../DESIGN.md) - UI contract under `../design/patterns/` when ui: true

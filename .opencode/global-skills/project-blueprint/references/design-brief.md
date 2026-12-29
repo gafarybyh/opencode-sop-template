@@ -5,14 +5,18 @@ measurable objective, scope and constraints, visual direction, deliverables, and
 who approves. One to two pages. It is a direction document for the designer; it is
 not a design system, and not a rulebook.
 
+Optional: request it for a new identity, a rebrand, or when a designer outside the
+build needs to approve direction. When it is absent, root `DESIGN.md` Sec. 1 records
+the visual direction, approver, and success signal.
+
 **Boundaries (do not duplicate).**
 - **PRD** = what/why and the user stories. The DESIGN_BRIEF translates that into
   design intent; it does not restate requirements.
 - **APP_FLOW** = behaviour and steps. The DESIGN_BRIEF covers look, feel, and
   visual intent - not the flow.
-- **Design system / design law (if the project has one)** = the locked tokens,
-  components, and rules the UI build must obey. The BRIEF is an input to design; it
-  does not replace or generate that system.
+- **Root `DESIGN.md`** = the executable visual contract the UI build must obey.
+  Actual token/component sources remain authoritative for their values and APIs.
+  The BRIEF is an input to design; it does not replace or generate a parallel system.
 - This is a brief, not a pixel spec. Keep it 1-2 pages; delete any optional section
   that would not change the design.
 
@@ -69,8 +73,8 @@ problem, not a chosen answer.>
 
 ## 7. Brand assets & existing system (optional)
 - Logo, colours, typography, existing tokens/components to reuse: <links / paths>
-- If the project already has a design system (tokens/components) or a design-law
-  SOP, follow it; do not invent a parallel one.
+- If the project already has a design system or root `DESIGN.md`, follow and link
+  it; do not invent a parallel one. If none exists, record that decision explicitly.
 
 ## 8. Design direction & references
 - Mood / tone: <3-5 concrete adjectives>
@@ -81,6 +85,8 @@ problem, not a chosen answer.>
 ## 9. Deliverables & formats
 - <Screens, components, design tokens, prototype, spec handoff - with format and
   spec (e.g. Figma file, token JSON, redlines)>
+- For UI scope, name root `DESIGN.md` and applicable `design/patterns/` contracts
+  as downstream deliverables; do not duplicate their rules in this brief.
 
 ## 10. Technology & platform constraints (optional)
 - Target platforms and breakpoints: <web / iOS / Android; sizes>
@@ -108,4 +114,5 @@ problem, not a chosen answer.>
 | Q1 | <...> | <name> | <date> |
 
 ## 15. Links
-- Upstream: [PRD.md](PRD.md) - Flow: [APP_FLOW.md](APP_FLOW.md) - Existing design system / design law (if any)
+- Upstream: [PRD.md](PRD.md) - Flow: [APP_FLOW.md](APP_FLOW.md)
+- Downstream: [DESIGN.md](DESIGN.md) - Feature UI contracts under `design/patterns/` (when UI is in scope)

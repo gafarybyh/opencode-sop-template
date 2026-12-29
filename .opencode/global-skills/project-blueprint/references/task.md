@@ -31,10 +31,20 @@ verify: <command that proves done>
 - Why: <link the feature requirement this serves; reuse its ID or stable link>
 - Preconditions: <what must be true before starting>
 - Contract / integration owner, if applicable: <link to agreed contract; owner>
+- UI contract / pattern: <link the applicable feature UI contract or existing
+  approved pattern for UI work; otherwise N/A>
 
 ## 3. Steps
 1. <...>
 2. <...>
+3. For UI work, inspect authoritative tokens/components and the applicable
+   feature UI contract or existing approved pattern. Inspect root `DESIGN.md`
+   when present or required by a `ui: true` feature; task-only small changes
+   record their delta and current capability-specific `modern-web-guidance`
+   results in this task instead of creating a minimal root document.
+4. List reused components and proposed exceptions before editing; do not implement
+   an unapproved exception.
+5. Render every declared viewport/state and capture the required evidence.
 
 ## 4. Files touched
 - create: <paths>
@@ -44,11 +54,15 @@ verify: <command that proves done>
 Conditions that can fail - a tester accepts or rejects without asking the author.
 - [ ] <falsifiable condition>
 - [ ] Verify passes: `<command>` -> expected <result>
+- [ ] For UI work, every applicable hard gate in `references/ui-verification.md`
+   passes or has an explicitly accepted waiver.
 
 ## 6. Evidence
 - Map acceptance/requirement ID or stable link -> changed code -> check and result
   -> artifact. Record the risk level, runner and coverage, plus any invalidated
   or remaining check. A status or ticked box is not proof.
+- For UI work, attach declared viewport/state screenshots, command results, manual
+  keyboard/visual checks, independent review findings, and remaining deviations.
 
 ## 7. Depends on / blocks
 - Depends on: <task ids>
@@ -60,4 +74,6 @@ Conditions that can fail - a tester accepts or rejects without asking the author
 ## 9. Links
 - Feature (two levels up): [../../NN-<feature>.md](../../NN-<feature>.md)
 - Root docs sit three levels up from here: `../../../PRD.md`, `../../../TRD.md`,
-  `../../../APP_FLOW.md`, `../../../DESIGN_BRIEF.md`, `../../../BACKEND_SCHEMA.md`.
+  `../../../APP_FLOW.md`, `../../../DESIGN_BRIEF.md`, `../../../DESIGN.md`,
+  `../../../BACKEND_SCHEMA.md`.
+- UI contract: `../../../design/patterns/NN-<feature>.md` when ui: true.

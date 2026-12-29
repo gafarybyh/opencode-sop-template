@@ -4,6 +4,10 @@ Owns the problem, the users, what is built, and how success is measured - the
 "what and why". Every other document derives from this one. Keep it
 outcome-focused; leave technical decisions to the TRD.
 
+When `APP_FLOW.md` is not requested, add a `Flow and states` section after
+Sec. 6: the happy path in order, then each screen with the state names it can
+show. That section then owns state names for any UI contract.
+
 **Boundary with the TRD.** The PRD states product intent. Do not duplicate the
 TRD: functional decomposition and *numeric* NFR targets (p95 latency, uptime) live
 in `TRD.md`. Here, NFRs appear only as product constraints ("must meet WCAG 2.2 AA",
@@ -70,6 +74,10 @@ that ID downstream rather than defining it again.
 
 > Priority: Must / Should / Could. Acceptance is Given/When/Then and must be
 > testable without asking the author a question.
+
+## 6a. Flow and states (only when APP_FLOW.md is absent)
+- Happy path: <screen> -> <screen> -> <outcome>.
+- Screens and states: `<screen>: ready, loading, empty, error`.
 
 ## 7. Non-functional constraints (product level)
 State the expectation; the TRD turns it into a number.

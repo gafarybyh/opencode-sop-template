@@ -1,8 +1,12 @@
 # Compact PRD
 
 Write one useful document, normally `docs/PRD.md`. Reuse the existing product
-brief if it already owns these facts. Use the user's language unless the project
-requires another. Remove prompts and omit empty optional sections.
+brief if it already owns these facts. Write prose in the user's language; keep
+IDs, code, and file names ASCII. Remove prompts and omit empty optional sections.
+
+When `APP_FLOW.md` is not requested, add a `Flow and states` section here: the
+screens in order and the state names each screen can show. That section then owns
+state names for the UI contract.
 
 ---
 
@@ -28,6 +32,13 @@ as the `US1` example (e.g. `- **REQ-AUTH-001** (Must) ...`).
 - For web UI: supported devices and any agreed limits. If unclear, keep
   responsive QA; do not infer desktop-only from the primary audience.
 - Other constraints only if relevant (for example offline use or privacy).
+
+## Flow and states
+
+Omit this section when `APP_FLOW.md` exists.
+
+- Happy path: <screen> -> <screen> -> <outcome>.
+- Screens and the states each can show: `<screen>: ready, loading, empty, error`.
 
 ## Open questions
 

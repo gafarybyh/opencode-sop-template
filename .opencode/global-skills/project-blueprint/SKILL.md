@@ -1,8 +1,8 @@
 ---
 name: project-blueprint
-description: "Write pre-development docs for a project or feature under docs/. Default to one compact PRD, write only selected docs when requested, or create a full linked blueprint for complex work. Use for a PRD, project spec, or 'buat blueprint project'. Does not write application code."
+description: "Write pre-development docs for a project or feature under docs/. Default to one compact PRD, add a TRD/schema/plan tier only when the scope needs it, and add UI design contracts when UI is rendered. Use for a PRD, project spec, or 'buat blueprint project'. Use also when an agent needs a spec to implement from. Not for code review, implementation, or editing product docs outside a blueprint run."
 argument-hint: "<project or feature> | <compact / selected docs / full / continue>"
-version: 1.1.0
+version: 1.6.2
 metadata:
   opencode/slash: "true"
 ---
@@ -19,6 +19,13 @@ planning documents only, never application code.
 | Compact (default) | A small project, a rough idea, or no requested document set | One `docs/PRD.md` using `references/compact-prd.md` (or update the existing equivalent) |
 | Selected | The user names one or more documents or wants a feature spec | Only the requested docs. Use the compact template for PRD-only unless detailed PRD is requested. |
 | Full | The user requests a full blueprint or accepts one for complex work | The applicable documents in the layout below. Mark omitted areas `N/A` with a reason; do not create filler files. |
+| Continue | An earlier run left a blueprint partly written or stale | Only the missing or stale documents, resumed in upstream order |
+
+**Continue** re-grounds first: report which applicable documents exist, which are
+missing, and which are stale (an open BLOCKING question, or a `Last updated` older
+than the last agreed change), then write or update the first incomplete document in
+upstream order and stop there for confirmation. Never regenerate an existing
+document in this mode.
 
 Reuse the project's existing docs, names, and formats. Add depth later without
 rewriting agreed facts. Before writing, state the mode and target paths. Ask
@@ -32,10 +39,15 @@ or doc is needed for this run.
 docs/
 |-- PRD.md
 |-- TRD.md
-|-- APP_FLOW.md
-|-- DESIGN_BRIEF.md
+|-- APP_FLOW.md                     # optional
+|-- DESIGN_BRIEF.md                 # optional
+|-- DESIGN.md                       # executable UI contract; UI scope only
 |-- BACKEND_SCHEMA.md
 |-- IMPLEMENTATION_PLAN.md          # thin master index
+|-- design/
+|   |-- patterns/
+|   |   `-- NN-<feature>.md         # feature UI contract; UI scope only
+|   `-- references/                 # approved annotated references; optional
 `-- implementations/
     |-- NN-<feature>.md             # one spec per feature
     `-- tasks/
@@ -43,7 +55,26 @@ docs/
             `-- TNN-<task>.md       # one task per file
 ```
 
-## The six documents and their order
+## Document tiers (what a run actually needs)
+
+Take the lowest tier that covers the scope; a higher tier adds documents, never
+replaces a lower one. Do not write documents the tier does not ask for.
+
+| Tier | Documents | Use when |
+|---|---|---|
+| 1 - Spec | `PRD.md` | Default. Any small project or rough idea. |
+| 2 - Build | `TRD.md`, `BACKEND_SCHEMA.md` (when data exists), `IMPLEMENTATION_PLAN.md` plus feature/task files | Backend, data model, or more than eight tasks |
+| 3 - UI | `DESIGN.md`, `design/patterns/NN-<feature>.md` | Rendered UI |
+| Optional | `APP_FLOW.md`, `DESIGN_BRIEF.md` | The user asks for them, or another agent will consume flow/design intent on its own |
+
+When an optional document is absent, its facts need one owner:
+
+- No `APP_FLOW.md`: the PRD carries a `Flow and states` section, and that section
+  owns screen and state names. A UI contract only references them.
+- No `DESIGN_BRIEF.md`: root `DESIGN.md` owns the direction. Sec. 0 Header names
+  the approver and Sec. 1 records the visual direction and success signal.
+
+## Document order
 
 Documents depend on each other; generate upstream first, then link down.
 
@@ -60,13 +91,34 @@ PRD (what & why)
 |---|---|---|---|
 | 1 | PRD | What and why | `references/prd.md` |
 | 2 | TRD | How, technically | `references/trd.md` |
-| 3 | App Flow | The user's journey | `references/app-flow.md` |
-| 4 | Design Brief | Visual direction | `references/design-brief.md` |
+| 3 | App Flow (optional) | The user's journey | `references/app-flow.md` |
+| 4 | Design Brief (optional) | Visual direction | `references/design-brief.md` |
 | 5 | Backend Schema | The data model | `references/backend-schema.md` |
 | 6 | Implementation Plan | Order of execution | `references/implementation-plan.md`, `references/feature.md`, `references/task.md` |
 
-Load only the template(s) for the document(s) you are writing now. Do not load all
-six at once.
+Load only the template(s) for the document(s) in the current tier. Never load every
+template at once.
+
+## UI scope routing
+
+UI scope adds downstream artifacts; it does not replace a lower tier.
+New UI features and feature specs with `ui: true` generate or update a full root
+`docs/DESIGN.md` and a feature UI contract before implementation tasks. Task-only
+small changes reuse the authoritative source/existing pattern, record their delta
+and evidence in the task, and update root `DESIGN.md` only when it already exists;
+do not create a minimal root document or a new pattern by default. `DESIGN.md`
+stays at the docs root whenever used.
+
+| UI scope | Required artifacts |
+|---|---|
+| No rendered UI | Mark design checks `N/A` with a reason; create no design filler. |
+| Task-only small change inside an approved pattern | Reuse the authoritative source/existing pattern and record delta plus UI verification in the task. Update root `DESIGN.md` only if it already exists; do not create a minimal root or new pattern. A feature spec with `ui: true` uses the full new-UI row instead. |
+| New page or UI feature | Root `DESIGN.md` plus `design/patterns/NN-<feature>.md` using `references/ui-contract.md`. |
+| New design system or rebrand | Approved direction (`DESIGN_BRIEF.md`, or `DESIGN.md` Sec. 0-1 when the brief is omitted), root `DESIGN.md`, annotated references, feature contracts, and human approval before implementation. |
+
+Use `references/design-system.md` for root `DESIGN.md` and
+`references/ui-verification.md` for design-ready and implementation gates. Reuse
+an existing authoritative design system instead of creating a parallel one.
 
 ## Question tiers (BLOCKING vs OPTIONAL)
 
@@ -78,6 +130,10 @@ structure-defining decision, and never stalls on trivia.
   Examples: data store / DB engine, auth model, payment gateway (real vs placeholder),
   money format, whether shoppers have accounts, core entities, whether the API is
   REST/GraphQL. Writing past a BLOCKING question means you are inventing structure.
+  For UI scope, BLOCKING examples include the authoritative design-system location,
+  target platform/browser policy, accessibility standard, required component library,
+  and visual direction/approver for a new identity. Do not ask these for a PRD with
+  no UI dependency.
 - **OPTIONAL** - everything else. Do not stop for it. Use a confirmed default,
   label a proposed default as an assumption, or record `TBD` with the question.
   OPTIONAL questions never block a document.
@@ -98,24 +154,50 @@ structure-defining decision, and never stalls on trivia.
   opencode's question tool), present questions as a picker the user selects from -
   not a wall of prose. Put the recommended option **first** and mark it
   `(Recommended)`, follow with 1-2 alternatives, and let the tool's own "type your own
-  answer" cover free input. Batch related questions in one call (up to 5). If no such
-  tool exists, fall back to a numbered text list with the same order: recommended
-  first, alternatives after.
+  answer" cover free input. Batch related questions in one call (up to 4, the common
+  picker limit). If no such tool exists, fall back to a numbered text list with the
+  same order: recommended first, alternatives after.
+
+## Harness notes
+
+Steps above name capabilities, not a product. Map each to what the harness provides
+and keep the behaviour; state the substitution once in the report.
+
+- Interactive question tool -> any picker that returns a choice; without one, a
+  numbered list with the recommended option first.
+- `reviewer` subagent -> any independent reviewer that did not write the docs (a
+  subagent, or a second model). Reading your own work back is not verification:
+  without an independent reviewer, report the semantic gate as `UNVERIFIED`, never
+  as PASS.
+- `rtk python` -> plain `python`, or `py -3` on Windows, when `rtk` is absent.
+- `/stack` and `modern-web-guidance` are optional; when absent, inspect the
+  repository directly and record the limitation in the affected document.
 
 ## Workflow
 
 1. **Ground first.** List `docs/`. If a document already exists, read it and
    extend it - never overwrite silently. Ask before replacing anything.
-2. **Scope the run.** Use the requested mode or default to Compact. Ask only
-   unanswered questions that matter to the requested docs, up to 5 at once.
-   Mark each **BLOCKING** or **OPTIONAL** and attach a recommendation and 1-2
-   alternatives. Wait for blocking answers before writing the affected document.
-   Do not ask about DB, auth, or API choices for a PRD that does not depend on them.
+2. **Scope the run.** Use the requested mode or default to Compact. Determine
+   whether rendered UI is in scope and select the smallest UI routing row that
+   fits. Ask only unanswered questions that matter to the requested docs, up to
+   4 at once. Mark each **BLOCKING** or **OPTIONAL** and attach a recommendation
+   and 1-2 alternatives. Wait for blocking answers before writing the affected
+   document. Do not ask about DB, auth, API, or design choices for documents that
+   do not depend on them.
 3. **Write the selected docs upstream -> downstream.** Keep unapproved choices
-   as proposals, not facts. For web, record supported devices in the PRD. Keep
-   responsive QA when unclear. Do not create or change `docs/qa-viewports.json`
-   in a blueprint run; flag policy conflicts for separate confirmation. A TRD
-   can propose a stack; `/stack` detects what the project actually uses.
+   as proposals, not facts. For web, record supported devices in the PRD. When UI
+   is in scope, new UI features and `ui: true` specs create or update full root
+   `docs/DESIGN.md` and applicable feature UI contracts before implementation
+   tasks. Task-only small changes reuse approved patterns, record their delta in
+   the task, and update root only when it already exists. For web UI, read
+   `modern-web-guidance` when available and search/retrieve current guides for
+   each applicable capability; record guide IDs, fallbacks, and exceptions in
+   `DESIGN.md` when applicable, otherwise in the task UI evidence/existing pattern.
+   Repeat the focused
+   search at implementation start. Keep responsive QA when unclear. Do not create
+   or change `docs/qa-viewports.json` in a blueprint run; flag policy conflicts
+   for separate confirmation. A TRD can propose a stack; `/stack` detects what
+   the project actually uses.
 4. **Split the plan when requested.** The master is an index; features and tasks
    each get their own files. Do not add a plan to a compact PRD.
 5. **Cross-link, do not duplicate.** Use relative links to actual relevant files
@@ -129,8 +211,9 @@ structure-defining decision, and never stalls on trivia.
    to `scripts/verify_blueprint.py docs`. Review applicable content checks and
    report `Check | PASS/FAIL/WAIVED/N/A | Evidence`. Give a reason for each N/A. Fix
    failures, or record each as an explicit, user-accepted exception. Do not report
-   "done" while any check FAILs silently. Prefer an independent checker (the
-   `reviewer` subagent) so the author is not the only reviewer.
+   "done" while any check FAILs silently. Apply `references/review-rubric.md`
+   through an independent reviewer; without one, report the semantic gate as
+   `UNVERIFIED`.
 7. **Offer to close open questions (optional, never blocking).** After the docs
    verify, collect every `TBD` / Open Question relevant to this run into one table
    (`Q# | Doc | Question | Owner | Needed by`) and ask the user once which, if any,
@@ -151,7 +234,21 @@ structure-defining decision, and never stalls on trivia.
 
 - **One source of truth per fact.** The PRD owns what/why; the TRD owns technical
   decisions; the schema owns the data model. Never restate a fact in a second
-  file - link to it.
+  file - link to it. `DESIGN_BRIEF.md` owns design intent; root `DESIGN.md` owns
+  executable visual rules; actual token/component sources own their values/APIs;
+  App Flow owns behavior/state definitions (or the PRD `Flow and states` section
+  when App Flow is absent); UI contract frontmatter owns the
+  render matrix and only references those state definitions; feature UI contracts
+  own feature-specific visual application.
+- **Reuse before invent.** Inspect approved tokens, components, and patterns before
+  creating UI. New tokens, dependencies, component forks, and visual exceptions
+  need a documented gap and the named approver; agents cannot approve themselves.
+- **Make design reviewable.** Translate adjectives into observable rules, declare
+  viewports/states/acceptance criteria, and require render evidence. Anti-slop
+  rules must be project-specific and explain their rationale, not universal bans.
+- **Render before UI done.** Blueprinting defines required evidence; implementation
+  supplies screenshots, commands, manual checks, and independent review. Use at
+  most two repair iterations before escalating unresolved Blocker/Major issues.
 - **Diagrams are derived views.** Draw flow (App Flow Sec.  Diagram), ERD (Backend
   Schema Sec.  ERD), architecture (TRD Sec.  System architecture), and feature dependencies
   (Implementation Plan Sec.  Dependencies) with **Mermaid**, using stable types only
@@ -161,10 +258,10 @@ structure-defining decision, and never stalls on trivia.
   when they differ the table wins and a mismatch is a review question. Update the
   diagram in the same change, keep each small, and split by area rather than one
   mega-diagram.
-- **Anti-god-file.** `IMPLEMENTATION_PLAN.md` is an index, target <= 1 page: it
-  holds objectives, scope, phases, milestones, a feature table, dependencies &
-  critical path, risks, gates, cadence, and go-live - never the task list. Feature
-  files target <= 200 lines; task files <= 100 lines. Past that, split.
+- **Anti-god-file.** `IMPLEMENTATION_PLAN.md` is an index, never the task list:
+  objectives, scope, phases, milestones, a feature table, dependencies and critical
+  path, risks, gates, cadence, go-live. Size limits live in
+  `references/verification.md` Sec. 1; past them, split.
 - **Measurable over adjectives.** Metrics and NFRs carry numbers ("LCP < 2.5 s",
   "+15% conversion"), never "fast" or "better UX".
 - **Existing project: inherit.** If `docs/` already has documents or a codebase
@@ -174,11 +271,21 @@ structure-defining decision, and never stalls on trivia.
   unknowns as `TBD` with the question to ask - except BLOCKING unknowns, which must
   be answered before the affected document is written, never left as `TBD` (see
   Question tiers).
-- **ASCII only, no mojibake.** Write every file in plain ASCII: no smart quotes,
-  em/en dashes, arrows, box-drawing, or other non-ASCII symbols. Write `->`, `-`,
-  `>=`, `<=`, `x`, `...`, `section` (or `Sec.`) instead. Non-ASCII shows up as
-  garbled characters (mojibake) in Windows consoles and editors on cp1252/cp936,
-  so keep the text ASCII and save files as UTF-8 without a BOM.
+- **Language and encoding.** Write prose in the user's language. Keep ASCII for
+  code, IDs, frontmatter values, file names, and diagram labels, and avoid
+  typographic punctuation everywhere (smart quotes, em/en dashes, arrows,
+  box-drawing): it renders as mojibake in Windows consoles on cp1252/cp936. Write
+  `->`, `-`, `>=`, `<=`, `x`, `...`, `Sec.` instead. Save UTF-8 without a BOM.
+  Non-ASCII letters in prose are allowed and must stay valid UTF-8; the verifier
+  rejects only BOM, invalid encoding, and typographic punctuation.
+
+## Maintenance
+
+When changing this skill, update `version` and `CHANGELOG.md`, then run
+`python scripts/test_verify_blueprint.py`, `python scripts/run_evals.py golden`, and
+`python scripts/run_evals.py mechanical`. After changing a template, also stage one
+corpus case and score an independent review of it: `stage --case <id> --out <dir>`
+then `score --case <id> --report <review.json>`.
 
 ## Done
 
@@ -186,5 +293,12 @@ Every requested document exists under `docs/`, with valid links and no unresolve
 BLOCKING questions for the agreed scope. Split the implementation plan only when
 it is in scope. All applicable checks pass or have an explicitly user-accepted
 waiver; N/A always needs a reason. Report paths, evidence, and the next action.
-Document verification is not product approval or proof that an app works. Ask
-for scope approval if missing; do not start development as part of this run.
+For UI scope, design-ready additionally requires authoritative sources, concrete
+viewports/state references, and no open BLOCKING design question. New UI features
+and `ui: true` specs require full root `DESIGN.md` plus feature UI contracts.
+Task-only small changes may reuse an existing approved pattern without creating
+root `DESIGN.md`; they record the delta and evidence in the task and update root
+only when it already exists. Document verification is not product approval,
+visual approval, or proof that an app works. Implementation UI done is a separate
+later gate under `references/ui-verification.md`. Ask for scope approval if
+missing; do not start development as part of this run.

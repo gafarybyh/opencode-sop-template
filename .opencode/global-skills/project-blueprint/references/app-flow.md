@@ -4,12 +4,19 @@ Owns how a user moves through the app: entry points, steps, decisions, error and
 empty paths, screen states, and the data each step needs. Derives from the PRD and
 TRD.
 
+Optional: request it when the flow needs its own document, for example when another
+agent will implement from it or the journey is long enough to outgrow a section.
+When it is absent, the PRD `Flow and states` section owns screen and state names,
+and a UI contract records `app-flow: N/A - PRD Flow and states owns them`.
+
 **Boundaries (do not duplicate).**
 - **PRD** = the user stories this flow satisfies. **APP_FLOW (here)** = how a user
   actually moves to complete one task.
 - **TRD** = the technical request path ("data flow"). Here, "data per step" means
   what the *user* sees or enters.
 - **DESIGN_BRIEF** = visual direction. This document is behaviour, not styling.
+- **Root `DESIGN.md` / feature UI contract** = visual rules and their feature application.
+  Link them; do not duplicate styling here.
 - **BACKEND_SCHEMA** = where the data is stored. Link to it; do not redefine fields.
 
 **One flow = one task, one persona, one outcome.** "New visitor completes signup"
@@ -92,6 +99,11 @@ A flow that shows only the happy path hides its risks. Cover the edges:
 |---|---|---|---|---|---|
 | <name> | <...> | <...> | <...> | <...> | <...> |
 
+For UI features, link the applicable `design/patterns/NN-<feature>.md` contract.
+This table owns state names, behavior, and definitions; the contract frontmatter
+only references them as a render checklist, while the contract owns visual
+treatment and render evidence.
+
 ## 9. Data per step (what the user sees / enters)
 | Step | Reads (source) | Writes / submits | Notes |
 |---|---|---|---|
@@ -122,4 +134,5 @@ flowchart TD
 | Q1 | <...> | <name> | <date> |
 
 ## 13. Links
-- Upstream: [PRD.md](PRD.md) - [TRD.md](TRD.md) - Design: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - Data: [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md)
+- Upstream: [PRD.md](PRD.md) - [TRD.md](TRD.md) - Data: [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md)
+- Design: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - [DESIGN.md](DESIGN.md) - Feature UI contract under `design/patterns/` when applicable

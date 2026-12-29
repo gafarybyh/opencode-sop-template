@@ -5,8 +5,9 @@ that catches the failures the writing pass misses: ghost IDs, a decision stated 
 ways, a field a user story needs but the schema never stores, an invented metric.
 Run it every time; a blueprint is not done until this gate passes.
 
-- **Run it as an independent check.** Prefer the `reviewer` subagent so the author
-  is not the only reviewer. The author re-reading their own work is not verification.
+- **Run it as an independent check.** Use a reviewer that did not write the docs.
+  The author re-reading their own work is not verification. Without an independent
+  reviewer the semantic gate reports `UNVERIFIED`, never PASS.
 - **Output a table**: `Check | PASS / FAIL / WAIVED / N/A | Evidence`. Cite
   files, lines, or command output. `N/A` means the check does not apply to the
   agreed scope, not that a requested file or a required input is missing.
@@ -18,18 +19,25 @@ Run it every time; a blueprint is not done until this gate passes.
   PRD-only run. Repeat `--file` for every agreed Markdown output, including
   child specs and tasks. Unchanged companion docs may supply links and canonical
   IDs; do not sweep unrelated legacy docs into a scoped check. Omit `--file`
-  only for an intentional whole-tree audit. Then read the docs for semantic checks.
+  only for an intentional whole-tree audit. Then score the seven dimensions in
+  `references/review-rubric.md`; Sections 3-8 and 10 below are the detailed checks
+  behind each dimension.
 - **Apply checks by scope.** A compact PRD still needs usable scope, acceptance
   criteria, honest assumptions, and valid links. Mark plan structure, cross-doc
   coverage, schema coverage, and dependency checks N/A when those artifacts are
   neither requested nor required by the agreed scope. For selected/full runs,
   apply each check to the relevant requested outputs and their actual sources.
-  A missing requested document is a failure, not N/A. For inherited names or ID
+  A missing requested document is a failure, not N/A. When `APP_FLOW.md` or
+  `DESIGN_BRIEF.md` is intentionally absent, its facts must appear in the declared
+  fallback owner (PRD `Flow and states`, or `DESIGN.md` Sec. 1); mark its dedicated
+  checks N/A and verify the fallback instead. For inherited names or ID
   formats outside the script's conventions, review traceability manually.
 
-The script checks file presence (with `--file`), links to files, encoding,
-plan sizes and frontmatter. Review headings in link fragments, metadata,
-Mermaid, and sections 3-8 manually. The script's ID checks assist that review.
+The script checks file presence (with `--file`), links to files, encoding, plan and
+feature/task size, naming, frontmatter, header consistency, open BLOCKING markers in
+the core and generated docs, UI contract metadata/sections, orphan UI contracts, and
+US/FR/REQ/Q traceability. It does not judge visual quality or semantics. Headings in
+link fragments, Mermaid, and sections 3-8 and 10 stay manual.
 
 ---
 
@@ -39,21 +47,45 @@ Mermaid, and sections 3-8 manually. The script's ID checks assist that review.
 - [ ] `IMPLEMENTATION_PLAN.md` is an index - it holds no task list (target <= 1 page).
 - [ ] One file per feature (`implementations/NN-<feature>.md`), one per task
       (`implementations/tasks/<feature>/TNN-<task>.md`); no task detail in a feature file.
-- [ ] Every feature file has all 6 frontmatter keys: `feature, status, depends-on,
-      owner, priority, estimate`.
+- [ ] Every feature file has all 7 frontmatter keys: `feature, status, depends-on,
+      owner, priority, estimate, ui`; `ui-contract` is required when `ui: true`.
 - [ ] Every task file has all 7 frontmatter keys incl. a non-empty `verify`.
 - [ ] Size limits: feature <= 200 lines, task <= 100 lines (past that, split).
 
 ## 2. Mechanical
 
-- [ ] **ASCII only** - no smart quotes, em/en dashes, arrows, box-drawing, non-breaking
-      spaces, or other non-ASCII. Save UTF-8 without BOM.
-- [ ] Every relative markdown link resolves to a real file (no dead links, no `#anchor`
-      to a heading that does not exist).
+Most of this section is automated; run the script and read its report.
+
+- [ ] **Encoding** - BOM rejected; invalid UTF-8 rejected; typographic punctuation
+      (smart quotes, em/en dashes, arrows, box-drawing, ellipsis, emoji) rejected.
+      Letters in any script are allowed: prose follows the user's language. Save
+      UTF-8 without BOM.
+- [ ] Every relative markdown link resolves to a real file. Link titles
+      (`[x](TRD.md "title")`), `<angle>` targets, and percent-encoded spaces are
+      accepted; links inside fenced code blocks are examples and are not checked.
+- [ ] No dead `#anchor` - the script skips fragments, so check anchors by hand.
 - [ ] `Last updated` / `Version` are consistent across the docs written in the same run
-      (a split date set signals docs stitched from different sessions).
+      (a split date set signals docs stitched from different sessions). The script
+      warns when checked docs disagree.
+- [ ] Feature and task files follow `implementations/NN-<feature>.md` and
+      `implementations/tasks/<feature>/TNN-<task>.md`. The script warns on other names
+      but still applies size and frontmatter checks, so a non-conforming file is never
+      skipped silently.
+- [ ] `IMPLEMENTATION_PLAN.md` stays an index (target <= 1 page, ~80 lines with tables).
 - [ ] Every Mermaid block uses a stable type (`flowchart`, `sequenceDiagram`,
       `erDiagram`, `stateDiagram-v2`, `journey`) and is labelled a derived view.
+- [ ] Generated UI contracts point to root `DESIGN.md`, not `design/DESIGN.md`.
+- [ ] A feature with `ui: true` has a non-empty docs-root relative `ui-contract` path,
+      and every pattern under `design/patterns/` is referenced by a checked feature
+      (an unreferenced contract is a warning).
+- [ ] UI contract frontmatter and required sections exist; viewports/states are concrete
+      (a state is a short reference such as `loading` or `sync-pending`, never a
+      phrase like "semua state penting", "all states", or `TBD`).
+- [ ] A contract with `canvas: true` declares `canvas-question`, `canvas-fallback`,
+      and `motion-policy` with concrete values, and carries a numbered 3D or canvas
+      section.
+- [ ] Implementation evidence existence is checked only during implementation review,
+      not falsely required as proof during the blueprint phase.
 
 ## 3. ID traceability (the most common failure)
 
@@ -61,7 +93,8 @@ Ghost IDs are the single biggest defect: a downstream doc cites a user story or
 functional requirement that the upstream doc never defines.
 
 - [ ] **Every `USx` referenced anywhere exists in PRD Sec. 6.** List orphans
-      (e.g. a schema/feature citing US9-US13 when the PRD stops at US8).
+      (e.g. a schema/feature citing US9-US13 when the PRD stops at US8). A `USx` or
+      `FRx` inside a fenced code block is an example, not a reference.
 - [ ] **Every `FRx` referenced anywhere exists in TRD Sec. 3.** List orphans
       (e.g. a feature citing FR10 when the TRD stops at FR9).
 - [ ] **Every stable `REQ-*` reference points to one canonical definition.** The
@@ -137,7 +170,11 @@ stall or lose information.
       format, whether shoppers have accounts, core entities, REST/GraphQL) must have
       been answered before the doc was written. If a structural decision is still
       `TBD`/`pending`, that is a FAIL: the author guessed structure or stalled. A `TBD`
-      on a non-structural (OPTIONAL) detail is fine.
+      on a non-structural (OPTIONAL) detail is fine. The script fails on a line that
+      carries both `BLOCKING` and `TBD`/`UNRESOLVED`/`OPEN` in `PRD.md`, `TRD.md`,
+      `APP_FLOW.md`, `DESIGN_BRIEF.md`, `BACKEND_SCHEMA.md`, `IMPLEMENTATION_PLAN.md`,
+      `DESIGN.md`, `schema/`, `implementations/`, and `design/patterns/`; lines marked
+      RESOLVED, ANSWERED, CLOSED, or "no BLOCKING" are exempt.
 
 ## 8. Lifecycle closure
 
@@ -146,42 +183,78 @@ stall or lose information.
 - [ ] The IMPLEMENTATION_PLAN dependency graph matches the feature `depends-on`
       frontmatter (no feature depends on something the graph omits, and vice versa).
 - [ ] The critical path in the plan is a real path through the declared dependencies.
+- [ ] Every phase exit-gate requirement has a home in the PRD (milestone, its
+      Definition of Done, or an NFR), and no gate item is something the PRD schedules
+      for a later phase. Identical wording is not required; a gate item the PRD places
+      in another phase is a contradiction.
 
 ## 9. Offering to close open questions (optional, never blocking)
 
-Open questions (`TBD` + `Q#`) are allowed to survive into build - that is the point
-of the table. But the user may want to answer some now, so offer once, do not
-interrogate.
+Follow Workflow step 7 in `SKILL.md`, which owns this procedure. These checks are
+reported under R5 in `references/review-rubric.md`. The gate checks are:
 
-- [ ] Collect `TBD` / Open Questions relevant to this run into one table:
-      `Q# | Doc | Question | Owner | Needed by`. Add `--questions` to the same
-      verifier command with its scoped `--file` arguments to list question rows.
-- [ ] Ask the user **once** which, if any, they want to answer now - via the
-      interactive question tool when available. Present each with a **recommended
-      answer + one-line why** (recommended option first), plus 1-2 alternatives, so the
-      user can accept with one word.
-- [ ] For each answer: update the owning document and mark the question resolved
-      (move it out of the Open Questions table or mark it answered). Never invent an
-      answer the user did not give - unanswered stays `TBD`.
-- [ ] If an answer changes a fact (a metric, a status value, a data field), re-run the
-      affected checks (Sec. 3-6) before reporting.
-- [ ] A blueprint with open questions still open is still DONE. This step is an offer,
-      not a gate.
+- [ ] The offer happened once, with a recommended answer and 1-2 alternatives per
+      question; unanswered questions stay `TBD`.
+- [ ] Every answered question was written into the owning document and marked resolved.
+- [ ] An answer that changed a fact triggered a re-run of the affected checks (Sec. 3-6).
+- [ ] No structural question is still open; a blueprint with OPTIONAL questions open
+      is still DONE.
+
+---
+
+## 10. UI design contract and implementation handoff
+
+Apply this section only when rendered UI is in scope. Use
+`references/ui-verification.md` for the full gate and evidence format.
+
+- [ ] Routing is proportional: no design filler for backend-only work; small
+      changes reuse an approved pattern; new UI features have a feature UI contract.
+- [ ] Root `docs/DESIGN.md` owns executable visual rules and links authoritative
+      token/component sources. `DESIGN_BRIEF.md` owns direction and approval when it
+      is requested; otherwise `DESIGN.md` Sec. 0-1 owns them.
+- [ ] Every feature with `ui: true` links `design/patterns/NN-<feature>.md`.
+- [ ] Each UI contract defines user decision, content priority, layout, component
+      reuse, states, content, accessibility, acceptance criteria, and required evidence.
+- [ ] Required viewports and states are concrete and enumerable. App Flow owns
+      behavior (or the PRD `Flow and states` section when App Flow is not requested);
+      the UI contract owns visual treatment and does not duplicate flow facts.
+- [ ] References are annotated with what to take and what not to copy.
+- [ ] Project-specific anti-patterns have a product rationale and exception owner.
+- [ ] Current `modern-web-guidance` guides were retrieved for applicable web
+      capabilities, with guide IDs, fallbacks, and exceptions recorded; otherwise the
+      limitation and alternative project standard are explicit.
+- [ ] No BLOCKING design question remains open before design-ready handoff.
+- [ ] Implementation UI done is evaluated separately using render evidence,
+      hard gates, independent review, and at most two repair iterations before escalation.
+
+A mechanical PASS is not visual approval. Automated accessibility checks and
+screenshots do not replace manual keyboard, assistive-technology, or usability
+review when applicable.
 
 ---
 
 ## Reporting
 
-End the run with the table and one next action, e.g.:
+End the run with the rubric table, the mechanical table, and one next action.
+
+```
+| Dim | Score | Evidence or defect                                |
+|-----|-------|---------------------------------------------------|
+| R1  | 2     | US1-US3 -> FR1-FR4 -> T01-T03, each defined once  |
+| R2  | 0     | PLAN Sec. 3 puts totals in P1; PRD Sec. 10 defers |
+| ... | ...   | ...                                               |
+VERDICT: FAIL
+```
+
+The mechanical detail sits beside it, one line per failing check:
 
 ```
 | Check                  | Result | Evidence                                        |
 |------------------------|--------|-------------------------------------------------|
-| 1. Structure           | PASS   | 28 files, frontmatter 7/7 features, 15/15 tasks |
-| 3. ID traceability     | FAIL   | 04-admin-products.md:20 cites US9-US12 (PRD US1-US8) |
-| 5. Data-model coverage | FAIL   | orders has no email/phone/address; US3 needs them |
-| ...                    | ...    | ...                                             |
+| Link resolution        | PASS   | 84 links resolved                               |
+| ID traceability        | FAIL   | 04-admin-products.md:20 cites US9 (PRD US1-US8) |
 ```
 
 A FAIL that the user accepts becomes `WAIVED` with the reason recorded next to it.
-Otherwise the blueprint is not done.
+Otherwise the blueprint is not done. `UNVERIFIED` is reported as-is: it means the
+semantic gate did not run or left a dimension unproven.

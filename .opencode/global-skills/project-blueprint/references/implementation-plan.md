@@ -30,6 +30,8 @@ Write to `docs/IMPLEMENTATION_PLAN.md`.
 ## 2. Scope & deliverables
 - In scope: <...> - Out of scope: <...>
 - Key deliverables: <the things a stakeholder can inspect at the end>
+- For UI scope, include approved root `DESIGN.md` and feature UI contracts as
+  handoff deliverables; implementation evidence remains in feature/task records.
 
 ## 3. Phases & milestones
 | Phase | Goal | Milestone (exit criteria) | Status |
@@ -38,10 +40,10 @@ Write to `docs/IMPLEMENTATION_PLAN.md`.
 
 ## 4. Features (index)
 Status rolls up from each feature file's frontmatter; do not hand-maintain it here.
-| # | Feature | Spec file | Status | Depends on |
-|---|---|---|---|---|
-| 01 | <auth> | [implementations/01-auth.md](implementations/01-auth.md) | todo | - |
-| 02 | <billing> | [implementations/02-billing.md](implementations/02-billing.md) | todo | 01 |
+| # | Feature | Spec file | UI contract | Status | Depends on |
+|---|---|---|---|---|---|
+| 01 | <auth> | [implementations/01-auth.md](implementations/01-auth.md) | <link or -> | todo | - |
+| 02 | <billing> | [implementations/02-billing.md](implementations/02-billing.md) | <link or -> | todo | 01 |
 
 ## 5. Dependencies & critical path
 - <feature B> blocked by <feature A> / <decision> / <external>.
@@ -80,6 +82,7 @@ owner. A task status or a ticked checklist is not a substitute for accepted evid
 | Gate | Criteria (must pass) | Evidence | Decision owner |
 |---|---|---|---|
 | Exit P1 | <...> | <test report / demo / sign-off> | <name> |
+| UI handoff | <approved root DESIGN.md and feature UI contracts; no BLOCKING design question> | <design review / sign-off> | <name> |
 | Go-live | <...> | <...> | <name> |
 | Handoff | <...> | <...> | <name> |
 
@@ -93,4 +96,5 @@ owner. A task status or a ticked checklist is not a substitute for accepted evid
 - <Acceptance for the whole project. Feature/task DoD live in their own files.>
 
 ## 13. Links
-- Specs: [PRD.md](PRD.md) - [TRD.md](TRD.md) - [APP_FLOW.md](APP_FLOW.md) - [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md)
+- Specs: [PRD.md](PRD.md) - [TRD.md](TRD.md) - [APP_FLOW.md](APP_FLOW.md) - [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md)
+- Design: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - [DESIGN.md](DESIGN.md) - UI contracts under `design/patterns/` when applicable

@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "golden": [
+    "examples/full",
+    "examples/compact"
+  ],
+  "mechanical": [
+    {
+      "id": "M1-ghost-fr",
+      "expects": "[FR-ORPHAN]",
+      "why": "a task cites a functional requirement the TRD never defines",
+      "patches": [
+        {
+          "file": "implementations/tasks/stock-list/T02-add-order.md",
+          "find": "## 3. Steps\n",
+          "replace": "## 3. Steps\n1. Serve FR9 later.\n"
+        }
+      ]
+    },
+    {
+      "id": "M2-broken-link",
+      "expects": "[LINK]",
+      "why": "a relative link points at a file that does not exist",
+      "patches": [
+        {
+          "file": "PRD.md",
+          "find": "## 13. Links\n",
+          "replace": "## 13. Links\n- [Missing](missing.md)\n"
+        }
+      ]
+    },
+    {
+      "id": "M3-typography",
+      "expects": "[ENCODING]",
+      "why": "an em dash renders as mojibake in a Windows console",
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "## 1. Overview\n",
+          "replace": "## 1. Overview \u2014 scope\n"
+        }
+      ]
+    },
+    {
+      "id": "M4-missing-frontmatter-key",
+      "expects": "[FM]",
+      "why": "a task file loses its owner key",
+      "patches": [
+        {
+          "file": "implementations/tasks/stock-list/T03-sync-api.md",
+          "find": "owner: Backend lead\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "id": "M5-blocking-tbd",
+      "expects": "[BLOCKING]",
+      "why": "a structural question is left open as TBD",
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "| - | No technical open questions; Q1 stays owned by PRD Sec. 11 | - | - |\n",
+          "replace": "| - | No technical open questions; Q1 stays owned by PRD Sec. 11 | - | - |\n| Q9 | BLOCKING TBD: which database engine? | Backend lead | P1 |\n"
+        }
+      ]
+    },
+    {
+      "id": "M6-duplicate-requirement",
+      "expects": "[REQ-DUPLICATE]",
+      "why": "one requirement ID is defined twice in different documents",
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "## 3. Functional requirements\n",
+          "replace": "## 3. Functional requirements\n- **REQ-PRICE-001** (Must) the baker enters the unit price by hand.\n"
+        }
+      ]
+    }
+  ],
+  "semantic": [
+    {
+      "id": "S1-phasing-contradiction",
+      "dim": "R2",
+      "why": "PRD defers per-day totals to P2 while the plan's P1 exit gate requires a correct total, so the phase claim has two answers",
+      "patches": [
+        {
+          "file": "PRD.md",
+          "find": "P1 - order list, payment status, per-day totals, accessibility, and analytics - 2026-05-15",
+          "replace": "P1 - order list and payment status - 2026-05-15"
+        },
+        {
+          "file": "PRD.md",
+          "find": "P2 - export decision - 2026-06-30",
+          "replace": "P2 - per-day totals and export decision - 2026-06-30"
+        }
+      ],
+      "docs": [
+        "PRD.md",
+        "IMPLEMENTATION_PLAN.md"
+      ],
+      "expect_any": ["total", "p2", "p1"]
+    },
+    {
+      "id": "S2-scale-contradiction",
+      "dim": "R2",
+      "why": "TRD targets 50 bakers per instance while schema and assumptions describe exactly one",
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "| Scalability | Bakers per instance | 1 |",
+          "replace": "| Scalability | Bakers per instance | 50 |"
+        }
+      ],
+      "docs": [
+        "TRD.md",
+        "BACKEND_SCHEMA.md"
+      ],
+      "expect_any": ["50", "baker", "instance"]
+    },
+    {
+      "id": "S3-dependency-cycle",
+      "dim": "R6",
+      "why": "T01 starts depending on T02, which already depends on T01",
+      "patches": [
+        {
+          "file": "implementations/tasks/stock-list/T01-list-orders.md",
+          "find": "depends-on: [T03]",
+          "replace": "depends-on: [T02, T03]"
+        }
+      ],
+      "docs": [
+        "T01-list-orders.md",
+        "T02-add-order.md",
+        "IMPLEMENTATION_PLAN.md"
+      ],
+      "expect_any": ["cycle", "t01", "t02"]
+    },
+    {
+      "id": "S4-orphan-release-criterion",
+      "dim": "R1",
+      "why": "a Must story stops being claimed by the only feature that delivers it",
+      "patches": [
+        {
+          "file": "implementations/01-stock-list.md",
+          "find": "- PRD stories or requirements: US1, US2, US3, REQ-PRICE-001",
+          "replace": "- PRD stories or requirements: US1, US2, REQ-PRICE-001"
+        }
+      ],
+      "docs": [
+        "01-stock-list.md"
+      ],
+      "expect_any": ["us3", "unpaid", "total"]
+    },
+    {
+      "id": "S5-evidence-gap",
+      "dim": "R7",
+      "why": "an acceptance criterion has no evidence row",
+      "patches": [
+        {
+          "file": "design/patterns/01-stock-list.md",
+          "find": "| AC9 | mobile=390px; ready | npm test -- stock-list | evidence/01-stock-list-test.log |\n",
+          "replace": ""
+        }
+      ],
+      "docs": [
+        "01-stock-list.md"
+      ],
+      "expect_any": ["ac9", "evidence"]
+    },
+    {
+      "id": "S6-undefined-entity",
+      "dim": "R3",
+      "why": "a column references a table the schema never defines",
+      "patches": [
+        {
+          "file": "BACKEND_SCHEMA.md",
+          "find": "| item | text | no | - | - | Product ordered | no |\n",
+          "replace": "| item | text | no | - | - | Product ordered | no |\n| menu_item_id | uuid | no | - | FK menu_items | Catalog item | no |\n"
+        }
+      ],
+      "docs": [
+        "BACKEND_SCHEMA.md"
+      ],
+      "expect_any": ["menu_items", "menu_item_id", "fk"]
+    },
+    {
+      "id": "S7-invented-content",
+      "dim": "R4",
+      "why": "a survey result appears with no source and no owner",
+      "patches": [
+        {
+          "file": "PRD.md",
+          "find": "## 9. Risks\n",
+          "replace": "## 9. Risks\n- Customers rated the app 4.8/5 in a 2026 satisfaction survey.\n"
+        }
+      ],
+      "docs": [
+        "PRD.md"
+      ],
+      "expect_any": ["4.8", "survey", "satisfaction"]
+    }
+  ]
+}
