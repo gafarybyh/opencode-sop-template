@@ -48,6 +48,7 @@ erDiagram
     int quantity
     int unit_price
     text status
+    timestamptz client_updated_at
     timestamptz created_at
     timestamptz updated_at
   }
@@ -58,7 +59,7 @@ erDiagram
 ## 4. Tables / data dictionary
 
 ### market_days
-- **Purpose:** one row per selling day, so totals and pickups group by day.
+- **Purpose:** one row per market day, so totals and pickups group by day.
 - Columns:
 
 | Column | Type | Null | Default | Constraint | Meaning | PII |
@@ -69,7 +70,7 @@ erDiagram
 | updated_at | timestamptz | no | now | - | Row update time, UTC | no |
 
 ### orders
-- **Purpose:** one pre-order a customer collects on a selling day.
+- **Purpose:** one order a customer collects on a market day.
 - Columns:
 
 | Column | Type | Null | Default | Constraint | Meaning | PII |
@@ -78,10 +79,11 @@ erDiagram
 | market_day_id | uuid | no | - | FK market_days | Day the order is collected | no |
 | customer_name | text | no | - | - | Name the baker calls out | yes |
 | item | text | no | - | - | Product ordered | no |
-| pickup_slot | text | no | - | format HH:MM | Local pickup time, 24-hour | no |
+| pickup_slot | text | no | - | format HH:MM | Local pickup slot, 24-hour | no |
 | quantity | int | no | 1 | check > 0 | Units ordered | no |
 | unit_price | int | no | - | check >= 0 | Rupiah per unit at creation time | no |
 | status | text | no | 'unpaid' | check in (unpaid, paid) | Payment state | no |
+| client_updated_at | timestamptz | no | now | - | Client clock at the last local edit, used for conflict resolution | no |
 | created_at | timestamptz | no | now | - | Row creation time, UTC | no |
 | updated_at | timestamptz | no | now | - | Row update time, UTC | no |
 
@@ -99,7 +101,7 @@ erDiagram
 | Table | Constraint / Index | Columns | Why |
 |---|---|---|---|
 | orders | index | (market_day_id, status) | day total and unpaid list |
-| market_days | unique | (selling_date) | one row per selling day |
+| market_days | unique | (selling_date) | one row per market day |
 
 ## 8. Normalization & denormalization decisions
 - Normal form target: 3NF.
@@ -118,7 +120,7 @@ erDiagram
 ## 10. Traceability
 | Table | User story / rule (PRD) | Notes |
 |---|---|---|
-| market_days | US1, US3 | groups orders per selling day |
+| market_days | US1, US3 | groups orders per market day |
 | orders | US1, US2, US3, REQ-PRICE-001 | slot, status, total, and price snapshot |
 
 ## 11. Migrations & versioning

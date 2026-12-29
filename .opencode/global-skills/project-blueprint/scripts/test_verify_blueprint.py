@@ -543,6 +543,136 @@ class BlueprintVerificationTests(unittest.TestCase):
         self.assertIn("[FM] task", result.stdout)
 
 
+    def test_prd_metric_needs_a_guardrail(self):
+        self.write("PRD.md",
+                   "# P\n\n## 2. Problem statement\nEvidence: 4 interviews, 2026-03.\n\n"
+                   "## 3. Goals & success metrics\n"
+                   "| Goal | Metric | Target |\n|---|---|---|\n| A | B | 1 |\n")
+        result = self.verify("--file", "PRD.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[PRD-GUARDRAIL]", result.stdout)
+
+    def test_prd_problem_needs_evidence(self):
+        self.write("PRD.md",
+                   "# P\n\n## 2. Problem statement\nBakers lose orders.\n\n"
+                   "## 3. Goals & success metrics\n"
+                   "| Goal | Metric | Target | Guardrail |\n|---|---|---|---|\n"
+                   "| A | B | 1 | none (new) |\n")
+        result = self.verify("--file", "PRD.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[PRD-EVIDENCE]", result.stdout)
+
+    def test_compact_prd_needs_evidence_and_guardrail(self):
+        self.write("PRD.md", "# P\n\n## Goal and users\nBakers lose orders.\n")
+        result = self.verify("--file", "PRD.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("Goal and users needs an Evidence line", result.stdout)
+        self.assertIn("Goal and users needs a guardrail metric", result.stdout)
+
+    def test_trd_fr_needs_a_verify_method(self):
+        self.write("TRD.md",
+                   "# T\n\n## 3. Functional requirements\n"
+                   "| ID | Requirement | Priority | Acceptance |\n|---|---|---|---|\n"
+                   "| FR1 | Add order | Must | 201 |\n")
+        result = self.verify("--file", "TRD.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[TRD-VERIFY]", result.stdout)
+
+    def test_trd_functional_requirements_need_a_test_strategy(self):
+        self.write("TRD.md",
+                   "# T\n\n## 3. Functional requirements\n"
+                   "| ID | Requirement | Priority | Acceptance | Verify by |\n"
+                   "|---|---|---|---|---|\n"
+                   "| FR1 | Add order | Must | 201 | test |\n")
+        result = self.verify("--file", "TRD.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[TRD-TEST]", result.stdout)
+
+    def test_trd_test_strategy_must_cover_risk_areas(self):
+        self.write("TRD.md",
+                   "# T\n\n## 3. Functional requirements\n"
+                   "| ID | Requirement | Priority | Acceptance | Verify by |\n"
+                   "|---|---|---|---|---|\n"
+                   "| FR1 | Add order | Must | 201 | test |\n\n"
+                   "## 10. Verification and test strategy\n"
+                   "| Level | Gate | Owner |\n|---|---|---|\n"
+                   "| Unit | pass | dev |\n")
+        result = self.verify("--file", "TRD.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        for area in ("accessibility", "performance", "security", "migration"):
+            self.assertIn("does not cover %s" % area, result.stdout)
+
+    def test_trd_api_contract_needs_core_policies(self):
+        self.write("TRD.md", "# T\n\n## 8. Interfaces\n- REST over HTTPS.\n")
+        result = self.verify("--file", "TRD.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        for policy in ("error model", "versioning", "idempotency", "pagination"):
+            self.assertIn("does not state the %s policy" % policy, result.stdout)
+
+    def test_glossary_needs_unique_terms_and_a_source(self):
+        self.write("GLOSSARY.md",
+                   "# G\n\n## 1. Terms\n"
+                   "| Term | Definition | Source |\n|---|---|---|\n"
+                   "| Order | A request. | PRD.md |\n"
+                   "| Order | A booking. | |\n")
+        result = self.verify("--file", "GLOSSARY.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("defines 'Order' more than once", result.stdout)
+        self.assertIn("term 'Order' has no source of truth", result.stdout)
+
+    def test_adr_needs_frontmatter_sections_and_deciders(self):
+        self.write("decisions/ADR-001-sync.md",
+                   "# ADR\n\n## Context\nX.\n\n## Decision\nY.\n\n## Consequences\nZ.\n")
+        result = self.verify("--file", "decisions/ADR-001-sync.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("has no frontmatter", result.stdout)
+
+        self.write("decisions/ADR-001-sync.md",
+                   "---\nid: ADR-001\ntitle: Sync\nstatus: accepted\ndate: 2026-03-10\n"
+                   "deciders: []\n---\n# ADR\n\n## Context\nX.\n\n## Decision\nY.\n\n"
+                   "## Consequences\nZ.\n")
+        result = self.verify("--file", "decisions/ADR-001-sync.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("accepted but names no deciders", result.stdout)
+
+    def test_valid_glossary_and_adr_pass(self):
+        self.write("GLOSSARY.md",
+                   "# G\n\n## 1. Terms\n"
+                   "| Term | Definition | Source |\n|---|---|---|\n"
+                   "| Order | A request. | PRD.md |\n")
+        self.write("decisions/ADR-001-sync.md",
+                   "---\nid: ADR-001\ntitle: Sync\nstatus: accepted\ndate: 2026-03-10\n"
+                   "deciders: Product lead\n---\n# ADR\n\n## Context\nX.\n\n## Decision\nY.\n\n"
+                   "## Consequences\nZ.\n")
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_optional_glossary_and_adr_are_not_required(self):
+        self.write("PRD.md",
+                   "# P\n\n## 2. Problem statement\nEvidence: 4 interviews, 2026-03.\n\n"
+                   "## 3. Goals & success metrics\n"
+                   "| Goal | Metric | Target | Guardrail |\n|---|---|---|---|\n"
+                   "| A | B | 1 | none (new) |\n")
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_adr_file_name_must_follow_the_convention(self):
+        self.write("decisions/001-sync.md",
+                   "---\nid: ADR-001\ntitle: Sync\nstatus: accepted\ndate: 2026-03-10\n"
+                   "deciders: Product lead\n---\n# ADR\n\n## Context\nX.\n\n"
+                   "## Decision\nY.\n\n## Consequences\nZ.\n")
+        result = self.verify("--file", "decisions/001-sync.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("must be named ADR-NNN-<slug>.md", result.stdout)
+
+    def test_discovery_needs_confidence_and_evidence(self):
+        self.write("DISCOVERY.md", "# D\n\n## 3. Findings\n- Users struggle.\n")
+        result = self.verify("--file", "DISCOVERY.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[DISCOVERY]", result.stdout)
+        self.assertIn("confidence level", result.stdout)
+        self.assertIn("evidence source", result.stdout)
+
 class FullExampleInvariantTests(unittest.TestCase):
     """Structural invariants of the full example that can be parsed.
 

@@ -61,11 +61,14 @@ flowchart LR
 
 ## 6. Risk register
 Execution risks only - schedule, resourcing, dependencies, delivery. Product/business
-risks live in [PRD.md](PRD.md) Sec. 9; technical risks in [TRD.md](TRD.md) Sec. 12. Roll up
+risks live in [PRD.md](PRD.md) Sec. 9; technical risks in [TRD.md](TRD.md) Sec. 13. Roll up
 their status here, do not restate them.
 | Risk | Likelihood | Impact | Mitigation | Trigger / contingency | Owner |
 |---|---|---|---|---|---|
 | <risk> | low/med/high | low/med/high | <...> | <signal + fallback> | <name> |
+
+- Issues log: <tracker link>; this table is risks, not a bug or incident list.
+- Assumption log: <where assumptions and their validation dates live; link PRD Sec. 8>.
 
 ## 7. RACI
 | Area | Responsible | Accountable | Consulted | Informed |
@@ -82,6 +85,7 @@ owner. A task status or a ticked checklist is not a substitute for accepted evid
 | Gate | Criteria (must pass) | Evidence | Decision owner |
 |---|---|---|---|
 | Exit P1 | <...> | <test report / demo / sign-off> | <name> |
+| Test strategy | every NFR has a check and the TRD Sec. 10 strategy is exercised | <test report + evidence> | <name> |
 | UI handoff | <approved root DESIGN.md and feature UI contracts; no BLOCKING design question> | <design review / sign-off> | <name> |
 | Go-live | <...> | <...> | <name> |
 | Handoff | <...> | <...> | <name> |
@@ -97,4 +101,5 @@ owner. A task status or a ticked checklist is not a substitute for accepted evid
 
 ## 13. Links
 - Specs: [PRD.md](PRD.md) - [TRD.md](TRD.md) - [APP_FLOW.md](APP_FLOW.md) - [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md)
+- Evidence: [DISCOVERY.md](DISCOVERY.md) - Terms: [GLOSSARY.md](GLOSSARY.md) - Decisions: `decisions/`
 - Design: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - [DESIGN.md](DESIGN.md) - UI contracts under `design/patterns/` when applicable

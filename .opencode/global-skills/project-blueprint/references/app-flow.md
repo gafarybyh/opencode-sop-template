@@ -18,6 +18,8 @@ and a UI contract records `app-flow: N/A - PRD Flow and states owns them`.
 - **Root `DESIGN.md` / feature UI contract** = visual rules and their feature application.
   Link them; do not duplicate styling here.
 - **BACKEND_SCHEMA** = where the data is stored. Link to it; do not redefine fields.
+- **GLOSSARY** = the canonical word for a term. This document owns screen and state
+  names; the glossary records the term and points here.
 
 **One flow = one task, one persona, one outcome.** "New visitor completes signup"
 is a flow; "users interact with the app" is not. Put the goal in the title so scope
@@ -135,4 +137,5 @@ flowchart TD
 
 ## 13. Links
 - Upstream: [PRD.md](PRD.md) - [TRD.md](TRD.md) - Data: [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md)
+- Terms: [GLOSSARY.md](GLOSSARY.md)
 - Design: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - [DESIGN.md](DESIGN.md) - Feature UI contract under `design/patterns/` when applicable

@@ -38,7 +38,7 @@ python scripts/run_evals.py score --dir .tmp/reviews
 `score --dir` expects `.tmp/reviews/<case-id>.json` for each semantic case and an
 optional `golden.json` for the unmodified examples. Two numbers matter:
 
-- **Mechanical recall** must be 6/6. A miss means the verifier lost a check.
+- **Mechanical recall** must be 100%. A miss means the verifier lost a check.
 - **Semantic recall** must be at least 90% of the seeded cases.
 
 `golden.json` measures false positives: a PASS verdict with no defects. Any defect

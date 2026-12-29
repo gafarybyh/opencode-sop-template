@@ -47,13 +47,22 @@ Write to `docs/PRD.md`.
 > No solution language here. "Users need a dashboard" is a solution; "users cannot
 > see yesterday's numbers without asking an analyst" is a problem.
 
+- Evidence: <source, date, sample - a link to DISCOVERY.md or a one-line citation>.
+  If there is no evidence yet, write `TBD` with the validation method, owner, and
+  date. An unevidenced problem statement is a hypothesis, not a fact; label it so.
+
 ## 3. Goals & success metrics
-| Goal | Metric | Baseline | Target | By when | How measured |
-|---|---|---|---|---|---|
-| <goal> | <metric> | <current> | <number> | <date> | <source> |
+| Goal | Metric | Baseline | Target | Guardrail (must not regress) | By when | How measured |
+|---|---|---|---|---|---|---|
+| <goal> | <metric> | <current or none (new)> | <number> | <metric and threshold, or none (new)> | <date> | <source> |
 
 > Metrics must be measurable with a baseline and a target. "Improve UX" is not a
 > metric; "+15% checkout completion (from 42%) within 30 days" is.
+>
+> A guardrail is a metric that must not get worse while the target improves (for
+> example support contacts, p95 latency, refund rate, accessibility defects). A
+> target without a guardrail invites Goodhart's law. A new product with no baseline
+> writes `none (new)` and records how the first baseline will be captured.
 
 ## 4. Non-goals / out of scope
 - <explicitly excluded - this prevents scope creep>
@@ -61,6 +70,8 @@ Write to `docs/PRD.md`.
 
 ## 5. Users & personas
 - **<Persona>** - <need, context, what they care about>.
+  - Evidence: <finding ID in DISCOVERY.md, interview set, or observed data> or
+    `TBD` with the validation plan.
 
 ## 6. User stories & acceptance criteria
 Each story carries an ID, a priority, and testable acceptance. Requirement detail
@@ -111,8 +122,16 @@ State the expectation; the TRD turns it into a number.
 ## 12. Definition of done / release criteria
 - [ ] <product-level condition: tests, docs, analytics, comms>
 - [ ] <all Must stories meet their acceptance criteria>
+- [ ] Every success metric is instrumented and has a named owner; every guardrail
+      is monitored and has an alert or review cadence.
+- [ ] Every persona and baseline claim cites evidence or carries a dated `TBD`
+      validation plan.
 
 ## 13. Links
 Include only links to relevant files that exist by the end of this run. Possible
-companions: `TRD.md`, `APP_FLOW.md`, `DESIGN_BRIEF.md`, `BACKEND_SCHEMA.md`, and
-`IMPLEMENTATION_PLAN.md`. Omit this section if there are none.
+companions: `DISCOVERY.md`, `GLOSSARY.md`, `TRD.md`, `APP_FLOW.md`,
+`DESIGN_BRIEF.md`, `BACKEND_SCHEMA.md`, `IMPLEMENTATION_PLAN.md`, and `decisions/`.
+Omit this section if there are none.
+
+Canonical terms live in `GLOSSARY.md`; this document owns product meaning, the
+glossary owns the word.

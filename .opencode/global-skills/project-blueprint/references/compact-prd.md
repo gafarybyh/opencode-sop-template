@@ -17,6 +17,10 @@ Status: draft / approved (only after user approval)
 ## Goal and users
 
 - Who uses this, what problem they have, and what the first release should do.
+- Success: <primary metric and target>; guardrail: <metric that must not regress,
+  or none (new)>.
+- Evidence: <source, date, sample> or `TBD` with the validation method, owner, and
+  date. An unevidenced problem is a hypothesis; label it so.
 
 ## Scope and acceptance
 
@@ -31,6 +35,9 @@ as the `US1` example (e.g. `- **REQ-AUTH-001** (Must) ...`).
 
 - For web UI: supported devices and any agreed limits. If unclear, keep
   responsive QA; do not infer desktop-only from the primary audience.
+- Include at least one measurable constraint (performance, security, privacy, or
+  accessibility) or an explicit `N/A` with the reason. A compact PRD still needs
+  one promise a test can check.
 - Other constraints only if relevant (for example offline use or privacy).
 
 ## Flow and states
@@ -49,4 +56,4 @@ Omit this section when `APP_FLOW.md` exists.
 No table is needed if there are no open questions. Record agreed decisions as
 facts; mark undecided details as `TBD`. Do not require a stack, schema, metrics,
 or a separate plan to finish this document. Add links only to relevant files
-that exist after the run.
+that exist after the run. Canonical terms live in `GLOSSARY.md` when one exists.

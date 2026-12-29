@@ -48,6 +48,8 @@ State the rules every table follows, so the model is consistent:
 - Foreign keys: <naming `<table>_id`, on-delete default>
 - Money / decimals: <integer minor units / numeric(..., ...)>
 - Enums: <native enum vs lookup table - and why>
+- Terms: canonical domain terms live in [GLOSSARY.md](GLOSSARY.md); this document owns
+  column meaning, allowed values, and retention.
 
 ## 3. ERD
 Draw the model with **Mermaid** `erDiagram` (cardinality is native: `||--o{`). This is a **derived view** of Sec. 4 (data dictionary) and Sec. 6 (relationships) - those tables are authoritative; update the diagram in the same change, and a mismatch is a review question. Split by domain when the model is large.
@@ -125,6 +127,8 @@ Every table should be able to explain why it exists.
   change.
 - Latest migration: <id/name> - Rollback approach: <down migration / forward-fix>
 - Destructive-change policy: <expand-then-contract, backward compatible>
+- Test data and fixtures: <seed path, anonymization, reset command>.
+- Migration rehearsal: <staging run, duration, rollback proof>.
 
 ## 12. Freshness & change log
 | Version | Date | Author | Change |
@@ -140,3 +144,5 @@ Every table should be able to explain why it exists.
 
 ## 14. Links
 - Upstream: [TRD.md](TRD.md) - [PRD.md](PRD.md)
+- Terms: [GLOSSARY.md](GLOSSARY.md) - Decisions: `decisions/` when a schema choice
+  came from an ADR.

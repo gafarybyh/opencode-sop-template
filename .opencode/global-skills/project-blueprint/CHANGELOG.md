@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.7.0
+
+Closes the six material gaps found by auditing the skill against ISO/IEC/IEEE 29148,
+arc42, ADR practice, Google design docs, GitHub Spec Kit, and AWS Kiro.
+
+- Add `references/glossary.md` (`docs/GLOSSARY.md`): one canonical spelling per
+  shared term, an owner, and a source-of-truth link; a synonym is a defect.
+- Add `references/adr.md` (`docs/decisions/ADR-NNN-<slug>.md`): Nygard structure
+  plus rejected alternatives and status history; accepted ADRs are immutable and
+  superseded by a new record.
+- Add `references/discovery.md` (`docs/DISCOVERY.md`): research questions, methods,
+  findings, and evidence for every persona and baseline claim.
+- PRD: an `Evidence` line under the problem, a `Guardrail` column on every metric,
+  persona evidence, and a Definition of Done that names instrumentation and
+  monitoring.
+- TRD: a `Verify by` column on every FR, a numbered verification and test strategy
+  (unit, integration, E2E, accessibility, performance, security, migration), cost,
+  localization/time/accessibility, and a complete API contract (error model,
+  versioning, idempotency, pagination). Sections now run to 16.
+- Compact PRD: `Evidence` and `Guardrail` lines plus at least one measurable
+  constraint.
+- Verification: requirement lint (one actor, one behavior, no vague qualifier) and
+  an optional EARS pattern for conditional behavior.
+- Optional artifacts have declared fallback owners; no fact is left ownerless when
+  DISCOVERY, GLOSSARY, or an ADR is out of scope.
+- Verifier: new checks for PRD guardrails and evidence, TRD Verify by, test strategy,
+  API contract fields, glossary structure, ADR structure, discovery confidence, and
+  optional-artifact links; all are warning-free on both examples.
+- Tests and evals: the unit suite passes; corpus grows to 13 mechanical and 13 semantic
+  cases, one per gap plus regression coverage.
+
 ## 1.6.2
 - Eval harness tightened: `evals/corpus.json` now carries `expect_any` keywords
   on all 7 semantic cases, and `scripts/run_evals.py` requires at least one

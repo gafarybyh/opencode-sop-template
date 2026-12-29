@@ -16,7 +16,7 @@
 | v0.2 | 2026-03-12 | Product lead | Define pickup slot format and align delivery scope |
 
 ## 1. TL;DR
-- Home bakers take pre-orders over chat and lose track of pickup slots.
+- Home bakers take orders over chat and lose track of pickup slots.
 - Kedai Roti gives one order list per market day with payment status.
 - Success is fewer missed pickups per market day.
 
@@ -27,11 +27,15 @@ picker-upper list lives in memory, so a paid order is marked twice and an unpaid
 is handed over. The baker needs one list, readable at a glance on a phone, with a
 paid or unpaid state.
 
+- Evidence: 6 interviews with home bakers at two weekend markets (March 2026); 4
+  described a double-marked or handed-over unpaid order in the last month. See
+  [DISCOVERY.md](DISCOVERY.md) F1 and F2.
+
 ## 3. Goals & success metrics
-| Goal | Metric | Baseline | Target | By when | How measured |
-|---|---|---|---|---|---|
-| Fewer missed pickups | Missed pickups per market day | 4 | 1 | 2026-06-30 | two-week tally from the current paper log |
-| Less double marking | Orders marked paid twice per day | 5 | 0 | 2026-06-30 | two-week tally from the current paper log |
+| Goal | Metric | Baseline | Target | Guardrail (must not regress) | By when | How measured |
+|---|---|---|---|---|---|---|
+| Fewer missed pickups | Missed pickups per market day | 4 | 1 | No unpaid order handed over without a warning | 2026-06-30 | two-week tally from the current paper log |
+| Less double marking | Orders marked paid twice per day | 5 | 0 | Order edit latency stays under 300 ms p95 | 2026-06-30 | two-week tally from the current paper log |
 
 ## 4. Non-goals / out of scope
 - Customer accounts and customer-facing pages.
@@ -41,18 +45,20 @@ paid or unpaid state.
 ## 5. Users & personas
 - **Home baker** - sells 20-60 items per day, works from a phone at a market stall,
   needs the list and the money still owed at a glance.
+  - Evidence: 6 interviews; all six kept orders in chat, four lost track of an
+    unpaid order. See [DISCOVERY.md](DISCOVERY.md) F1-F3.
 
 ## 6. User stories & acceptance criteria
 
-- **US1** (Must) As a home baker, I want to add a pre-order with customer name, item,
+- **US1** (Must) As a home baker, I want to add an order with customer name, item,
   quantity, and pickup slot (HH:MM) so that nothing is forgotten.
   - Acceptance: Given an empty order list, when I add an order with name, item,
     quantity, and slot (HH:MM), then it appears under that market day with status unpaid.
 - **US2** (Must) As a home baker, I want to mark an order paid so that I know who
   still owes money.
   - Acceptance: Given an unpaid order, when I mark it paid, then the row shows paid
-    and the outstanding total drops by that order amount.
-- **US3** (Should) As a home baker, I want the outstanding total per market day so
+    and the unpaid total drops by that order amount.
+- **US3** (Should) As a home baker, I want the unpaid total per market day so
   that I can reconcile cash at closing.
   - Acceptance: Given mixed statuses, when the list loads, then the unpaid total is
     shown once at the top.
@@ -95,8 +101,12 @@ paid or unpaid state.
 - [ ] Every Must story meets its acceptance criteria.
 - [ ] Keyboard and screen-reader pass on the order list.
 - [ ] Analytics events for add order and mark paid exist.
+- [ ] Both success metrics are instrumented and owned by the product lead; both
+      guardrails are monitored at each phase exit.
+- [ ] Every persona and baseline claim still cites [DISCOVERY.md](DISCOVERY.md).
 
 ## 13. Links
+- Evidence: [DISCOVERY.md](DISCOVERY.md) - Terms: [GLOSSARY.md](GLOSSARY.md)
 - [TRD.md](TRD.md) - [APP_FLOW.md](APP_FLOW.md) - [DESIGN_BRIEF.md](DESIGN_BRIEF.md)
 - [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md) - [DESIGN.md](DESIGN.md)
-- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
+- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) - Decisions: `decisions/`

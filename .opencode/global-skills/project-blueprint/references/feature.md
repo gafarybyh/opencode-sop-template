@@ -45,6 +45,8 @@ Every feature can explain what asked for it.
 - Screens / flow: [APP_FLOW.md](../APP_FLOW.md) - <which flows>
 - UI contract: <link design/patterns/NN-<feature>.md when ui: true; otherwise N/A>
 - Tables: [BACKEND_SCHEMA.md](../BACKEND_SCHEMA.md) - <which tables>
+- Decisions: <decisions/ADR-NNN-... when this feature depends on one; otherwise none>
+- Terms: [GLOSSARY.md](../GLOSSARY.md) - <the canonical terms this feature uses>
 
 ## 4. Dependencies
 - Needs (before): <feature / task / decision>
@@ -72,4 +74,5 @@ Status rolls up from each task file's frontmatter; do not hand-maintain it here.
 
 ## 9. Links
 - [IMPLEMENTATION_PLAN.md](../IMPLEMENTATION_PLAN.md) - [PRD.md](../PRD.md) - [TRD.md](../TRD.md) - [APP_FLOW.md](../APP_FLOW.md) - [BACKEND_SCHEMA.md](../BACKEND_SCHEMA.md)
+- Terms: [GLOSSARY.md](../GLOSSARY.md) - Decisions: `../decisions/`
 - Design: [DESIGN_BRIEF.md](../DESIGN_BRIEF.md) - [DESIGN.md](../DESIGN.md) - UI contract under `../design/patterns/` when ui: true

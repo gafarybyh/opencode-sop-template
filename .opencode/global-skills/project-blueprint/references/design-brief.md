@@ -56,6 +56,8 @@ problem, not a chosen answer.>
 ## 4. Target audience
 - **<Persona>** - <demographics, psychographics, what they need, context of use:
   device, environment, ability, language>. Link PRD personas rather than copy them.
+  - Evidence: <finding ID in DISCOVERY.md or a direct source> or `TBD` with the
+    validation plan.
 
 ## 5. Scope & constraints
 - In scope: <screens / surfaces / deliverables>
@@ -115,4 +117,5 @@ problem, not a chosen answer.>
 
 ## 15. Links
 - Upstream: [PRD.md](PRD.md) - Flow: [APP_FLOW.md](APP_FLOW.md)
+- Evidence: [DISCOVERY.md](DISCOVERY.md) - Terms: [GLOSSARY.md](GLOSSARY.md)
 - Downstream: [DESIGN.md](DESIGN.md) - Feature UI contracts under `design/patterns/` (when UI is in scope)

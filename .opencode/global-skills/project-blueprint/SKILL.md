@@ -1,8 +1,8 @@
 ---
 name: project-blueprint
-description: "Write pre-development docs for a project or feature under docs/. Default to one compact PRD, add a TRD/schema/plan tier only when the scope needs it, and add UI design contracts when UI is rendered. Use for a PRD, project spec, or 'buat blueprint project'. Use also when an agent needs a spec to implement from. Not for code review, implementation, or editing product docs outside a blueprint run."
+description: "Write pre-development docs for a project or feature under docs/. Default to one compact PRD, add a TRD/schema/plan tier only when the scope needs it, record hard-to-reverse decisions as ADRs, and add UI design contracts when UI is rendered. Use for a PRD, project spec, or 'buat blueprint project'. Use also when an agent needs a spec to implement from. Not for code review, implementation, or editing product docs outside a blueprint run."
 argument-hint: "<project or feature> | <compact / selected docs / full / continue>"
-version: 1.6.2
+version: 1.7.0
 metadata:
   opencode/slash: "true"
 ---
@@ -37,13 +37,17 @@ or doc is needed for this run.
 
 ```
 docs/
+|-- DISCOVERY.md                   # optional evidence for problem/users/baseline
 |-- PRD.md
+|-- GLOSSARY.md                    # optional canonical terms
 |-- TRD.md
-|-- APP_FLOW.md                     # optional
-|-- DESIGN_BRIEF.md                 # optional
-|-- DESIGN.md                       # executable UI contract; UI scope only
+|-- APP_FLOW.md                    # optional
+|-- DESIGN_BRIEF.md                # optional
+|-- DESIGN.md                      # executable UI contract; UI scope only
 |-- BACKEND_SCHEMA.md
-|-- IMPLEMENTATION_PLAN.md          # thin master index
+|-- IMPLEMENTATION_PLAN.md         # thin master index
+|-- decisions/
+|   `-- ADR-NNN-<slug>.md          # optional; one hard-to-reverse decision each
 |-- design/
 |   |-- patterns/
 |   |   `-- NN-<feature>.md         # feature UI contract; UI scope only
@@ -65,7 +69,18 @@ replaces a lower one. Do not write documents the tier does not ask for.
 | 1 - Spec | `PRD.md` | Default. Any small project or rough idea. |
 | 2 - Build | `TRD.md`, `BACKEND_SCHEMA.md` (when data exists), `IMPLEMENTATION_PLAN.md` plus feature/task files | Backend, data model, or more than eight tasks |
 | 3 - UI | `DESIGN.md`, `design/patterns/NN-<feature>.md` | Rendered UI |
-| Optional | `APP_FLOW.md`, `DESIGN_BRIEF.md` | The user asks for them, or another agent will consume flow/design intent on its own |
+| Optional | `DISCOVERY.md`, `GLOSSARY.md`, `decisions/ADR-NNN-*.md`, `APP_FLOW.md`, `DESIGN_BRIEF.md` | The user asks for them, or the evidence, shared terms, decisions, flow, or design intent need their own owner |
+
+Optional document triggers:
+
+- `DISCOVERY.md` - the problem, persona, or baseline needs evidence that will be
+  cited more than once, or the user asks how the problem was validated.
+- `GLOSSARY.md` - two or more documents share a domain term, or a synonym is likely.
+  A one-document project with no ambiguous terms omits it.
+- `decisions/ADR-NNN-*.md` - a choice is expensive to reverse, crosses teams, or
+  sets a constraint others must follow. A reversible local choice needs no ADR.
+- `APP_FLOW.md` - the journey outgrows a PRD section or another agent consumes it.
+- `DESIGN_BRIEF.md` - visual direction needs its own approval and references.
 
 When an optional document is absent, its facts need one owner:
 
@@ -73,31 +88,46 @@ When an optional document is absent, its facts need one owner:
   owns screen and state names. A UI contract only references them.
 - No `DESIGN_BRIEF.md`: root `DESIGN.md` owns the direction. Sec. 0 Header names
   the approver and Sec. 1 records the visual direction and success signal.
+- No `DISCOVERY.md`: the PRD problem and persona sections carry the evidence line
+  inline, or a dated `TBD` with the validation plan. Never leave the evidence with
+  no owner.
+- No `GLOSSARY.md`: the PRD owns the canonical term in its prose, and every other
+  document copies that spelling. The first time a second spelling appears, create
+  the glossary or treat it as a review defect.
+- No ADR: the TRD Sec. 6 records the chosen option, the rejected alternatives, and
+  why. The moment the decision becomes expensive to reverse, split it into an ADR.
 
 ## Document order
 
 Documents depend on each other; generate upstream first, then link down.
 
 ```
-PRD (what & why)
- `--- TRD (how, technically)
-     |--- APP_FLOW (user journey)
-     |--- DESIGN_BRIEF (visual direction)
-     `--- BACKEND_SCHEMA (data model)
-         `--- IMPLEMENTATION_PLAN (execution: master + features + tasks)
+DISCOVERY (evidence)                  # optional
+ `--- PRD (what & why)
+      |--- GLOSSARY (canonical terms)  # optional, links every owner
+      `--- TRD (how, technically)
+          |--- ADR (one decision each)  # optional, immutable
+          |--- APP_FLOW (user journey)
+          |--- DESIGN_BRIEF (visual direction)
+          `--- BACKEND_SCHEMA (data model)
+              `--- IMPLEMENTATION_PLAN (execution: master + features + tasks)
 ```
 
 | # | Document | Answers | Template |
 |---|---|---|---|
+| 0 | Discovery (optional) | What evidence supports the problem and users? | `references/discovery.md` |
 | 1 | PRD | What and why | `references/prd.md` |
+| 1b | Glossary (optional) | What is the one word for this term? | `references/glossary.md` |
 | 2 | TRD | How, technically | `references/trd.md` |
+| 2b | ADR (optional) | Why this hard-to-reverse choice? | `references/adr.md` |
 | 3 | App Flow (optional) | The user's journey | `references/app-flow.md` |
 | 4 | Design Brief (optional) | Visual direction | `references/design-brief.md` |
 | 5 | Backend Schema | The data model | `references/backend-schema.md` |
 | 6 | Implementation Plan | Order of execution | `references/implementation-plan.md`, `references/feature.md`, `references/task.md` |
 
 Load only the template(s) for the document(s) in the current tier. Never load every
-template at once.
+template at once. The glossary and ADR templates are loaded only when those
+artifacts are in scope.
 
 ## UI scope routing
 
@@ -129,14 +159,19 @@ structure-defining decision, and never stalls on trivia.
   writing that document and **wait**; do not pick a default for a BLOCKING question.
   Examples: data store / DB engine, auth model, payment gateway (real vs placeholder),
   money format, whether shoppers have accounts, core entities, whether the API is
-  REST/GraphQL. Writing past a BLOCKING question means you are inventing structure.
+  REST/GraphQL, and the canonical name of a core entity when it would rename a
+  table, column, or endpoint. Writing past a BLOCKING question means you are
+  inventing structure.
   For UI scope, BLOCKING examples include the authoritative design-system location,
   target platform/browser policy, accessibility standard, required component library,
   and visual direction/approver for a new identity. Do not ask these for a PRD with
   no UI dependency.
 - **OPTIONAL** - everything else. Do not stop for it. Use a confirmed default,
   label a proposed default as an assumption, or record `TBD` with the question.
-  OPTIONAL questions never block a document.
+  OPTIONAL questions never block a document. A term spelling that does not change
+  a stored field or endpoint is OPTIONAL: pick the clearer word, record it in
+  `GLOSSARY.md`, and let review challenge it. A missing piece of evidence is also
+  OPTIONAL: write a dated `TBD` with the validation plan instead of stalling.
 - **When unsure, default to OPTIONAL.** Only escalate to BLOCKING when two plausible
   answers would produce materially different documents that are expensive to unwind.
 - **State the classification when you ask**, e.g. "BLOCKING: which DB?" vs
@@ -175,17 +210,26 @@ and keep the behaviour; state the substitution once in the report.
 
 ## Workflow
 
-1. **Ground first.** List `docs/`. If a document already exists, read it and
-   extend it - never overwrite silently. Ask before replacing anything.
+1. **Ground first.** List `docs/`, `docs/decisions/`, and any `DISCOVERY.md` or
+   `GLOSSARY.md`. If a document already exists, read it and extend it - never
+   overwrite silently. Ask before replacing anything.
 2. **Scope the run.** Use the requested mode or default to Compact. Determine
-   whether rendered UI is in scope and select the smallest UI routing row that
-   fits. Ask only unanswered questions that matter to the requested docs, up to
-   4 at once. Mark each **BLOCKING** or **OPTIONAL** and attach a recommendation
-   and 1-2 alternatives. Wait for blocking answers before writing the affected
-   document. Do not ask about DB, auth, API, or design choices for documents that
-   do not depend on them.
+   whether rendered UI, discovery evidence, shared terms, or a hard-to-reverse
+   decision is in scope, and select the smallest routing row that fits. Ask only
+   unanswered questions that matter to the requested docs, up to 4 at once. Mark
+   each **BLOCKING** or **OPTIONAL** and attach a recommendation and 1-2
+   alternatives. Wait for blocking answers before writing the affected document.
+   Do not ask about DB, auth, API, or design choices for documents that do not
+   depend on them.
 3. **Write the selected docs upstream -> downstream.** Keep unapproved choices
-   as proposals, not facts. For web, record supported devices in the PRD. When UI
+   as proposals, not facts. Cite evidence for every problem, persona, and baseline
+   claim; a `TBD` carries a validation method, owner, and date. When a
+   hard-to-reverse choice is made, write an ADR under `decisions/` and link it from
+   TRD Sec. 6 and Sec. 12 instead of burying it in prose. Every FR names a
+   `Verify by` method, and TRD Sec. 10 states the test strategy that executes it.
+   Every PRD metric target names a guardrail. Canonical terms live in
+   `GLOSSARY.md` when it exists, and every document uses that spelling. For web,
+   record supported devices in the PRD. When UI
    is in scope, new UI features and `ui: true` specs create or update full root
    `docs/DESIGN.md` and applicable feature UI contracts before implementation
    tasks. Task-only small changes reuse approved patterns, record their delta in
@@ -201,7 +245,9 @@ and keep the behaviour; state the substitution once in the report.
 4. **Split the plan when requested.** The master is an index; features and tasks
    each get their own files. Do not add a plan to a compact PRD.
 5. **Cross-link, do not duplicate.** Use relative links to actual relevant files
-   that exist at verification time. Treat links in reference templates as examples;
+   that exist at verification time. Link the glossary from every document that
+   uses a shared term, and link each ADR from the TRD decision that it records.
+   Treat links in reference templates as examples;
    omit them when targets are out of scope. Do not invent IDs for missing docs.
    Reuse requirement IDs or stable links from their owning doc in features,
    tasks, and acceptance evidence. Verify inherited names and formats manually
@@ -233,13 +279,27 @@ and keep the behaviour; state the substitution once in the report.
 ## Rules
 
 - **One source of truth per fact.** The PRD owns what/why; the TRD owns technical
-  decisions; the schema owns the data model. Never restate a fact in a second
-  file - link to it. `DESIGN_BRIEF.md` owns design intent; root `DESIGN.md` owns
-  executable visual rules; actual token/component sources own their values/APIs;
-  App Flow owns behavior/state definitions (or the PRD `Flow and states` section
-  when App Flow is absent); UI contract frontmatter owns the
+  decisions; the schema owns the data model; the glossary owns the canonical word;
+  an ADR owns one decision and is never rewritten. Never restate a fact in a
+  second file - link to it. `DESIGN_BRIEF.md` owns design intent; root `DESIGN.md`
+  owns executable visual rules; actual token/component sources own their
+  values/APIs; App Flow owns behavior/state definitions (or the PRD `Flow and
+  states` section when App Flow is absent); UI contract frontmatter owns the
   render matrix and only references those state definitions; feature UI contracts
   own feature-specific visual application.
+- **Terms have one owner.** One spelling per term, recorded in `GLOSSARY.md` when
+  it exists. A synonym is a defect in the document that used it, not a style choice.
+- **Decisions are records.** A hard-to-reverse choice gets an ADR with context,
+  decision, consequences, and rejected alternatives. Accepted ADRs are immutable;
+  a changed decision is a new ADR that supersedes the old one.
+- **Evidence before assertion.** A problem, persona, or baseline cites a source,
+  date, and sample, or carries a dated `TBD` with the validation plan. An
+  unevidenced claim is a hypothesis and must be labelled as one.
+- **Every requirement is verifiable.** Each FR names `test`, `inspection`,
+  `analysis`, or `demonstration` in `Verify by`, and TRD Sec. 10 explains how that
+  method runs. A requirement with no verification method is a wish.
+- **Guardrails protect metrics.** Every success target names what must not
+  regress, and every guardrail has an owner and a monitoring check.
 - **Reuse before invent.** Inspect approved tokens, components, and patterns before
   creating UI. New tokens, dependencies, component forks, and visual exceptions
   need a documented gap and the named approver; agents cannot approve themselves.
@@ -293,6 +353,15 @@ Every requested document exists under `docs/`, with valid links and no unresolve
 BLOCKING questions for the agreed scope. Split the implementation plan only when
 it is in scope. All applicable checks pass or have an explicitly user-accepted
 waiver; N/A always needs a reason. Report paths, evidence, and the next action.
+When in scope, the evidence, glossary, and decision records are complete:
+
+- Every problem, persona, and baseline claim cites evidence or a dated `TBD`
+  validation plan.
+- Every shared term appears once in `GLOSSARY.md`; no document uses a synonym.
+- Every hard-to-reverse decision has an accepted ADR, linked from the TRD.
+- Every FR names a `Verify by` method; the TRD test strategy covers every NFR and
+  every PRD guardrail has a monitoring check.
+
 For UI scope, design-ready additionally requires authoritative sources, concrete
 viewports/state references, and no open BLOCKING design question. New UI features
 and `ui: true` specs require full root `DESIGN.md` plus feature UI contracts.

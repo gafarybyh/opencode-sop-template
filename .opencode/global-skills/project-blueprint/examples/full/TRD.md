@@ -29,12 +29,12 @@ storage. Detailed tables live in the schema document; build order lives in the p
 - Constraints inherited from the PRD: WCAG 2.2 AA, responsive from 360px.
 
 ## 3. Functional requirements
-| ID | Requirement | Traces to (PRD) | Priority (MoSCoW) | Acceptance |
-|---|---|---|---|---|
-| FR1 | Create an order with name, item, quantity, price, and pickup slot (HH:MM) | US1 | Must | POST returns 201 with the stored order |
-| FR2 | Flip an order between unpaid and paid | US2 | Must | PATCH returns the new status and the row shows it |
-| FR3 | Compute the unpaid total per market day | US3 | Should | GET /orders/day-total?market_day_id={id} equals the sum of unpaid orders |
-| FR4 | Snapshot the manually entered unit price at creation | US1, REQ-PRICE-001 | Must | Editing a price later leaves existing orders unchanged |
+| ID | Requirement | Traces to (PRD) | Priority (MoSCoW) | Acceptance | Verify by |
+|---|---|---|---|---|---|
+| FR1 | Create an order with name, item, quantity, price, and pickup slot (HH:MM) | US1 | Must | POST returns 201 with the stored order | integration test |
+| FR2 | Flip an order between unpaid and paid | US2 | Must | PATCH returns the new status and the row shows it | integration test |
+| FR3 | Compute the unpaid total per market day | US3 | Should | GET /orders/day-total?market_day_id={id} equals the sum of unpaid orders | unit + integration test |
+| FR4 | Snapshot the manually entered unit price at creation | US1, REQ-PRICE-001 | Must | Editing a price later leaves existing orders unchanged | unit test |
 
 ## 4. Non-functional requirements (numbers required)
 | Area | Requirement | Target |
@@ -46,6 +46,7 @@ storage. Detailed tables live in the schema document; build order lives in the p
 | Security | Auth posture in P1 | device-local data, no accounts |
 | Accessibility | Standard | WCAG 2.2 AA |
 | Maintainability | Unit coverage on order rules | >= 80% lines |
+| Cost | Infra and vendor spend per month | <= USD 25 at P1 volume |
 
 - These targets are engineering commitments set in this document for P1, not PRD
   facts; if one must change, change it here and inform the product lead. The LCP and
@@ -76,6 +77,12 @@ flowchart LR
 - TypeScript, Vite, Fastify, PostgreSQL 16.
 - Rejected: server-side rendering (no SEO need), a document store (totals and price
   rules are relational).
+- Localization: Indonesian and English UI copy; IDR currency, no minor unit.
+- Time and locale: timestamps stored in UTC, displayed in Asia/Jakarta; dates use
+  `12 March 2026`, numbers use the locale format.
+- Chosen: local-first sync; rejected: server-authoritative sync, which needs a
+  connection at the stall. The trade-off is recorded in
+  [ADR-001](decisions/ADR-001-local-first-sync.md).
 
 ## 7. Data design (high level)
 - Relational store; the order is the only aggregate in P1.
@@ -94,28 +101,65 @@ flowchart LR
 | GET /orders/day-total?market_day_id={id} | REST | none in P1 | 60 rpm/device | read-only unpaid sum for the selected market day |
 
 - External dependencies: none in P1.
+- API contract: `openapi.yaml` is finalized before review; additive changes only in
+  P1, with a two-week deprecation note for any removal.
+- Versioning: unversioned path in P1; a breaking change moves to `/v2`.
+- Error model: `{ error: { code, message, correlationId } }`; stable codes, no
+  stack trace or customer name in the body.
+- Idempotency: `Idempotency-Key` required on POST /orders, 24-hour window.
+- Pagination: cursor by `created_at, id`; default 50, max 200; no offset in P1.
+- Timeouts and retries: client 10 s timeout, two retries with jitter; server writes
+  one row per idempotency key.
 
 ## 9. Security & compliance
-- Threat model: shared market device; no accounts in P1.
+- Threat model: STRIDE over the client-API-database data flow; the shared market
+  device and the offline cache are the trust boundaries.
 - Data sensitivity: customer name is PII; customer phone is out of scope in P1.
+- Privacy: no accounts and no analytics identifier in P1, so no DPIA is required;
+  revisit when customer phone or accounts are added.
 - Controls: input validation, output encoding, HTTPS only, no PII in logs.
 - Secrets management: environment variables, rotated by the maintainer.
 
-## 10. Observability
+## 10. Verification and test strategy
+
+| Level | Scope | Tool / method | Environment | Gate | Owner |
+|---|---|---|---|---|---|
+| Unit | Order rules, price snapshot, day-total sum | Vitest | local + CI | >= 80% lines on order rules | Frontend lead |
+| Integration | POST, PATCH, GET contracts and idempotency | Vitest + Testcontainers | CI + staging | every FR contract passes | Backend lead |
+| End-to-end | add order, mark paid, read total | Playwright | staging | the three happy paths pass | Frontend lead |
+| Accessibility | keyboard, screen reader, contrast, reflow at 320px | axe + manual VoiceOver/TalkBack | staging | no blocker; manual pass recorded | Engineering lead |
+| Performance | p95 LCP < 2.5 s on 3G, edit latency < 300 ms | Lighthouse CI + API timing | staging | both thresholds hold for three runs | Engineering lead |
+| Security | input validation, secrets, dependency scan | OWASP ZAP baseline + npm audit | CI + staging | no high finding; no secret in the bundle | Backend lead |
+| Migration | 0002 apply, rollback, restore | staging rehearsal | staging | restore proof recorded before go-live | Backend lead |
+
+- Test data: seeded market day plus 200 synthetic orders; no real customer name in
+  fixtures; reset by re-running the seed.
+- Flake policy: one retry for the network suite, quarantine after two failures, owner
+  is the suite owner.
+- Evidence: CI logs and the staging run link are attached to the feature task.
+- Manual checks: keyboard, screen reader, and the 320px reflow are recorded at P1 exit.
+- Out of scope: load beyond 200 orders per market day; revisit if capacity changes.
+
+## 11. Observability
 - Logging: request id, route, status, latency; never customer name.
 - Metrics: sync error rate, p95 latency, orders created per day.
 - Analytics: order_created and order_paid events carry order id and market_day_id
   with no customer PII.
+- Guardrails: order edit latency p95 < 300 ms and an unpaid-handover warning is
+  reviewed at each phase exit.
 - Alerting: sync error rate above 2% for 10 minutes pages the maintainer.
 
-## 11. Deployment, migration & rollout
+## 12. Deployment, migration & rollout
 - Environments: local, staging, production.
 - Migration strategy: forward-only migrations; expand-then-contract for destructive
   changes.
 - Rollout: single deploy; rollback by redeploying the previous build.
 - Smoke checks: create an order and read the day total.
+- Significant decisions: [ADR-001](decisions/ADR-001-local-first-sync.md) - see the
+  ADR for status and consequences; a later sync change supersedes it rather than
+  editing it.
 
-## 12. Assumptions, dependencies & technical risks
+## 13. Assumptions, dependencies & technical risks
 - Assumption: one baker per device and per instance (default if wrong: add baker
   identity, auth, and a schema discriminator before P1).
 - **Technical risks**
@@ -124,16 +168,22 @@ flowchart LR
   | Offline edits conflict | med | med | last write wins with a visible sync warning |
   | Day total drifts from rows | low | high | recompute the total from rows on each read |
 
-## 13. Open questions
+## 14. Open questions
 | # | Question | Owner | Needed by |
 |---|---|---|---|
 | - | No technical open questions; Q1 stays owned by PRD Sec. 11 | - | - |
 
-## 14. Acceptance / Definition of Done (technical)
+## 15. Acceptance / Definition of Done (technical)
 - [ ] Every Must FR meets its acceptance and has a test.
+- [ ] Every FR names a Verify by method and the test strategy covers every NFR.
 - [ ] Every NFR target is measurable and has a check.
+- [ ] Every PRD guardrail has a monitoring check.
+- [ ] ADR-001 is accepted and linked from Sec. 6 and Sec. 12.
 - [ ] No PII in logs, verified on staging.
+- [ ] Rollout and rollback exercised in staging.
 
-## 15. Links
+## 16. Links
 - Upstream: [PRD.md](PRD.md) - Data model: [BACKEND_SCHEMA.md](BACKEND_SCHEMA.md)
 - Flow: [APP_FLOW.md](APP_FLOW.md) - Plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
+- Evidence: [DISCOVERY.md](DISCOVERY.md) - Terms: [GLOSSARY.md](GLOSSARY.md)
+- Decisions: [ADR-001](decisions/ADR-001-local-first-sync.md)

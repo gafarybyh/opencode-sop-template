@@ -57,6 +57,7 @@ Success signal: <what a reviewer looks at to judge that direction was met>.
 | Page patterns | <existing approved patterns> | <name> |
 | Brand assets | <approved asset source> | <name> |
 | Browser support | <project policy> | <name> |
+| Terms and labels | [GLOSSARY.md](GLOSSARY.md) | <name> |
 
 If an authoritative source does not exist, mark it `TBD` and create an explicit
 decision or implementation task. Do not invent token values or component APIs.
@@ -215,3 +216,4 @@ component needs a documented gap, owner, states, and reuse boundary.
 ## 11. Links
 - Direction: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - Flow: [APP_FLOW.md](APP_FLOW.md)
 - Technical constraints: [TRD.md](TRD.md) - Plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
+- Terms: [GLOSSARY.md](GLOSSARY.md) - Evidence: [DISCOVERY.md](DISCOVERY.md)

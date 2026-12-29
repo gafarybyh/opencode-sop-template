@@ -30,6 +30,8 @@ verify: <command that proves done>
 ## 2. Context
 - Why: <link the feature requirement this serves; reuse its ID or stable link>
 - Preconditions: <what must be true before starting>
+- Ready when: acceptance, dependency, test level, and evidence artifact are agreed,
+  and no BLOCKING question is open.
 - Contract / integration owner, if applicable: <link to agreed contract; owner>
 - UI contract / pattern: <link the applicable feature UI contract or existing
   approved pattern for UI work; otherwise N/A>
@@ -42,9 +44,11 @@ verify: <command that proves done>
    when present or required by a `ui: true` feature; task-only small changes
    record their delta and current capability-specific `modern-web-guidance`
    results in this task instead of creating a minimal root document.
-4. List reused components and proposed exceptions before editing; do not implement
+4. Confirm the test level from the TRD test strategy (Sec. 10) and the evidence
+   artifact this task must produce before editing.
+5. List reused components and proposed exceptions before editing; do not implement
    an unapproved exception.
-5. Render every declared viewport/state and capture the required evidence.
+6. Render every declared viewport/state and capture the required evidence.
 
 ## 4. Files touched
 - create: <paths>
@@ -75,5 +79,6 @@ Conditions that can fail - a tester accepts or rejects without asking the author
 - Feature (two levels up): [../../NN-<feature>.md](../../NN-<feature>.md)
 - Root docs sit three levels up from here: `../../../PRD.md`, `../../../TRD.md`,
   `../../../APP_FLOW.md`, `../../../DESIGN_BRIEF.md`, `../../../DESIGN.md`,
-  `../../../BACKEND_SCHEMA.md`.
+  `../../../BACKEND_SCHEMA.md`, `../../../GLOSSARY.md`.
 - UI contract: `../../../design/patterns/NN-<feature>.md` when ui: true.
+- Decisions: `../../../decisions/` when this task implements an ADR.

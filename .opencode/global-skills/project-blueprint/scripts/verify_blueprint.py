@@ -9,8 +9,9 @@ so the semantic pass in references/verification.md is fast.
 Mechanical scope: encoding (BOM, invalid UTF-8, typographic punctuation), links
 (fenced blocks skipped, titles and <angle> targets handled), plan/feature/task size
 and naming, frontmatter keys, header consistency, open BLOCKING markers in core and
-generated docs, UI contract metadata/sections, orphan UI contracts, and US/FR/REQ/Q
-traceability.
+generated docs, UI contract metadata/sections, orphan UI contracts, PRD guardrails
+and evidence, TRD Verify by and test strategy, API contract fields, glossary and ADR
+structure, and US/FR/REQ/Q traceability.
 
 Usage:
     python verify_blueprint.py [docs_dir]            # default: docs
@@ -72,8 +73,12 @@ VERSION_INLINE = re.compile(r"Version\s+(v[0-9][0-9A-Za-z.\-]*)")
 CORE_DOCS = {
     "PRD.md", "TRD.md", "APP_FLOW.md", "DESIGN_BRIEF.md",
     "BACKEND_SCHEMA.md", "IMPLEMENTATION_PLAN.md", "DESIGN.md",
+    "GLOSSARY.md", "DISCOVERY.md",
 }
-BLOCKING_PREFIXES = ("implementations/", "design/patterns/", "schema/")
+BLOCKING_PREFIXES = ("implementations/", "design/patterns/", "schema/", "decisions/")
+ADR_KEYS = ["id", "title", "status", "date", "deciders"]
+ADR_STATUSES = {"proposed", "accepted", "rejected", "deprecated", "superseded"}
+VERIFY_METHODS = {"test", "inspection", "analysis", "demonstration"}
 
 fails = []
 warns = []
@@ -364,6 +369,236 @@ def section_body(text, heading):
     rest = text[match.end():]
     next_heading = re.search(r"(?m)^##\s", rest)
     return rest[:next_heading.start()] if next_heading else rest
+
+
+def section_match(text, pattern):
+    """Body of the first heading matching a regex, or None when absent."""
+    match = re.search(r"(?m)^" + pattern + r"\s*$", text, re.I)
+    if not match:
+        return None
+    rest = text[match.end():]
+    next_heading = re.search(r"(?m)^##\s", rest)
+    return rest[:next_heading.start()] if next_heading else rest
+
+
+def split_table_row(line):
+    cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+    return cells if cells else []
+
+
+def first_table(text):
+    """Return (header_cells, data_rows) for the first Markdown table, or (None, [])."""
+    lines = text.splitlines()
+    header = None
+    rows = []
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            if header is not None:
+                break
+            continue
+        cells = split_table_row(stripped)
+        if header is None:
+            header = cells
+            continue
+        if all(re.match(r"^:?-{3,}:?$", cell.replace(" ", "")) for cell in cells):
+            continue
+        rows.append(cells)
+    return header, rows
+
+
+def column_index(header, name):
+    for index, cell in enumerate(header or []):
+        if name.lower() in cell.lower():
+            return index
+    return None
+
+
+def check_prd_contract(root, files):
+    """Metric guardrails and evidence line for a generated PRD."""
+    path = os.path.join(root, "PRD.md")
+    if not os.path.isfile(path):
+        return
+    rel = "PRD.md"
+    text = read_text(path)[0]
+
+    metrics = section_match(text, r"##\s*3\.\s*Goals\s*&\s*success\s*metrics")
+    if metrics is not None:
+        header, rows = first_table(metrics)
+        guard = column_index(header, "guardrail")
+        if guard is None:
+            fail("[PRD-GUARDRAIL] %s Sec. 3 metrics table needs a Guardrail column" % rel)
+        else:
+            for row in rows:
+                if guard >= len(row) or not row[guard].strip():
+                    fail("[PRD-GUARDRAIL] %s Sec. 3 has a metric row with no guardrail "
+                         "(use none (new) when the product is new)" % rel)
+                    break
+
+    problem = section_match(text, r"##\s*2\.\s*Problem\s+statement")
+    if problem is not None and "evidence" not in problem.lower():
+        fail("[PRD-EVIDENCE] %s Sec. 2 needs an Evidence line (source, date, sample) "
+             "or TBD with a validation plan" % rel)
+
+    compact = section_match(text, r"##\s*Goal\s+and\s+users")
+    if compact is not None:
+        low = compact.lower()
+        if "evidence" not in low:
+            fail("[PRD-EVIDENCE] %s Goal and users needs an Evidence line or TBD with a "
+                 "validation plan" % rel)
+        if "guardrail" not in low:
+            fail("[PRD-GUARDRAIL] %s Goal and users needs a guardrail metric" % rel)
+
+
+def check_trd_contract(root, files):
+    """Verify method per FR, a test strategy, and the API contract essentials."""
+    path = os.path.join(root, "TRD.md")
+    if not os.path.isfile(path):
+        return
+    rel = "TRD.md"
+    text = read_text(path)[0]
+
+    functional = section_match(text, r"##\s*3\.\s*Functional\s+requirements")
+    if functional is not None:
+        header, rows = first_table(functional)
+        verify = column_index(header, "verify")
+        if verify is None:
+            fail("[TRD-VERIFY] %s Sec. 3 needs a Verify by column" % rel)
+        else:
+            for row in rows:
+                value = row[verify].lower() if verify < len(row) else ""
+                if not any(method in value for method in VERIFY_METHODS):
+                    fail("[TRD-VERIFY] %s Sec. 3 has an FR with no Verify by method "
+                         "(test, inspection, analysis, demonstration)" % rel)
+                    break
+
+        strategy = section_match(text, r"##\s*\d+\.\s*(?:Verification\s+and\s+)?Test\s+strategy")
+        if strategy is None:
+            fail("[TRD-TEST] %s has functional requirements but no numbered test "
+                 "strategy section" % rel)
+        else:
+            header, rows = first_table(strategy)
+            if column_index(header, "level") is None or column_index(header, "gate") is None:
+                fail("[TRD-TEST] %s test strategy needs a Level and Gate table" % rel)
+            low = strategy.lower()
+            for area in ("accessibility", "performance", "security", "migration"):
+                if area not in low:
+                    fail("[TRD-TEST] %s test strategy does not cover %s" % (rel, area))
+
+    interfaces = section_match(text, r"##\s*8\.\s*Interfaces[^\n]*")
+    if interfaces is not None:
+        low = interfaces.lower()
+        for token, label in (("error model", "error model"),
+                             ("versioning", "versioning"),
+                             ("idempotency", "idempotency"),
+                             ("pagination", "pagination")):
+            if token not in low:
+                fail("[TRD-API] %s Sec. 8 does not state the %s policy" % (rel, label))
+
+
+def check_glossary(root, files):
+    path = os.path.join(root, "GLOSSARY.md")
+    if not os.path.isfile(path):
+        return
+    rel = "GLOSSARY.md"
+    text = read_text(path)[0]
+    if count_lines(path) > 200:
+        warn("[SIZE] %s is over 200 lines; split by domain" % rel)
+    header, rows = first_table(text)
+    if header is None:
+        fail("[GLOSSARY] %s has no terms table" % rel)
+        return
+    term = column_index(header, "term")
+    definition = column_index(header, "definition")
+    source = column_index(header, "source")
+    if term is None or definition is None or source is None:
+        fail("[GLOSSARY] %s terms table needs Term, Definition, and Source columns" % rel)
+        return
+    seen = {}
+    for row in rows:
+        name = row[term].strip() if term < len(row) else ""
+        if not name or name.lower() in ("term", "-"):
+            continue
+        key = re.sub(r"\s+", " ", name.lower())
+        if key in seen:
+            fail("[GLOSSARY] %s defines '%s' more than once" % (rel, name))
+        seen[key] = row
+        if definition >= len(row) or not row[definition].strip():
+            fail("[GLOSSARY] %s term '%s' has no definition" % (rel, name))
+        if source >= len(row) or not row[source].strip():
+            fail("[GLOSSARY] %s term '%s' has no source of truth" % (rel, name))
+
+
+def check_adrs(root, files):
+    decision_dir = os.path.join(root, "decisions")
+    if not os.path.isdir(decision_dir):
+        return
+    for name in sorted(os.listdir(decision_dir)):
+        if not name.lower().endswith(".md"):
+            continue
+        path = os.path.join(decision_dir, name)
+        rel = "decisions/" + name
+        if not re.match(r"^ADR-\d{3}-[a-z0-9-]+\.md$", name):
+            fail("[ADR] %s must be named ADR-NNN-<slug>.md" % rel)
+        text, _ = read_text(path)
+        if count_lines(path) > 120:
+            warn("[SIZE] %s is over 120 lines; an ADR is one page" % rel)
+        fm = parse_frontmatter(text)
+        if fm is None:
+            fail("[ADR] %s has no frontmatter" % rel)
+            continue
+        missing = [key + ":" for key in ADR_KEYS if frontmatter_value(fm, key) is None]
+        if missing:
+            fail("[ADR] %s missing keys: %s" % (rel, ", ".join(missing)))
+            continue
+        adr_id = frontmatter_value(fm, "id")
+        match = re.match(r"^(ADR-\d{3})-", name)
+        if match and adr_id != match.group(1):
+            fail("[ADR] %s id %s does not match the file name" % (rel, adr_id))
+        status = frontmatter_value(fm, "status").lower()
+        if status not in ADR_STATUSES:
+            fail("[ADR] %s status must be one of %s" % (rel, ", ".join(sorted(ADR_STATUSES))))
+        if status == "accepted" and not frontmatter_value(fm, "deciders"):
+            fail("[ADR] %s is accepted but names no deciders" % rel)
+        if status == "superseded" and not frontmatter_value(fm, "superseded-by"):
+            fail("[ADR] %s is superseded but names no replacement" % rel)
+        for heading, label in ((r"##\s*Context", "Context"),
+                               (r"##\s*Decision", "Decision"),
+                               (r"##\s*Consequences", "Consequences")):
+            if section_match(text, heading) is None:
+                fail("[ADR] %s needs a %s section" % (rel, label))
+
+
+def check_optional_links(root, files):
+    """Warn when an optional artifact exists but no core document points at it."""
+    glossary = os.path.join(root, "GLOSSARY.md")
+    if os.path.isfile(glossary):
+        for name in ("PRD.md", "TRD.md"):
+            path = os.path.join(root, name)
+            if os.path.isfile(path) and "GLOSSARY.md" not in read_text(path)[0]:
+                warn("[GLOSSARY-LINK] %s exists but %s does not link it" % ("GLOSSARY.md", name))
+    decision_dir = os.path.join(root, "decisions")
+    if os.path.isdir(decision_dir) and any(name.endswith(".md") for name in os.listdir(decision_dir)):
+        path = os.path.join(root, "TRD.md")
+        if os.path.isfile(path):
+            text = read_text(path)[0]
+            if "decisions/" not in text and "ADR-" not in text:
+                warn("[ADR-LINK] decisions/ has records but TRD.md links none")
+
+
+def check_discovery(root, files):
+    path = os.path.join(root, "DISCOVERY.md")
+    if not os.path.isfile(path):
+        return
+    rel = "DISCOVERY.md"
+    if count_lines(path) > 300:
+        warn("[SIZE] %s is over 300 lines; split by study" % rel)
+    text = read_text(path)[0]
+    low = text.lower()
+    if "confidence" not in low:
+        fail("[DISCOVERY] %s needs a confidence level per finding" % rel)
+    if "evidence" not in low:
+        fail("[DISCOVERY] %s needs an evidence source per finding" % rel)
 
 
 def has_evidence_content(text):
@@ -857,6 +1092,12 @@ def main():
     check_structure(root, files)
     check_headers(root, files)
     check_blocking(root, files)
+    check_prd_contract(root, files)
+    check_trd_contract(root, files)
+    check_glossary(root, files)
+    check_adrs(root, files)
+    check_discovery(root, files)
+    check_optional_links(root, files)
     check_id_origin(root, files)
     check_requirements(root, files)
 

@@ -35,9 +35,11 @@ Run it every time; a blueprint is not done until this gate passes.
 
 The script checks file presence (with `--file`), links to files, encoding, plan and
 feature/task size, naming, frontmatter, header consistency, open BLOCKING markers in
-the core and generated docs, UI contract metadata/sections, orphan UI contracts, and
-US/FR/REQ/Q traceability. It does not judge visual quality or semantics. Headings in
-link fragments, Mermaid, and sections 3-8 and 10 stay manual.
+the core and generated docs, UI contract metadata/sections, orphan UI contracts,
+PRD guardrail and evidence lines, TRD `Verify by` and test strategy sections, API
+contract fields, glossary structure, ADR structure, and US/FR/REQ/Q traceability.
+It does not judge visual quality or semantics. Headings in link fragments, Mermaid,
+and sections 3-8 and 10-11 stay manual.
 
 ---
 
@@ -51,6 +53,16 @@ link fragments, Mermaid, and sections 3-8 and 10 stay manual.
       owner, priority, estimate, ui`; `ui-contract` is required when `ui: true`.
 - [ ] Every task file has all 7 frontmatter keys incl. a non-empty `verify`.
 - [ ] Size limits: feature <= 200 lines, task <= 100 lines (past that, split).
+- [ ] `GLOSSARY.md`, when present, has one table with `Term`, `Definition`, and
+      `Source` columns; no term appears twice; every source link resolves.
+- [ ] Every ADR under `decisions/` follows `ADR-NNN-<slug>.md`, carries `id`,
+      `title`, `status`, `date`, and `deciders`, and has `Context`, `Decision`,
+      and `Consequences` sections. An accepted ADR has named deciders; a
+      superseded ADR names its replacement.
+- [ ] `DISCOVERY.md`, when present, separates observation from inference and gives
+      every finding an evidence source and a confidence level.
+- [ ] Size limits: ADR <= 120 lines (warn), glossary <= 200 lines (warn),
+      discovery <= 300 lines (warn). Past that, split by decision, domain, or study.
 
 ## 2. Mechanical
 
@@ -75,6 +87,17 @@ Most of this section is automated; run the script and read its report.
 - [ ] Every Mermaid block uses a stable type (`flowchart`, `sequenceDiagram`,
       `erDiagram`, `stateDiagram-v2`, `journey`) and is labelled a derived view.
 - [ ] Generated UI contracts point to root `DESIGN.md`, not `design/DESIGN.md`.
+- [ ] The PRD Sec. 3 metrics table has a `Guardrail` column and every row names a
+      guardrail or `none (new)`; a target with no guardrail is an unmanaged metric.
+- [ ] The PRD Sec. 2 problem statement carries an `Evidence` line; the compact PRD
+      carries `Evidence` and `Guardrail` lines under `Goal and users`.
+- [ ] Every FR row in TRD Sec. 3 has a `Verify by` cell with `test`, `inspection`,
+      `analysis`, or `demonstration`, and a TRD with functional requirements has a
+      numbered verification/test strategy section with a `Level` and `Gate` table.
+- [ ] TRD Sec. 8 names the API error model, versioning, idempotency, and pagination
+      policy, or marks an interface `N/A` with a reason.
+- [ ] `GLOSSARY.md` and `decisions/` exist only when terms or hard-to-reverse
+      decisions need an owner; no filler document is created.
 - [ ] A feature with `ui: true` has a non-empty docs-root relative `ui-contract` path,
       and every pattern under `design/patterns/` is referenced by a checked feature
       (an unreferenced contract is a warning).
@@ -97,6 +120,15 @@ functional requirement that the upstream doc never defines.
       `FRx` inside a fenced code block is an example, not a reference.
 - [ ] **Every `FRx` referenced anywhere exists in TRD Sec. 3.** List orphans
       (e.g. a feature citing FR10 when the TRD stops at FR9).
+- [ ] Every FR names a verification method in `Verify by`, and every Must FR maps
+      to a test level in the TRD test strategy. An FR with no method is unverified.
+- [ ] Requirement lint: one actor, one behavior, one outcome per row; no "and/or"
+      bundle that the acceptance does not cover; no vague qualifier ("fast",
+      "user-friendly", "etc."), no solution detail that belongs in the schema, and a
+      priority on every row. Rewrite a failing row; do not waive it.
+- [ ] Optional EARS form when prose hides the trigger: "When <trigger>, the <system>
+      shall <response>." Use it for a conditional behavior; Given/When/Then
+      acceptance is enough for an ordinary story.
 - [ ] **Every stable `REQ-*` reference points to one canonical definition.** The
       verifier recognizes uppercase alphanumeric segments separated by hyphens
       (e.g. `REQ-AUTH-001`), defined in `PRD.md` or `TRD.md` as a bold bullet
@@ -133,6 +165,12 @@ The skill's core rule is "one source of truth per fact". Verify it, do not assum
 - [ ] Enum/status values are identical everywhere they appear (e.g. `pending_payment`
       in PRD/TRD vs `Pending`/`pending` in schema/API is a FAIL until reconciled to one
       canonical spelling).
+- [ ] Every shared domain term has one spelling. `GLOSSARY.md`, when present, is the
+      only owner of the word; a document that uses an alias listed as forbidden is a
+      FAIL, not a style note.
+- [ ] An accepted ADR is not contradicted by the TRD, the schema, or a task. A
+      changed decision appears as a new ADR that supersedes the old one; editing an
+      accepted ADR's decision is a FAIL.
 
 ## 5. Data-model coverage
 
@@ -155,9 +193,13 @@ stall or lose information.
 - [ ] Every number in a metric, NFR, or success criterion traces to the PRD/TRD, or is
       `TBD` with the question to ask. Any hard figure with no upstream source (e.g. an
       "80% checkout completion" target when the PRD marks it TBD) is a FAIL.
+- [ ] Every problem statement, persona, and baseline claim cites evidence (a source,
+      date, and sample) or carries a dated `TBD` validation plan. An unevidenced
+      persona presented as fact is a FAIL; an unevidenced claim labelled as a
+      hypothesis is acceptable.
 - [ ] No invented personas, testimonials, logos, customers, or API endpoints.
 - [ ] Assumptions are labelled as assumptions, with the "default if wrong" where the
-      template asks for it.
+      template asks for it, and a validation owner and date where the risk is high.
 
 ## 7. Open questions
 
@@ -180,6 +222,13 @@ stall or lose information.
 
 - [ ] PRD Definition of Done, TRD Definition of Done, and the IMPLEMENTATION_PLAN gates
       together cover every Must story and every NFR.
+- [ ] The TRD test strategy covers every NFR with a named level, environment, gate, and
+      owner; a performance, security, accessibility, or migration target with no test
+      is a FAIL.
+- [ ] Every PRD guardrail has an owner and a monitoring check, and no guardrail is
+      absent from the TRD observability or test strategy.
+- [ ] Every accepted ADR is linked from the TRD, and no accepted ADR contradicts the
+      current design. A proposed or rejected ADR is not presented as current.
 - [ ] The IMPLEMENTATION_PLAN dependency graph matches the feature `depends-on`
       frontmatter (no feature depends on something the graph omits, and vice versa).
 - [ ] The critical path in the plan is a real path through the declared dependencies.
@@ -230,6 +279,29 @@ Apply this section only when rendered UI is in scope. Use
 A mechanical PASS is not visual approval. Automated accessibility checks and
 screenshots do not replace manual keyboard, assistive-technology, or usability
 review when applicable.
+
+---
+
+## 11. Evidence, glossary, and decision records
+
+Apply this section when `DISCOVERY.md`, `GLOSSARY.md`, or `decisions/` is in scope.
+Each artifact has one owner and one job; none may restate another document's facts.
+
+- [ ] Every finding in `DISCOVERY.md` separates observation from inference, names
+      its method and sample, and carries a confidence level. No real name, contact
+      detail, or identifying quote is stored.
+- [ ] Every problem, persona, and baseline claim in the PRD cites a finding or a
+      direct source; a `TBD` names the validation method, owner, and date.
+- [ ] Every shared term appears once in `GLOSSARY.md` with the canonical spelling,
+      a one-sentence definition, and a source link to the document that owns the
+      fact. A forbidden alias is not used in any other document.
+- [ ] Every ADR records one decision, its context, its consequences (including
+      negative ones), and the rejected alternatives. Accepted ADRs are immutable;
+      a changed decision is a new ADR with `superseded-by` set on the old one.
+- [ ] The TRD links every accepted ADR that shaped it, and the ADR does not restate
+      the current schema, API, or plan.
+- [ ] A `proposed` ADR is not presented as agreed. If the decision is still open,
+      it is a BLOCKING question in the owning document, not an accepted ADR.
 
 ---
 

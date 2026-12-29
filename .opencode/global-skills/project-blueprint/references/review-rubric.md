@@ -30,12 +30,12 @@ with one reason. `N/A` is never a way to skip a document that was requested.
 
 | Dimension | Question | Detailed checks |
 |---|---|---|
-| R1 Traceability | Does every US, FR, and REQ resolve to exactly one definition, and is every Must story carried into a task? | `verification.md` Sec. 3 |
-| R2 Single source of truth | Is each shared fact stated once, with the other documents linking instead of restating a different value? | Sec. 4 |
+| R1 Traceability | Does every US, FR, and REQ resolve to exactly one definition, does every Must story reach a task, and does every FR name a verification method? | `verification.md` Sec. 3 |
+| R2 Single source of truth | Is each shared fact and each shared term stated once, with the other documents linking instead of restating a different value or a synonym? Is an accepted ADR contradicted by the design? | Sec. 4, Sec. 11 |
 | R3 Data-model coverage | Can the schema store every field a story or flow step enters or shows? | Sec. 5 |
-| R4 No invented content | Does every number, persona, endpoint, and metric trace upstream or sit as `TBD`? | Sec. 6 |
+| R4 No invented content | Does every number, persona, claim, endpoint, and metric trace upstream or sit as a dated `TBD` with a validation plan? | Sec. 6, Sec. 11 |
 | R5 Open questions | Is every BLOCKING question answered, every `Q#` defined, every answer written into its owning document, and did the close-questions offer happen once? | Sec. 7, Sec. 9 |
-| R6 Lifecycle and phasing | Do Definition of Done, gates, phases, and dependencies agree with each other and with the feature `depends-on` graph, and does every exit-gate requirement have a home in the PRD (milestone, DoD, or NFR) with nothing the PRD schedules for a later phase? | Sec. 8 |
+| R6 Lifecycle and phasing | Do Definition of Done, gates, phases, dependencies, the test strategy, the guardrails, and the accepted ADRs agree with each other and with the feature `depends-on` graph, and does every exit-gate requirement have a home in the PRD (milestone, DoD, or NFR) with nothing the PRD schedules for a later phase? | Sec. 8, Sec. 11 |
 | R7 UI contract and evidence | Does each `ui: true` feature have a contract whose states, viewports, acceptance criteria, and evidence match the flow and the tasks, with an evidence row for every acceptance criterion and an artifact named in every row? | Sec. 10, `ui-verification.md` |
 
 ## Verdict
@@ -100,8 +100,11 @@ Paste this with the document paths:
 ```
 You are the independent reviewer for a blueprint under docs/. You did not write it.
 Read every document listed, then score these seven dimensions using the rubric:
-R1 traceability, R2 single source of truth, R3 data-model coverage, R4 no invented
-content, R5 open questions, R6 lifecycle and phasing, R7 UI contract and evidence.
+R1 traceability, R2 single source of truth (including glossary terms and accepted
+ADRs), R3 data-model coverage, R4 no invented content (including evidence for
+problem, persona, and baseline), R5 open questions, R6 lifecycle and phasing
+(including the test strategy, guardrails, and ADR links), R7 UI contract and
+evidence.
 Score 2, 1, 0, or N/A with a reason. Report only defects that change meaning or
 break a rule, each as: dimension, document, line, statement, contradicted by.
 Do not edit or create files. End with VERDICT: PASS, FAIL, or UNVERIFIED, and one

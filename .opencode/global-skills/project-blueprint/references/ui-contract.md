@@ -74,6 +74,7 @@ motion-policy: <static | interaction-only; what starts motion>
 - Dynamic announcements and focus movement: <rule or N/A reason>.
 
 ## 6. Content contract
+- Use canonical terms from [GLOSSARY.md](../../GLOSSARY.md); do not coin a synonym.
 - Realistic sample data: <source or requirement>.
 - Long text and edge-case data: <values to test>.
 - Empty/error copy: <owner and requirements>.
@@ -121,6 +122,7 @@ results. Artifact location follows project policy; evidence is not a source of t
 
 ## 12. Links
 - Design: [DESIGN.md](../../DESIGN.md) - Flow: [APP_FLOW.md](../../APP_FLOW.md)
+- Terms: [GLOSSARY.md](../../GLOSSARY.md)
 - Feature: [implementation spec](../../implementations/NN-<feature>.md)
 
 ## 13. 3D or canvas plan   (required only when `canvas: true`)

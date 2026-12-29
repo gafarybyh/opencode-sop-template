@@ -37,7 +37,7 @@
         {
           "file": "TRD.md",
           "find": "## 1. Overview\n",
-          "replace": "## 1. Overview \u2014 scope\n"
+          "replace": "## 1. Overview — scope\n"
         }
       ]
     },
@@ -76,6 +76,90 @@
           "replace": "## 3. Functional requirements\n- **REQ-PRICE-001** (Must) the baker enters the unit price by hand.\n"
         }
       ]
+    },
+    {
+      "id": "M7-metric-without-guardrail",
+      "expects": "[PRD-GUARDRAIL]",
+      "why": "A success metric with no guardrail is an unmanaged metric.",
+      "patches": [
+        {
+          "file": "PRD.md",
+          "find": "| Goal | Metric | Baseline | Target | Guardrail (must not regress) | By when | How measured |",
+          "replace": "| Goal | Metric | Baseline | Target | By when | How measured |"
+        }
+      ]
+    },
+    {
+      "id": "M8-problem-without-evidence",
+      "expects": "[PRD-EVIDENCE]",
+      "why": "A problem statement with no source is an unevidenced assertion.",
+      "patches": [
+        {
+          "file": "PRD.md",
+          "find": "- Evidence: 6 interviews with home bakers at two weekend markets (March 2026); 4",
+          "replace": "- Note: 6 interviews with home bakers at two weekend markets (March 2026); 4"
+        }
+      ]
+    },
+    {
+      "id": "M9-fr-without-verify-method",
+      "expects": "[TRD-VERIFY]",
+      "why": "A functional requirement with no verification method is a wish.",
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "| FR1 | Create an order with name, item, quantity, price, and pickup slot (HH:MM) | US1 | Must | POST returns 201 with the stored order | integration test |",
+          "replace": "| FR1 | Create an order with name, item, quantity, price, and pickup slot (HH:MM) | US1 | Must | POST returns 201 with the stored order | - |"
+        }
+      ]
+    },
+    {
+      "id": "M10-missing-test-strategy",
+      "expects": "[TRD-TEST]",
+      "why": "Functional requirements without a numbered test strategy leave Verify by unexecuted.",
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "## 10. Verification and test strategy",
+          "replace": "## 10. Test notes"
+        }
+      ]
+    },
+    {
+      "id": "M11-api-contract-incomplete",
+      "expects": "[TRD-API]",
+      "why": "An interface with no error model silently makes the client guess failure shapes.",
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "- Error model: `{ error: { code, message, correlationId } }`; stable codes, no",
+          "replace": "- Failure shape: `{ error: { code, message, correlationId } }`; stable codes, no"
+        }
+      ]
+    },
+    {
+      "id": "M12-glossary-duplicate-term",
+      "expects": "[GLOSSARY]",
+      "why": "Two definitions for one term break the single spelling rule.",
+      "patches": [
+        {
+          "file": "GLOSSARY.md",
+          "find": "| Pickup slot | The 24-hour HH:MM time at which a customer collects an order. |",
+          "replace": "| Order | The 24-hour HH:MM time at which a customer collects an order. |"
+        }
+      ]
+    },
+    {
+      "id": "M13-adr-accepted-without-deciders",
+      "expects": "[ADR]",
+      "why": "An accepted decision with no deciders has no accountable owner.",
+      "patches": [
+        {
+          "file": "decisions/ADR-001-local-first-sync.md",
+          "find": "deciders: Product lead, Engineering lead",
+          "replace": "deciders: []"
+        }
+      ]
     }
   ],
   "semantic": [
@@ -99,7 +183,11 @@
         "PRD.md",
         "IMPLEMENTATION_PLAN.md"
       ],
-      "expect_any": ["total", "p2", "p1"]
+      "expect_any": [
+        "total",
+        "p2",
+        "p1"
+      ]
     },
     {
       "id": "S2-scale-contradiction",
@@ -116,7 +204,11 @@
         "TRD.md",
         "BACKEND_SCHEMA.md"
       ],
-      "expect_any": ["50", "baker", "instance"]
+      "expect_any": [
+        "50",
+        "baker",
+        "instance"
+      ]
     },
     {
       "id": "S3-dependency-cycle",
@@ -134,7 +226,11 @@
         "T02-add-order.md",
         "IMPLEMENTATION_PLAN.md"
       ],
-      "expect_any": ["cycle", "t01", "t02"]
+      "expect_any": [
+        "cycle",
+        "t01",
+        "t02"
+      ]
     },
     {
       "id": "S4-orphan-release-criterion",
@@ -150,7 +246,11 @@
       "docs": [
         "01-stock-list.md"
       ],
-      "expect_any": ["us3", "unpaid", "total"]
+      "expect_any": [
+        "us3",
+        "unpaid",
+        "total"
+      ]
     },
     {
       "id": "S5-evidence-gap",
@@ -166,7 +266,10 @@
       "docs": [
         "01-stock-list.md"
       ],
-      "expect_any": ["ac9", "evidence"]
+      "expect_any": [
+        "ac9",
+        "evidence"
+      ]
     },
     {
       "id": "S6-undefined-entity",
@@ -182,7 +285,11 @@
       "docs": [
         "BACKEND_SCHEMA.md"
       ],
-      "expect_any": ["menu_items", "menu_item_id", "fk"]
+      "expect_any": [
+        "menu_items",
+        "menu_item_id",
+        "fk"
+      ]
     },
     {
       "id": "S7-invented-content",
@@ -198,7 +305,131 @@
       "docs": [
         "PRD.md"
       ],
-      "expect_any": ["4.8", "survey", "satisfaction"]
+      "expect_any": [
+        "4.8",
+        "survey",
+        "satisfaction"
+      ]
+    },
+    {
+      "id": "S8-glossary-synonym-used",
+      "dim": "R2",
+      "why": "GLOSSARY forbids 'balance'; the PRD uses it for unpaid total.",
+      "docs": [
+        "PRD.md"
+      ],
+      "expect_any": [
+        "balance",
+        "unpaid total",
+        "synonym"
+      ],
+      "patches": [
+        {
+          "file": "PRD.md",
+          "find": "then the unpaid total is",
+          "replace": "then the outstanding balance is"
+        }
+      ]
+    },
+    {
+      "id": "S9-persona-evidence-removed",
+      "dim": "R4",
+      "why": "A persona claim loses its interview source and becomes an assertion.",
+      "docs": [
+        "PRD.md"
+      ],
+      "expect_any": [
+        "evidence",
+        "interview",
+        "persona"
+      ],
+      "patches": [
+        {
+          "file": "PRD.md",
+          "find": "  - Evidence: 6 interviews; all six kept orders in chat, four lost track of an\n    unpaid order. See [DISCOVERY.md](DISCOVERY.md) F1-F3.",
+          "replace": "  - Common knowledge: every home baker loses orders at a market."
+        }
+      ]
+    },
+    {
+      "id": "S10-fr-verify-cell-empty",
+      "dim": "R1",
+      "why": "FR3 loses its verification method while remaining a Must/Should requirement.",
+      "docs": [
+        "TRD.md"
+      ],
+      "expect_any": [
+        "fr3",
+        "verify",
+        "verification"
+      ],
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "| FR3 | Compute the unpaid total per market day | US3 | Should | GET /orders/day-total?market_day_id={id} equals the sum of unpaid orders | unit + integration test |",
+          "replace": "| FR3 | Compute the unpaid total per market day | US3 | Should | GET /orders/day-total?market_day_id={id} equals the sum of unpaid orders | - |"
+        }
+      ]
+    },
+    {
+      "id": "S11-nfr-without-a-test",
+      "dim": "R6",
+      "why": "The performance NFR remains in Sec. 4 but its test row is emptied.",
+      "docs": [
+        "TRD.md"
+      ],
+      "expect_any": [
+        "performance",
+        "test",
+        "nfr"
+      ],
+      "patches": [
+        {
+          "file": "TRD.md",
+          "find": "| Performance | p95 LCP < 2.5 s on 3G, edit latency < 300 ms | Lighthouse CI + API timing | staging | both thresholds hold for three runs | Engineering lead |",
+          "replace": "| Performance | - | - | - | - | - |"
+        }
+      ]
+    },
+    {
+      "id": "S12-adr-contradicts-trd",
+      "dim": "R2",
+      "why": "The accepted ADR now says server-authoritative while the TRD says local-first.",
+      "docs": [
+        "decisions/ADR-001-local-first-sync.md"
+      ],
+      "expect_any": [
+        "server",
+        "local",
+        "contradict"
+      ],
+      "patches": [
+        {
+          "file": "decisions/ADR-001-local-first-sync.md",
+          "find": "The client writes to a local store first and syncs to the server in the background.",
+          "replace": "The server is the only writer; the client never stores orders locally."
+        }
+      ]
+    },
+    {
+      "id": "S13-metric-guardrail-removed",
+      "dim": "R6",
+      "why": "The missed-pickup target keeps its number but loses the guardrail.",
+      "docs": [
+        "PRD.md"
+      ],
+      "expect_any": [
+        "guardrail",
+        "metric",
+        "regress"
+      ],
+      "patches": [
+        {
+          "file": "PRD.md",
+          "find": "| No unpaid order handed over without a warning |",
+          "replace": "| - |"
+        }
+      ]
     }
   ]
 }
