@@ -29,11 +29,16 @@ import re
 import sys
 import urllib.parse
 
+DESIGN_SECTION_ALIASES = {
+    "## 1. Art direction and design principles": ("## 1. Design principles",),
+}
+DESIGN_SEC1_HEADINGS = ("## 1. Art direction and design principles",
+                        "## 1. Design principles")
 FEATURE_KEYS = ["feature", "status", "depends-on", "owner", "priority", "estimate", "ui"]
 TASK_KEYS = ["id", "feature", "status", "depends-on", "owner", "estimate", "verify"]
 UI_KEYS = ["feature", "status", "design-contract", "app-flow", "viewports", "states"]
 DESIGN_SECTIONS = [
-    "## 1. Design principles",
+    "## 1. Art direction and design principles",
     "## 2. Authoritative sources",
     "## 3. Visual rules",
     "## 4. Component selection",
@@ -296,9 +301,15 @@ def resolve_docs_path(root, value):
     return target
 
 
-def missing_headings(text, required):
-    return [heading for heading in required if heading.strip() not in
-            {line.strip() for line in text.splitlines()}]
+def missing_headings(text, required, aliases=None):
+    aliases = aliases or {}
+    lines = {line.strip() for line in text.splitlines()}
+    missing = []
+    for heading in required:
+        accepted = (heading,) + tuple(aliases.get(heading, ()))
+        if not any(alt in lines for alt in accepted):
+            missing.append(heading)
+    return missing
 
 
 def check_open_blocking(rel, text):
@@ -700,10 +711,18 @@ def vague_words(block):
     return sorted(set(hits))
 
 
+def design_sec1(text):
+    for heading in DESIGN_SEC1_HEADINGS:
+        block = section_body(text, heading)
+        if block:
+            return block
+    return ""
+
+
 def check_design_rules(rel, text):
     """Reject design rules that cannot be observed, measured, or executed."""
     rules = section_body(text, "## 3. Visual rules")
-    for label, block in (("Sec. 1", section_body(text, "## 1. Design principles")),
+    for label, block in (("Sec. 1", design_sec1(text)),
                          ("Sec. 3", rules)):
         hits = vague_words(block)
         if hits:
@@ -793,7 +812,7 @@ def check_ui_scope(root, files):
             fail("[UI-LOCATION] %s is not allowed; use docs-root DESIGN.md" % rel)
         if rel == "DESIGN.md":
             check_open_blocking(rel, text)
-            missing = missing_headings(text, DESIGN_SECTIONS)
+            missing = missing_headings(text, DESIGN_SECTIONS, DESIGN_SECTION_ALIASES)
             if missing:
                 fail("[UI-DESIGN] %s missing sections: %s" % (rel, ", ".join(missing)))
             else:

@@ -271,7 +271,7 @@ test("a status persistence failure cannot print PASS or leave stale evidence", (
   const result = f.run(["--require", join(f.backend, "fail-status.cjs")]);
   assert.equal(result.code, 3, result.output);
   assert.equal(result.status, null);
-  assert.match(result.output, /INCOMPLETE — could not persist backend status evidence/);
+  assert.match(result.output, /INCOMPLETE - could not persist backend status evidence/);
   assert.doesNotMatch(result.output, /qa-api: PASS/);
   assert.ok(!result.output.includes(marker));
   assert.deepEqual(f.runs(), ["test", "coverage", "test", "coverage"]);

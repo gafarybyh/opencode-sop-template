@@ -5,7 +5,7 @@
 ![license](https://img.shields.io/badge/license-see%20Credits-lightgrey)
 
 A portable `.opencode/` folder plus one `AGENTS.md`. Copy both into a project and
-the agent knows how to build web apps **without producing AI slop** — it reads the
+the agent knows how to build web apps **without producing AI slop** - it reads the
 project docs first, detects the real stack, follows a phased procedure, and proves
 its work with a linter, screenshots, and hard quality gates.
 
@@ -38,13 +38,13 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
 
 - **Docs-first, detect-second.** The project documents in `docs/` are the source
   of truth; the stack is detected from real manifests, never assumed.
-- **Phased procedure (0a → 7).** Requirements → detect → understand → spec → plan
-  → build → mechanical verify → visual verify → review. Each phase has an exit
+- **Phased procedure (0a -> 7).** Requirements -> detect -> understand -> spec -> plan
+  -> build -> mechanical verify -> visual verify -> review. Each phase has an exit
   condition.
 - **Evidence, not adjectives.** Done means the gates for the declared class pass:
   `qa-gate` PASS for web UI, G5 browser/visual evidence by risk, and LCP < 2.5 s /
-  CLS < 0.1 for class D — not "looks good". Save screenshots only when useful
-  or required. See `QUALITY_GATE.md` for applicability across A–E.
+  CLS < 0.1 for class D - not "looks good". Save screenshots only when useful
+  or required. See `QUALITY_GATE.md` for applicability across A-E.
 - **Anti-slop design floor.** A deterministic linter (`sloplint`) plus a 151-rule
   design rulebook and a concrete ban catalogue.
 - **Clean-code structure floor.** `CODE_QUALITY.md` defines size budgets,
@@ -52,9 +52,9 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
   budgets (file 300/500 lines, function 40/80) into a PASS/FAIL check on
   changed source files, so a godfile fails Gate 1 instead of being a style opinion.
 - **Small context, on demand.** `AGENTS.md` is a thin router; detailed SOPs and
-  skills load only when their trigger fires — no dumping every rule up front.
+  skills load only when their trigger fires - no dumping every rule up front.
 - **One primary, four specialists.** `develop` is the primary implementer; it
-  delegates to the `ui-designer`, `reviewer`, `planner`, and `explore` subagents —
+  delegates to the `ui-designer`, `reviewer`, `planner`, and `explore` subagents -
   each with the right permissions (reviewers and explore cannot edit).
 - **Two-speed verification.** Default `fast`: scope checks to a coherent change
   without prompting; report `VERIFY: DEFERRED` for remaining checks. `/ship` runs
@@ -63,11 +63,11 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
 - **Two-layer install.** The SOP is copied per project; machine tools, plugins
   and MCP servers are installed once per PC.
 - **Token-minimal by design.** `context-mode` routes analysis through a sandbox so
-  the agent reads answers, not raw output, and `rtk` filters every shell command —
+  the agent reads answers, not raw output, and `rtk` filters every shell command -
   see [Token efficiency](#token-efficiency-context-mode-and-always-on).
 - **Low-noise output (`i-have-adhd`, always-on).** Answers lead with the next
   action, multi-step work is numbered, state is restated each turn, and preamble /
-  closers are cut — less to read and fewer tokens. Switch off with "stop adhd mode".
+  closers are cut - less to read and fewer tokens. Switch off with "stop adhd mode".
 - **Always-on discipline.** A machine-wide `ALWAYS-ON.md` enforces context-mode,
   `rtk`, quiet graph updates, and the low-noise output above in every session.
 
@@ -75,11 +75,11 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
 
 ## Token efficiency: context-mode and ALWAYS-ON
 
-This template is built to **keep the context window small** — the model's attention
+This template is built to **keep the context window small** - the model's attention
 is the scarcest resource, and a bloated context is how agents get expensive and
 sloppy. Two pieces do the work, and both are **mandatory**, not optional tips.
 
-### `context-mode` — read answers, not raw output
+### `context-mode` - read answers, not raw output
 
 `context-mode` is a plugin that runs work in a sandbox and returns only what you
 need, instead of dumping whole files and command output into the conversation.
@@ -91,22 +91,22 @@ need, instead of dumping whole files and command output into the conversation.
 | `curl`/`wget` a page | `ctx_index` then `ctx_search` | Fetch once, query many times |
 | Pasting a big report | write it to a file | Report the path + one line, not the body |
 
-### `rtk` — filter every shell command
+### `rtk` - filter every shell command
 
 Every shell command is prefixed with `rtk`, a wrapper that filters command output
-by 60–90 % (and passes through when it has no filter). Same information, a fraction
+by 60-90 % (and passes through when it has no filter). Same information, a fraction
 of the tokens.
 
-### `ALWAYS-ON.md` — the machine-wide floor
+### `ALWAYS-ON.md` - the machine-wide floor
 
 `.opencode/instructions/ALWAYS-ON.md` is copied to `~/.config/opencode/AGENTS.md`
 so it loads in **every session, every project**. It enforces, without being asked:
 
-- **context-mode routing** — sandbox analysis, batched reads, indexed web fetches.
+- **context-mode routing** - sandbox analysis, batched reads, indexed web fetches.
 - **`rtk` prefix** on every shell command.
-- **Quiet graph updates** — `graphify update .` runs automatically after edits, and
+- **Quiet graph updates** - `graphify update .` runs automatically after edits, and
   its output is never printed into chat.
-- **Low-noise output** — the `i-have-adhd` skill is always-on: answer-first, no
+- **Low-noise output** - the `i-have-adhd` skill is always-on: answer-first, no
   preamble, numbered steps, state restated. Switch off with "stop adhd mode".
 
 > **Why it matters.** A coding agent already holds a codebase in context. Every raw
@@ -160,9 +160,9 @@ slash command**.
 
 | What you want | What to type |
 |---|---|
-| Implement or revise something | “Reject negative stock quantities.” |
+| Implement or revise something | "Reject negative stock quantities." |
 | Plan a feature that spans several files | `/new-feature` (optional) |
-| Verify the final diff before handoff | `/ship` or “Run full verification.” |
+| Verify the final diff before handoff | `/ship` or "Run full verification." |
 
 For example, build a grocery store's product list and add-product form, revise
 both in chat, then run `/ship` when that feature is ready to verify. You do not
@@ -208,22 +208,22 @@ config, not the template.
 
 ```
 opencode-template/
-├── Setup.bat          <- the one door; stays here, never copied
-├── AGENTS.md          <- the routing table that gets copied
-├── .gitignore         <- single source of truth, copied into projects
-├── README.md          <- this file
-└── .opencode/         <- the SOP: sops, agents, commands, skills, global-skills, scripts
+|-- Setup.bat          <- the one door; stays here, never copied
+|-- AGENTS.md          <- the routing table that gets copied
+|-- .gitignore         <- single source of truth, copied into projects
+|-- README.md          <- this file
+`-- .opencode/         <- the SOP: sops, agents, commands, skills, global-skills, scripts
 ```
 
 A project after copying:
 
 ```
 my-app/
-├── docs/              your documents (PRD, STACK, features, ADR)
-├── src/ ...           code
-├── AGENTS.md          the only setup file at the root
-├── .gitignore         copied from the template, covers generated files
-└── .opencode/         everything else
+|-- docs/              your documents (PRD, STACK, features, ADR)
+|-- src/ ...           code
+|-- AGENTS.md          the only setup file at the root
+|-- .gitignore         copied from the template, covers generated files
+`-- .opencode/         everything else
 ```
 
 ---
@@ -240,6 +240,12 @@ Compact starts with one document. Full can add technical requirements, user
 flow, design brief, backend schema, and a split implementation plan as needed.
 Review and approve the scope before coding. To refresh a previously installed
 Windows machine copy of the skill, run `Setup.bat machine` from this template.
+
+UI scope records an art direction before any layout: a register, a visual
+concept, and decisions for composition, type voice, colour, shape and surface,
+iconography and one distinctive element, in `docs/DESIGN.md` Sec. 1 (or
+`DESIGN_BRIEF.md` Sec. 8 when a brief is requested). The build then has to match
+that direction, not only render.
 
 ## Web viewport policy
 
@@ -281,8 +287,8 @@ are unchanged.
 | `.opencode/plugins/graphify-auto-update.js` | Runs `graphify update .` after edits (debounced, flushed on idle) |
 | `.opencode/plugins/qa-gate-guard.js` | Reminds the agent about missing or stale UI evidence in `auto` and `ask`; stays quiet in `fast` and `off`. Does not run QA or replace the hook. |
 | `.opencode/mcp/` | Why these MCP servers, the config snippet, install steps |
-| `.opencode/scripts/` | Install (via `Setup.bat`) + quality gates (`qa-gate`, `qa-perf`, `qa-api`, `code-health`, `eval-*`) + model-independent gates (`classify` → class A-E, `preflight` → `GRAPH:`/`VERIFY-MODE:` tokens, `handoff` → Gate 8 token check) + hooks. List lengkap di folder. |
-| `.opencode/ci/` | `qa-gate.yml` — CI backstop for G2 build/test, G3b API, G4 design, G6 perf/a11y, and release SBOM |
+| `.opencode/scripts/` | Install (via `Setup.bat`) + quality gates (`qa-gate`, `qa-perf`, `qa-api`, `code-health`, `eval-*`) + model-independent gates (`classify` -> class A-E, `preflight` -> `GRAPH:`/`VERIFY-MODE:` tokens, `handoff` -> Gate 8 token check) + hooks. List lengkap di folder. |
+| `.opencode/ci/` | `qa-gate.yml` - CI backstop for G2 build/test, G3b API, G4 design, G6 perf/a11y, and release SBOM |
 | `eval/` | Trial results for the compliance eval (`.opencode/sops/EVAL.md`); create with `node .opencode/scripts/eval-score.mjs --init`. Per-machine, gitignored |
 
 ---
@@ -306,7 +312,7 @@ flowchart LR
     V --> H["Review as required and report evidence"]
 ```
 
-Subagents start with fresh context. They do not read the full SOP — the primary
+Subagents start with fresh context. They do not read the full SOP - the primary
 sends a 5-line brief (context, scope, class, checkpoint, return shape) and the
 light standard in `.opencode/sops/SUBAGENT_BRIEF.md`. They return raw evidence
 only; the primary decides `VERIFY:`. Primary agent always uses context-mode
@@ -344,23 +350,23 @@ pick one. Routing is fixed per command:
 
 #### What each command does
 
-- **`/stack`** — Detect the project stack, write `.opencode/STACK.md`, and report
+- **`/stack`** - Detect the project stack, write `.opencode/STACK.md`, and report
   which MCP servers and skills apply. *Use it* at the start of a session, when the
   stack is unclear, or after switching projects.
-- **`/new-feature`** — Explore, clarify, plan, and implement a multi-file change.
+- **`/new-feature`** - Explore, clarify, plan, and implement a multi-file change.
   Uses the project's verification mode; full review is not part of `fast`.
-- **`/ship`** — Verify the existing final diff, run review where required, and
+- **`/ship`** - Verify the existing final diff, run review where required, and
   report evidence or blockers. It does not restart implementation or commit.
-- **`/build-ui`** — Build or redesign a page with Hallmark. Use a focused preview
+- **`/build-ui`** - Build or redesign a page with Hallmark. Use a focused preview
   for feedback; the release verification sweep follows the project mode.
-- **`/ui-audit`** — Audit existing UI for design, accessibility, and performance.
+- **`/ui-audit`** - Audit existing UI for design, accessibility, and performance.
   Report findings without editing the UI.
-- **`/i-have-adhd`** — Switch the session to answer-first, low-noise output
+- **`/i-have-adhd`** - Switch the session to answer-first, low-noise output
   (numbered steps, state restated, no preamble). Persists until "stop adhd mode".
 
 > **Only `develop` is a primary agent**, so it is the only project agent the Tab
 > switcher cycles to (alongside opencode's built-in `build`). `ui-designer`,
-> `planner`, `reviewer`, and `explore` are **subagents** — they run when a command
+> `planner`, `reviewer`, and `explore` are **subagents** - they run when a command
 > routes to them or when `develop` delegates, not via Tab. opencode's default
 > agent is `build`, not `develop`; start with `@develop` or press Tab to switch.
 
@@ -369,7 +375,7 @@ pick one. Routing is fixed per command:
 `.opencode/sops/QUALITY_GATE.md` is the definition of done: requirement
 traceability, correctness, build/typecheck/lint/tests, design floor, visual
 evidence, a11y and performance, review, and handoff. Gates are **risk-proportional**:
-declare the change class (A–E) and keep applicable gates across all affected
+declare the change class (A-E) and keep applicable gates across all affected
 surfaces. Required gates must pass or be **explicitly waived where allowed, with
 a user-accepted reason**. A waived gate is never reported as passed.
 
@@ -432,7 +438,7 @@ opencode plugin list
 ```
 
 Expected: `graphify-auto-update` listed as `local` (a `-` in the ID column means the
-plugin failed to load — check `opencode debug paths log`).
+plugin failed to load - check `opencode debug paths log`).
 
 > The first `opencode` call after a copy may print `No plugins found` because the
 > config watcher has not scanned the new folder yet. Run it a second time.
@@ -484,7 +490,7 @@ The **SOP text is OS-agnostic**; only the install scripts assume Windows.
   ```
 
   `copy-to-project.ps1` copies `.gitignore` into each project and only appends
-  missing entries — your rules are never removed or reordered.
+  missing entries - your rules are never removed or reordered.
 
 ---
 

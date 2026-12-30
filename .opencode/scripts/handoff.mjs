@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * handoff.mjs — validate a handoff document against Gate 8 + the model-independent
+ * handoff.mjs - validate a handoff document against Gate 8 + the model-independent
  * tokens (CLASS:, VERIFY:, VERIFY-MODE:, GRAPH:, DELEGATION:, CI:).
  *
  * Why this exists: the SOP asks the agent to "report in this order" and to add a
@@ -10,7 +10,7 @@
  *
  * It checks EVIDENCE PRESENCE, not correctness: it cannot verify that a pasted
  * PASS line is real. That is the reviewer's job (Gate 7). It closes the cheaper
- * gap — "the agent forgot a required field", invisible in prose, visible here.
+ * gap - "the agent forgot a required field", invisible in prose, visible here.
  *
  * Usage:
  *   node .opencode/scripts/handoff.mjs <file>            # check a handoff file
@@ -19,7 +19,7 @@
  *   node .opencode/scripts/handoff.mjs <file> --class B  # require DELEGATION for class B+
  *                                                        # (or let it read CLASS: from the doc)
  *
- * Exit: 0 = all required tokens present · 1 = missing (each named) · 2 = cannot read.
+ * Exit: 0 = all required tokens present  -  1 = missing (each named)  -  2 = cannot read.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -68,11 +68,11 @@ const need = (label, re) => {
 };
 
 const statusLine = (label, values) => {
-  const re = new RegExp(`^[ \\t]*(?:[-*+] +)?\\x60?${label}:[ \\t]*(${values})\\x60?(?=$|[ \\t\\r:—–])[ \\t:—–-]*(.*)$`, "im");
+  const re = new RegExp(`^[ \\t]*(?:[-*+] +)?\\x60?${label}:[ \\t]*(${values})\\x60?(?=$|[ \\t\\r:\\u2014\\u2013])[ \\t:\\u2014\\u2013-]*(.*)$`, "im");
   return text.match(re);
 };
 const field = (label, ok) => (ok ? present : missing).push(label);
-const trimSeparators = (value) => value.replace(/^[\s—–:;.,_`()[\]-]+|[\s—–:;.,_`()[\]-]+$/g, "");
+const trimSeparators = (value) => value.replace(/^[\s:;.,_`()[\]\u2014\u2013-]+|[\s:;.,_`()[\]\u2014\u2013-]+$/g, "");
 const hasReason = (value) => {
   const reason = trimSeparators(value);
   return /[\p{L}\p{N}]/u.test(reason) && !/^(?:reason|tbd|todo|n\/?a|none|pending|waived)$/i.test(reason);
@@ -91,7 +91,7 @@ if (verify?.[1].toUpperCase() === "WAIVED") {
   field("VERIFY: WAIVED <gate and accepted reason>", gate.test(reason) && hasReason(reason.replace(/\bG(?:3B|6B|[0-9])(?:-fast)?\b/gi, "")));
 }
 if (ci?.[1].toUpperCase() === "WAIVED") {
-  const reason = trimSeparators(ci[2]).replace(/^G9\b[\s—–:;.,-]*/i, "");
+  const reason = trimSeparators(ci[2]).replace(/^G9\b[\s:;.,\u2014\u2013-]*/i, "");
   field("CI: WAIVED <accepted reason>", hasReason(reason));
 }
 need("VERIFY-MODE: <fast|auto|ask|off>", /^[ \t]*VERIFY-MODE:[ \t]*(fast|auto|ask|off)[ \t]*\r?$/im);
@@ -121,7 +121,7 @@ const ok = missing.length === 0;
 if (jsonOut) {
   console.log(JSON.stringify({ ok, class: cls, present, missing }, null, 2));
 } else if (ok) {
-  console.log(`handoff: PASS — all required tokens and sections present (class ${cls || "?"}).`);
+  console.log(`handoff: PASS - all required tokens and sections present (class ${cls || "?"}).`);
   console.log("         Note: presence only. Real evidence is audited at Gate 7.");
 } else {
   console.error(`handoff: ${missing.length} missing:`);

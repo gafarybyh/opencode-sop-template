@@ -1,4 +1,4 @@
-# Stack — Svelte / SvelteKit
+# Stack - Svelte / SvelteKit
 
 ## Verify (phase 5)
 

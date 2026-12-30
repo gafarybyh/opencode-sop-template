@@ -1,4 +1,4 @@
-# Stack — Go
+# Stack - Go
 
 ## Verify (phase 5)
 

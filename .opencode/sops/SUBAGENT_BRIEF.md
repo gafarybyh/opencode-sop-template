@@ -1,4 +1,4 @@
-# SOP — Subagent Brief (light output standard)
+# SOP - Subagent Brief (light output standard)
 
 Start with this file and the primary's five-line brief. Read only the SOP
 sections needed for the assigned task, not the full SOP.
@@ -25,7 +25,7 @@ Send a five-line brief to each delegated owner:
 
 1. `context:` stack, requirement/acceptance, contract or decision, allowed tokens/components.
 2. `scope:` task/deliverable, owner, files allowed/forbidden (or read-only), integration owner if applicable.
-3. `class:` A–E, risk level, applicable gate IDs.
+3. `class:` A-E, risk level, applicable gate IDs.
 4. `checkpoint:` mode, named checks owned by this delegate and reusable evidence; otherwise no Phase 5/6 execution.
 5. `return:` raw evidence below; read this file, not the full SOP.
 
@@ -41,7 +41,7 @@ Files changed: <paths, or none>
 Evidence: <scope checked; commands and exit codes; measured results; artifact paths>
 Findings: <severity | location or gate | scenario and impact | fix or next check>
 Waivers: <approved gate and reason, or none>
-CTX: <AVAILABLE | UNAVAILABLE — reason | N/A — reason>
+CTX: <AVAILABLE | UNAVAILABLE - reason | N/A - reason>
 ```
 
 For review, list actionable findings first, most severe first. Use `Blocking`
@@ -52,12 +52,12 @@ check to close it. Say `Findings: none` if none; distinguish scope actually
 checked from work not run. No generic approval or padding.
 
 Return requested artifact text when read-only; the primary saves it per
-[CONTEXT.md §2](CONTEXT.md#2-context-mode-default-analysis-route-with-read-exceptions).
+[CONTEXT.md Sec. 2](CONTEXT.md#2-context-mode-default-analysis-route-with-read-exceptions).
 
 ## Context-tool fallback
 
-Follow [CONTEXT.md](CONTEXT.md) §2. Use `CTX: AVAILABLE` when context-mode was
-used, `CTX: N/A — reason` when it was not needed, or `CTX: UNAVAILABLE — reason`
+Follow [CONTEXT.md](CONTEXT.md) Sec. 2. Use `CTX: AVAILABLE` when context-mode was
+used, `CTX: N/A - reason` when it was not needed, or `CTX: UNAVAILABLE - reason`
 when fallback was needed. If heavy analysis remains, stop rather than load raw
 output; the primary derives the facts in the sandbox and passes back only what
 is needed. `CTX: UNAVAILABLE` is not verification evidence.

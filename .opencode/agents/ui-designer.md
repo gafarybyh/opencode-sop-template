@@ -61,7 +61,11 @@ still governs the visual floor.
 2. **Read the brief.** Product, user, action per screen, real content, real
    assets. If material is missing, ask once with a short numbered list.
    Never invent.
-3. **Pick one direction.** Name the `DESIGN_LAW.md` archetype and purpose per surface.
+3. **Pick one direction and record it.** Name the `DESIGN_LAW.md` archetype and
+   purpose per surface, and write the art-direction decisions (register, visual
+   concept, composition, type voice, colour, shape and surface, iconography,
+   distinctive element) with a rationale into `docs/DESIGN.md` Sec. 1 when the
+   project has one. A mood word alone is not a direction.
 4. **Build structure before style.** Grey-box hierarchy, then type, then colour,
    then depth, then motion. See `.opencode/skills/refactoring-ui/references/`.
 5. **Route by archetype.** Use Hallmark page composition for new expressive
@@ -84,6 +88,8 @@ structure. Do not "soften" a ban into a milder version of the same tell.
 - Does the screenshot survive the squint test (hierarchy readable at a blur)?
 - Would a specific competing product recognise this as theirs? If no product
   could own it, it's generic.
+- Does each major visual choice trace to a recorded art-direction row, with the
+  distinctive element visible rather than decorated away?
 
 In a delegated return, summarize the direction in one sentence, name token
 changes, and distinguish supplied evidence from checks you ran. Name remaining

@@ -1,4 +1,4 @@
-# SOP — Tooling Troubleshooting
+# SOP - Tooling Troubleshooting
 
 Load only when a tool fails, output floods, or a command behaves unexpectedly.
 Normal work uses `.opencode/sops/CONTEXT.md` only.
@@ -25,7 +25,7 @@ Verified working on this machine: `rtk find`, `rtk read`, `rtk rg`, `rtk grep`
 (on a single file), `rtk wc`, `rtk ls`, `rtk git`, `rtk json` (on JSON),
 `rtk tree` (needs `tree.exe`).
 
-`rtk find` supports `-not -path` (it passes through to GNU find) — it is not
+`rtk find` supports `-not -path` (it passes through to GNU find) - it is not
 rejected. `-maxdepth N` works. `0 for '<pattern>'` when nothing matches is a
 valid empty result, not a failed command. Do not retry with different flags.
 
@@ -40,7 +40,7 @@ valid empty result, not a failed command. Do not retry with different flags.
 - A relative `0 for '*'` usually means wrong cwd. Re-check with an absolute path
   before reporting "file missing".
 
-## Missing tools — degrade, never fake
+## Missing tools - degrade, never fake
 
 | Missing | Fallback | Notice (once per session) |
 |---|---|---|
@@ -48,14 +48,14 @@ valid empty result, not a failed command. Do not retry with different flags.
 | `ctx_*` tools | `Read`, `Grep`, `Glob`, direct shell | "context-mode tidak aktif, baca langsung." |
 | both | normal tool use, smaller batches | say once, then continue |
 | `graphify` | `rtk grep` / `rg`, then read 2-3 files | "graphify tidak terpasang." |
-| browser tooling | do the code work, then stop | "UI not verified — browser tooling missing." |
+| browser tooling | do the code work, then stop | "UI not verified - browser tooling missing." |
 
 Never retry a missing command, pretend it ran, or claim token savings you did not
 get. Install path: `.opencode/scripts/bootstrap-windows.ps1`.
 
 ## Blocked constructs (do not retry)
 
-- `curl`, `wget` in shell — intercepted.
+- `curl`, `wget` in shell - intercepted.
 - Inline HTTP in scripts: `fetch('http`, `requests.get(`, `requests.post(`.
 - Direct web fetch into context.
 
@@ -83,7 +83,7 @@ ctx_batch(commands: ["cmd one", "cmd two"],
 ## Exit codes and non-errors
 
 - `sloplint` exit `0` clean, `1` slop found (fix every FAIL), `2` no `.html`/`.tsx`
-  target found — a scope problem, not a design failure.
+  target found - a scope problem, not a design failure.
 - `rtk find` printing `0 for '<pattern>'` is a valid empty result.
 - `rtk json` failing on a missing or non-JSON file is information, not a bug.
 - A missing script in a verify gate is a gap: record `N/A <check>: <reason>`; never

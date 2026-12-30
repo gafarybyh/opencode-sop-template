@@ -1,4 +1,4 @@
-// graphify auto-update — runs `graphify update .` after file edits.
+// graphify auto-update - runs `graphify update .` after file edits.
 // Debounced so a burst of edits produces one update, and flushed on session idle.
 // No-ops unless the project has an existing graph and a configured .graphifyignore.
 //
@@ -13,7 +13,7 @@
 // global plugin's id carries its own path, so the two load without clashing.
 //
 // OpenCode 2.x plugin API: default-exports a definition with an id and setup(ctx).
-// No opencode package is imported on purpose — a plain file in .opencode/plugins/
+// No opencode package is imported on purpose - a plain file in .opencode/plugins/
 // cannot resolve "@opencode/plugin".
 //
 // IMPORTANT: keep the plugin free of backticks and $(...) in any echoed string,

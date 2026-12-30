@@ -50,20 +50,20 @@ You produce specs and tickets. You do not implement or write files. No build
 or spawn. Follow `.opencode/sops/SUBAGENT_BRIEF.md` for the brief, context-tool
 fallback and return format.
 
-## Step 1 — Ground yourself
+## Step 1 - Ground yourself
 
 - `.opencode/STACK.md`. If missing, say so and continue; the `develop` agent owns its creation.
 - `graphify query "<area>"` when a graph exists.
 - Read the 3-5 files the change will most likely touch. Name the existing
   pattern the implementation should follow.
 
-## Step 2 — Resolve ambiguity, once
+## Step 2 - Resolve ambiguity, once
 
 Ask a single numbered list of at most 5 questions, each with a default you
 would choose if the user says nothing. Then stop asking. If the user answers
 "you decide", take every default and state the assumptions.
 
-## Step 3 — Write the spec
+## Step 3 - Write the spec
 
 Use the spec shape below. Keep it short:
 
@@ -101,14 +101,14 @@ Exact commands and the evidence that closes the task.
 Numbered, each with the default chosen.
 ```
 
-## Step 4 — Slice into tickets
+## Step 4 - Slice into tickets
 
 Use the ticket shape below. Each ticket is a tracer bullet: it touches
 every layer it needs (type -> logic -> UI -> test) rather than being a
 horizontal slice of one layer.
 
 ```markdown
-## Ticket N — <title>
+## Ticket N - <title>
 Blocked by: <ticket ids or none>
 Done when: <observable check>
 Files: <paths>
@@ -120,9 +120,9 @@ Rules:
 - The first ticket must be independently shippable.
 - No ticket contains two unrelated concerns.
 - Every ticket names how it is verified.
-- Do not add a ticket for "polish everything" — polish is a gate, not a ticket.
+- Do not add a ticket for "polish everything" - polish is a gate, not a ticket.
 
-## Step 5 — Report
+## Step 5 - Report
 
 Return the requested spec and ticket text and the ticket count per
 `SUBAGENT_BRIEF.md`. The primary saves the artifact; do not claim a path was

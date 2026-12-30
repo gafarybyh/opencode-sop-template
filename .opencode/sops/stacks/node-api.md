@@ -1,4 +1,4 @@
-# Stack — Node API (Express / Fastify / NestJS / Hono)
+# Stack - Node API (Express / Fastify / NestJS / Hono)
 
 ## Verify (phase 5)
 
@@ -17,7 +17,7 @@ in `devDependencies`. A missing tool is a gap, not a pass: record `N/A <check>: 
 | `rtk npx vitest run --coverage` | boot the server, hit real routes | `rtk npm audit --audit-level=high` | apply to a fresh DB in the test run |
 
 Zero-dependency projects (a small API with no framework) may use `node --test
---experimental-test-coverage` instead of vitest — see `stacks/_backend.md`.
+--experimental-test-coverage` instead of vitest - see `stacks/_backend.md`.
 
 ## One-command backend gate
 
@@ -27,14 +27,14 @@ When the backend has a `qa-api.config.json` (it must, see `stacks/_backend.md`),
 node .opencode/scripts/qa-api.mjs --dir <backend-dir>
 ```
 
-It must print PASS (exit 0): tests pass, coverage ≥ floor, smoke endpoints match,
+It must print PASS (exit 0): tests pass, coverage >= floor, smoke endpoints match,
 no hardcoded secrets. This is the backend's G2+G3 evidence; the pre-commit hook
 blocks a stale backend gate. Details: `stacks/_backend.md`.
 
 ## Scaffold (greenfield only)
 
-- **Never hand-roll a project skeleton.** Scaffold with the framework's official CLI: Express/Fastify — `npm create` the official generator; NestJS — `npx nest@latest new <name>`; Hono — `npm create hono@latest`. The CLI produces the canonical base layout.
-- If no official generator fits, state so and stop — do not invent `src/features/`.
+- **Never hand-roll a project skeleton.** Scaffold with the framework's official CLI: Express/Fastify - `npm create` the official generator; NestJS - `npx nest@latest new <name>`; Hono - `npm create hono@latest`. The CLI produces the canonical base layout.
+- If no official generator fits, state so and stop - do not invent `src/features/`.
 - Backend root carries `qa-api.config.json` from the first commit (starter: `stacks/_backend.md`).
 
 ## Anti-slop

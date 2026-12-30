@@ -1,4 +1,4 @@
-# SOP — Release readiness
+# SOP - Release readiness
 
 Use for a production rollout or changes to deployment or migrations. This is a
 checklist for the release owner, not a deploy command. `/ship` verifies the diff;
@@ -14,13 +14,13 @@ thresholds and owners in the existing runbook or TRD rather than here.
    smoke critical journeys and exercise failure/rollback. For web releases,
    cover critical routes and end-to-end flows in a browser on the release
    candidate. Include relevant visual/reference and responsive inspection,
-   navigation, interactions, and loading/error states per [G5](QUALITY_GATE.md#gate-5--browser-and-visual-verification-web).
+   navigation, interactions, and loading/error states per [G5](QUALITY_GATE.md#gate-5---browser-and-visual-verification-web).
    Scale beyond diff checks by application complexity and rollout risk; reuse
    valid evidence for the same candidate and save only useful or required
    screenshots. For data changes use [the backend migration rules](stacks/_backend.md#database--migrations) and
    rehearse on an isolated fresh database **and** representative existing data.
    Verify duration/locks, old/new app compatibility, and post-migration data
-   invariants. Prefer expand → backfill → switch → contract when versions overlap.
+   invariants. Prefer expand -> backfill -> switch -> contract when versions overlap.
 3. **Protect and roll out.** Before risky migrations, verify an accessible backup
    or recovery point, sandbox restore evidence, recovery time and tolerated data
    loss. Record separate app and database recovery steps and their owners. Prefer
@@ -38,5 +38,5 @@ thresholds and owners in the existing runbook or TRD rather than here.
 
 For significant decisions (architecture, data ownership, security boundaries or
 hard-to-reverse trade-offs), record a short ADR following
-[CONTEXT.md](CONTEXT.md#3b-source-of-truth--read-in-this-order). No ADR is needed
+[CONTEXT.md](CONTEXT.md#3b-source-of-truth---read-in-this-order). No ADR is needed
 for routine implementation choices.

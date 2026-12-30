@@ -1,4 +1,4 @@
-// lib-gate-hash.mjs — shared hash of the lint-relevant (UI) files under some
+// lib-gate-hash.mjs - shared hash of the lint-relevant (UI) files under some
 // roots. qa-gate.mjs writes it into gate-status.json; precommit-gate.mjs
 // recomputes it to prove the gate ran on the CURRENT tree (no stale PASS).
 // Also used by qa-api.mjs / precommit-gate.mjs for the backend source hash.

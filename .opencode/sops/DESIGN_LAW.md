@@ -1,4 +1,41 @@
-# SOP — Design Law (Anti-Slop)
+# SOP - Design Law (Anti-Slop)
+
+An interface must carry a visual identity that belongs to the product: a chosen
+visual concept, deliberate composition, and a design language that fits its
+category. Looking current is not a direction.
+
+## Art direction before archetype
+
+Before choosing a skill, an archetype or a layout, decide and record the
+direction in `docs/DESIGN.md` Sec. 1 (or `DESIGN_BRIEF.md` Sec. 8 when a brief
+exists). Each row is a decision with a reason, never an adjective:
+
+| Decision | Executable answer |
+|---|---|
+| Register | restrained (utility surface) or directed (expressive surface) |
+| Visual concept | the one idea a viewer reads from the screen |
+| Composition | density, grid, alignment, rhythm |
+| Typography voice | family class, weight contrast, case, scale ratio |
+| Colour direction | palette logic, single accent role, default light or dark |
+| Shape, surface, elevation | radius, border, shadow stance |
+| Iconography, illustration | the system and stroke, or none |
+| Distinctive element | the one thing only this product has |
+
+- A style word with no decision behind it is a defect, not a direction.
+  `verify_blueprint.py` rejects untranslated wording in that section.
+- Do not borrow another category's look. Enterprise tools, storefronts, editorial
+  pages and dashboards optimise for different things; one universal aesthetic is
+  not a design decision.
+- A reference supplies a technique (density, hierarchy, type pairing, spacing
+  rhythm), never a layout to clone: name what you take and what you refuse. Skip
+  reference research when an approved design system already settles the
+  direction, and say so.
+- Assets serve communication: no image added to fill space, no stock filler, no
+  invented logo. A third-party asset records its source and license.
+- Anti-slop bans stay in force. A directed register overrides a default only by
+  recording the replacement in `DESIGN.md` Sec. 8 with a brief-grounded reason.
+
+## Archetype per surface
 
 Choose the archetype **per surface** before selecting a skill or layout. A
 marketing homepage and the app it links to need not use the same structure.
@@ -20,17 +57,17 @@ accessible controls, readable hierarchy, appropriate density, honest content,
 and consistent typography, spacing, color and interaction. Web/CSS-specific
 checks apply to web; native uses G6b rather than browser tooling.
 
-- **Layer 1 — Hallmark Floor.** Non-waivable where applicable. Use the Hallmark
+- **Layer 1 - Hallmark Floor.** Non-waivable where applicable. Use the Hallmark
   page-composition flow for new expressive pages, not for task-led app screens.
-- **Layer 2 — refactoring-ui.** Diagnostic rulebook (151 rules).
-- **Layer 3 — design-taste / impeccable.** OKLCH colour, motion, interaction
+- **Layer 2 - refactoring-ui.** Diagnostic rulebook (151 rules).
+- **Layer 3 - design-taste / impeccable.** OKLCH colour, motion, interaction
   states, concrete bans.
 
 For web, enforce the applicable floor with `qa-gate` and use the Layer 2
 walk. Native applies platform-appropriate principles and follows G6b, not
 `sloplint` or web/cascading style sheet checks. See [QUALITY_GATE.md](QUALITY_GATE.md).
 
-## Layer 1 — Hallmark Floor (never waivable)
+## Layer 1 - Hallmark Floor (never waivable)
 
 Copied in intent from `.opencode/skills/hallmark/SKILL.md`. Read that before
 building a new page.
@@ -63,7 +100,7 @@ building a new page.
 16. For final web verification use `qa-gate`. Fix every `FAIL`; resolve every
     `REFLEX` or record an allowed exception.
 
-## Layer 2 — refactoring-ui: detect before you judge
+## Layer 2 - refactoring-ui: detect before you judge
 
 Prime directive: **an existing system always wins.** Translate rules into the
 project's vocabulary; never silently migrate or overwrite.
@@ -71,7 +108,7 @@ project's vocabulary; never silently migrate or overwrite.
 Before judging, state: framework (SSR/SPA), Tailwind version (v4 `@theme` vs v3
 config), existing tokens, component library, dark mode.
 
-Walk the seven views in causal order — fixing hierarchy changes what counts as a
+Walk the seven views in causal order - fixing hierarchy changes what counts as a
 spacing problem:
 
 ```
@@ -81,7 +118,7 @@ hierarchy -> layout/spacing -> typography -> colour -> depth -> imagery -> finis
 One file per view in `.opencode/skills/refactoring-ui/references/`, plus
 `13-audit-rubric.md` and `14-antipatterns.md`.
 
-## Layer 3 — concrete bans (design-taste catalogue)
+## Layer 3 - concrete bans (design-taste catalogue)
 
 Match-and-refuse. Rewrite the element, do not decorate it.
 
@@ -136,12 +173,27 @@ rtk npx -y @gessobuild/anti-slop check <file-or-dir> --json
 ### Rendered inspection and screenshots
 
 Follow the Phase 4 verification checkpoint; do not ask again. Use
-[G5](QUALITY_GATE.md#gate-5--browser-and-visual-verification-web) to decide
+[G5](QUALITY_GATE.md#gate-5---browser-and-visual-verification-web) to decide
 whether to inspect the rendered UI, exercise a browser flow, or keep a
 screenshot. This SOP overrides Hallmark's early hero-render timing and its
 sweep's restriction on manual browser use: preview only when useful, and
 exercise required interactions separately. A tracer or static check is not a
 completed release sweep.
+
+### Design intent review
+
+At the same rendered checkpoint, compare the screen with the recorded art
+direction, not only with whether it renders:
+
+- Each major visual choice maps to a Sec. 1 row; nothing sizeable is unexplained.
+- The distinctive element is present and not decorated away.
+- Composition reads as deliberate: focal point, alignment, spacing rhythm.
+- A screenshot at blur still shows the primary decision first.
+- Iconography and assets match the recorded plan; nothing was added as filler.
+- The screen does not read as any competitor's product with the logo swapped.
+
+A failed item is a finding against the recorded direction; never swap in a new
+direction mid-review. After two repair rounds, escalate the unresolved item.
 
 ### Accessibility and performance
 

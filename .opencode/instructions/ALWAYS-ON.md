@@ -1,4 +1,4 @@
-# ALWAYS ON — do not drop
+# ALWAYS ON - do not drop
 
 ## Output style: i-have-adhd (persists until user says "stop adhd mode")
 - First line = next action, command, path, or answer. No preamble.
@@ -37,7 +37,7 @@
 - On resume -> `ctx_search(sort:"timeline")` before asking the user.
 - Write artifacts to files, not inline.
 
-## Skill selection — load on demand
+## Skill selection - load on demand
 - Before specialized work, check project rules and available skill descriptions.
   Load an explicitly requested or project-required skill with the `skill` tool
   before starting that part of the task. Otherwise, load the most specific

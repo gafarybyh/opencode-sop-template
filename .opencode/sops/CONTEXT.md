@@ -1,4 +1,4 @@
-# SOP — Context, Shell, Codebase Memory
+# SOP - Context, Shell, Codebase Memory
 
 Keep the context window small. Global tooling rules live in
 `~/.config/opencode/AGENTS.md` and `instructions/ALWAYS-ON.md`; this file covers
@@ -8,15 +8,15 @@ project work. Tool errors: `.opencode/sops/context/TROUBLESHOOTING.md`.
 
 | Need | Section |
 |---|---|
-| Shell / rtk / cwd | §1 |
-| Route a tool call | §2 |
-| Graph or grep | §3 |
-| Which source wins | §3b |
-| Resume after compaction | §4 |
-| Read vs analyse a file | §5 |
+| Shell / rtk / cwd | Sec. 1 |
+| Route a tool call | Sec. 2 |
+| Graph or grep | Sec. 3 |
+| Which source wins | Sec. 3b |
+| Resume after compaction | Sec. 4 |
+| Read vs analyse a file | Sec. 5 |
 | Code structure, clean code, reuse | `.opencode/sops/CODE_QUALITY.md` |
-| Pick a skill | §6 |
-| Context budget | §7 |
+| Pick a skill | Sec. 6 |
+| Context budget | Sec. 7 |
 
 ## 1. Shell: prefix every command with `rtk`
 
@@ -66,28 +66,28 @@ status per [SUBAGENT_BRIEF.md](SUBAGENT_BRIEF.md#return-format).
 | Analyze/parse/filter data | `Read` the file | `ctx_execute(lang, code, file: path)` |
 | Multi-step investigation | 20 shell calls | `ctx_batch({commands:["cmd1","cmd2"], queries})` |
 | Search across many results | `Grep` then read | `ctx_execute` with a filter, print counts |
-| Fetch a web page | `Invoke-WebRequest` | `ctx_index(url: "…")` then `ctx_search` |
+| Fetch a web page | `Invoke-WebRequest` | `ctx_index(url: "...")` then `ctx_search` |
 | Two questions about same data | two calls | one `ctx_search(queries: ["q1","q2"])` |
 
 **Direct `Read` exceptions** (no sandbox needed):
 
-1. **A file you are about to `Edit`** — `Read` it for exact bytes.
-2. **A file under ~100 lines you need in full** — `Read` it directly.
+1. **A file you are about to `Edit`** - `Read` it for exact bytes.
+2. **A file under ~100 lines you need in full** - `Read` it directly.
 
 For one known line range, use `Read` with `offset` and `limit`.
 
 `ctx_batch` `commands` is a list of raw shell strings (there is no `label` field
-and no `concurrency` parameter — the tool runs them in one sandbox call).
+and no `concurrency` parameter - the tool runs them in one sandbox call).
 `queries` are **FTS keywords over the command output**: use words that actually
 appear in that output (e.g. `"version"`, `"dependencies"`, `"script"`). A keyword
 that does not match the output falls back to searching the whole session and
 returns noise, so keep them output-specific.
-Blocked constructs (`curl`, `wget`, inline HTTP): do not retry — see
+Blocked constructs (`curl`, `wget`, inline HTTP): do not retry - see
 `context/TROUBLESHOOTING.md`.
 
 **Artifacts go to files.** Every report that is meant to be read later (spec,
 ticket list, review, audit, plan) is written to a file; the chat gets `path` +
-one line. **Exception — subagent evidence:** evidence returned to the primary
+one line. **Exception - subagent evidence:** evidence returned to the primary
 owner stays **inline, as raw numbers and paths.** The owner needs it in the
 handoff and cannot act on a path alone. See `.opencode/sops/SUBAGENT_BRIEF.md`.
 **Who writes:** read-only subagents (`planner`, `explore`, `reviewer`) have
@@ -120,16 +120,16 @@ Order: `graphify query` -> `graphify-out/wiki/index.md` -> `GRAPH_REPORT.md`
 (broad review only) -> `rtk grep` + 2-3 file reads. Dirty `graphify-out/` is
 expected; never skip graphify because of it.
 
-**Graphify exception — a known single file.** Skip the graph query for a file
-whose path you already know and follow §2 for tool routing. Graphify-first
+**Graphify exception - a known single file.** Skip the graph query for a file
+whose path you already know and follow Sec. 2 for tool routing. Graphify-first
 applies to "where/what/why in this codebase" questions.
 
-## 3b. Source of truth — read in this order
+## 3b. Source of truth - read in this order
 
-1. **Project documents in `docs/`** — intent, requirements, decisions, stack,
+1. **Project documents in `docs/`** - intent, requirements, decisions, stack,
    and the locked design system (`docs/DESIGN.md`).
-2. **The existing code** — real patterns and conventions.
-3. **Official library documentation** — only for third-party APIs.
+2. **The existing code** - real patterns and conventions.
+3. **Official library documentation** - only for third-party APIs.
 
 Project docs own intended behavior; code shows actual behavior. Report a mismatch
 rather than silently changing the requirement or treating observed behavior as
@@ -229,8 +229,8 @@ session, not an excuse to prompt.
 | You will analyze/summarize it | `ctx_execute(file: path)` |
 | You need one known line range | `Read` with `offset`/`limit` |
 
-Skill scripts (`sloplint.mjs`, `theme.mjs`, `capture.mjs`, …) are **executed, not
-Read**: run `node <script> …` and read only its stdout and exit code.
+Skill scripts (`sloplint.mjs`, `theme.mjs`, `capture.mjs`, ...) are **executed, not
+Read**: run `node <script> ...` and read only its stdout and exit code.
 
 ## 6. Skill routing
 

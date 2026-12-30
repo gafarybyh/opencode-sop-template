@@ -1,4 +1,4 @@
-# Stack — Rust
+# Stack - Rust
 
 ## Verify (phase 5)
 

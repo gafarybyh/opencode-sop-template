@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * code-health.mjs — deterministic structure check for source files (G1).
+ * code-health.mjs - deterministic structure check for source files (G1).
  *
  * Why this exists: "write clean code / avoid godfiles" is prose a model skips
  * under pressure. Two budgets (file lines and function length) plus a default
@@ -20,7 +20,7 @@
  *   node .opencode/scripts/code-health.mjs --json
  *   node .opencode/scripts/code-health.mjs --root <dir>      # override root
  *
- * Exit: 0 = no FAIL · 1 = FAIL (budget exceeded) · 2 = cannot run/config invalid.
+ * Exit: 0 = no FAIL  -  1 = FAIL (budget exceeded)  -  2 = cannot run/config invalid.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -292,7 +292,7 @@ if (jsonOut) {
     const where = f.type === "function" ? `${f.file}:${f.at} (function)` : f.file;
     console.log(`  ${f.severity} ${f.type} ${where}: ${f.lines} lines (limit ${f.limit})`);
   }
-  console.log(`code-health: ${ok ? "PASS" : "FAIL"} — ${filesChecked} files, ${functionsChecked} functions, ${fails.length} FAIL, ${warns.length} WARN`);
-  if (!ok) console.log("  Split the failing files/functions per .opencode/sops/CODE_QUALITY.md §3 before G1 passes.");
+  console.log(`code-health: ${ok ? "PASS" : "FAIL"} - ${filesChecked} files, ${functionsChecked} functions, ${fails.length} FAIL, ${warns.length} WARN`);
+  if (!ok) console.log("  Split the failing files/functions per .opencode/sops/CODE_QUALITY.md Sec. 3 before G1 passes.");
 }
 process.exit(ok ? 0 : 1);

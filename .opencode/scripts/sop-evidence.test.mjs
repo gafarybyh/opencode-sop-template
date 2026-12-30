@@ -29,7 +29,7 @@ const classify = (root, args = []) => {
 };
 
 
-test("classifier keeps A–E and combines native, web, and backend gate hints", (t) => {
+test("classifier keeps A-E and combines native, web, and backend gate hints", (t) => {
   const root = project(t, "classify");
   git(root, ["init", "-q"]);
   put(root, "package.json", '{"dependencies":{"expo":"1.0.0"}}');
@@ -59,7 +59,7 @@ test("classifier keeps A–E and combines native, web, and backend gate hints", 
   assert.match(config.notes.join("\n"), /pnpm-lock\.yaml: manifest\/lockfile.*G2 audit/);
   assert.match(config.notes.join("\n"), /package-lock\.json: manifest\/lockfile.*G2 audit/);
   const text = run(root, "classify", ["--files", "screens/Home.tsx,web/screens/Existing.tsx,server/users.ts"]);
-  assert.match(text.stdout, /^CLASS: E — screens\/Home\.tsx/m);
+  assert.match(text.stdout, /^CLASS: E - screens\/Home\.tsx/m);
   assert.match(text.stdout, /^SURFACES: .*advisory/m);
   assert.doesNotMatch(text.stdout, /NO browser gates/);
 });
@@ -96,8 +96,8 @@ test("classifier reads NUL-delimited Git paths and keeps both surfaces of a rena
 });
 
 const handoff = (verify, ci) => [
-  "CLASS: B", `VERIFY: ${verify}`, "VERIFY-MODE: fast", "GRAPH: absent — fixture",
-  "DELEGATION: none — fixture", ...(ci ? [ci] : []), "What works", "How to see it", "Not done", "Risks", "Next action",
+  "CLASS: B", `VERIFY: ${verify}`, "VERIFY-MODE: fast", "GRAPH: absent - fixture",
+  "DELEGATION: none - fixture", ...(ci ? [ci] : []), "What works", "How to see it", "Not done", "Risks", "Next action",
 ].join("\r\n");
 
 test("handoff requires distinct CI status and a named local waiver with reason", (t) => {
@@ -106,15 +106,15 @@ test("handoff requires distinct CI status and a named local waiver with reason",
     const r = run(root, "handoff", ["--stdin", "--json"], handoff(verify, ci));
     return { status: r.status, ...JSON.parse(r.stdout) };
   };
-  assert.equal(validate("PASS", "CI: PENDING — no push").status, 0);
-  assert.equal(validate("PASS", "CI: FAIL — run 123").status, 0);
-  assert.equal(validate("WAIVED G3 — User accepted disabled integration environment", "- `CI: PASS` — run 123").status, 0);
-  assert.equal(validate("PASS", "CI: WAIVED — explicit written acceptance for this gate").status, 0);
+  assert.equal(validate("PASS", "CI: PENDING - no push").status, 0);
+  assert.equal(validate("PASS", "CI: FAIL - run 123").status, 0);
+  assert.equal(validate("WAIVED G3 - User accepted disabled integration environment", "- `CI: PASS` - run 123").status, 0);
+  assert.equal(validate("PASS", "CI: WAIVED - explicit written acceptance for this gate").status, 0);
   assert.match(validate("PASS").missing.join("\n"), /CI:/);
   assert.equal(validate("PASS", "CI: unknown").status, 1);
   assert.equal(validate("PASS", "Previous CI: PASS").status, 1);
-  assert.equal(validate("PASS", "CI: WAIVED G9 —").status, 1);
-  for (const verify of ["WAIVED", "WAIVED G3b", "WAIVED G5-fast —", "WAIVED G3 G7", "WAIVED — no gate named"]) {
+  assert.equal(validate("PASS", "CI: WAIVED G9 -").status, 1);
+  for (const verify of ["WAIVED", "WAIVED G3b", "WAIVED G5-fast -", "WAIVED G3 G7", "WAIVED - no gate named"]) {
     assert.match(validate(verify, "CI: PENDING").missing.join("\n"), /WAIVED <gate and accepted reason>/);
   }
 });
@@ -134,7 +134,7 @@ test("trial scoring separates pending, proven, omitted, and unobserved CI from l
     const task = results.tasks.find(({ id }) => id === trial.task);
     Object.assign(trial, {
       declaredClass: task.class, gatesRan: [...task.require], qaGatePass: task.id === "T3" ? true : null,
-      evidence: "fixture local evidence", minutes: 1, falseBlock: false, ciStatus: "PENDING", ciEvidence: "CI: PENDING — no push",
+      evidence: "fixture local evidence", minutes: 1, falseBlock: false, ciStatus: "PENDING", ciEvidence: "CI: PENDING - no push",
     });
   }
   const save = () => put(root, file, JSON.stringify(results));

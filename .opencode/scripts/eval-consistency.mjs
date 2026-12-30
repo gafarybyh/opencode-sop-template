@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * eval-consistency.mjs — deterministic self-eval of the template's own
+ * eval-consistency.mjs - deterministic self-eval of the template's own
  * consistency. Turns "trust me, it's wired" into a pass/fail a machine checks.
  *
  * It exists because the recurring failure mode is DRIFT: a command or tool
@@ -113,7 +113,7 @@ for (const f of files) {
 
 // --- 4. Prose step drift: a verification step that names sloplint but never
 // qa-gate. The fenced/imperative check above misses wrapped prose like
-// "…plus sloplint and screenshots". Explanations ("qa-gate runs sloplint"), the
+// "...plus sloplint and screenshots". Explanations ("qa-gate runs sloplint"), the
 // skill internals, the audit-only command, troubleshooting, stacks and
 // DESIGN_LAW (which owns the linter) are exempt. qa-gate counts if it appears on
 // the same line OR either neighbour, since prose wraps mid-sentence.
@@ -155,7 +155,7 @@ for (const f of mandateFiles) {
     continue;
   }
   if (OPT_IN.test(txt)) {
-    findings.push(`${f} phrases the backend config as opt-in ("if the backend declares") — it must be a create/must rule`);
+    findings.push(`${f} phrases the backend config as opt-in ("if the backend declares") - it must be a create/must rule`);
   }
   const lines = txt.split("\n");
   const near = lines.some((l, i) =>
@@ -191,6 +191,13 @@ mustContain(".opencode/scripts/check-template.ps1", /CODE_QUALITY\.md/, "templat
 mustContain(".opencode/scripts/check-template.ps1", /code-health\.mjs/, "template checker must require code-health.mjs");
 mustContain(".opencode/scripts/check-setup.ps1", /CODE_QUALITY\.md/, "setup checker must require CODE_QUALITY.md");
 mustContain(".opencode/scripts/check-setup.ps1", /code-health\.mjs/, "setup checker must require code-health.mjs");
+mustContain(".opencode/sops/DESIGN_LAW.md", /Art direction before archetype/, "DESIGN_LAW must require art direction before archetype");
+mustContain(".opencode/sops/DESIGN_LAW.md", /Design intent review/, "DESIGN_LAW must define the design intent review");
+mustContain(".opencode/agents/ui-designer.md", /art-direction decisions|art direction/i, "ui-designer must record art direction");
+mustContain(".opencode/commands/build-ui.md", /art direction/i, "build-ui must settle art direction before layout");
+mustContain(".opencode/global-skills/project-blueprint/SKILL.md", /Art direction before layout/, "blueprint skill must require art direction before layout");
+mustContain(".opencode/global-skills/project-blueprint/references/design-system.md", /Art direction and design principles/, "DESIGN.md template must own art direction");
+mustContain(".opencode/global-skills/project-blueprint/references/ui-verification.md", /Art direction conformance/, "UI verification must review art direction conformance");
 
 mustContain(".opencode/sops/DEVELOPMENT.md", /classify\.mjs` must print `CLASS: A/, "Fast-path must verify the class with classify.mjs before starting");
 mustNotContain(".opencode/sops/DEVELOPMENT.md", /Gate 7 waived/, "G7 is N/A for Class A, never waived");

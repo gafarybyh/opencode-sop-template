@@ -11,6 +11,13 @@ Before implementation starts:
 - [ ] UI scope and the applicable mode are explicit.
 - [ ] `docs/DESIGN.md` exists at the docs root for generated UI contracts.
 - [ ] The design direction and exception approver are named.
+- [ ] Art direction is recorded: a register, a visual concept, and at least six
+      decisions (composition, type voice, colour, shape and surface, iconography,
+      distinctive element), each with a rationale and no untranslated adjective.
+- [ ] Reference research, when done, names what to take and what not to copy, or
+      the doc records that an approved existing system made it unnecessary.
+- [ ] Assets in scope name their source, license, and format; or the doc records
+      that no asset is needed.
 - [ ] Authoritative token and component sources are linked or have explicit tasks.
 - [ ] Each new UI feature has a contract under `docs/design/patterns/`; small
       changes link their existing approved pattern.
@@ -98,6 +105,9 @@ waiver needs explicit user acceptance and a recorded reason.
 
 | Area | Review question |
 |---|---|
+| Art direction | Does the result follow the recorded direction rather than a default look? |
+| Identity | Does the screen carry the distinctive element, or could any competitor own it? |
+| Intent | Does the composition read as deliberate (focal point, spacing rhythm, alignment) rather than assembled from components? |
 | Hierarchy | Is the primary decision understandable before secondary content? |
 | Density | Does the layout fit the task without decorative or missing content? |
 | Consistency | Are approved tokens, components, and patterns used consistently? |
@@ -136,6 +146,9 @@ Answer each with yes or no; a no is a Major unless the contract records why.
 9. Is there any animation or motion without a state change to explain it?
 10. Would removing the illustration, icon, or 3D layer remove information? If not,
     it is decoration and does not belong in the product surface.
+11. Can each major visual choice name the art-direction row it implements?
+12. Does the screen show the recorded distinctive element without decorating it
+    away?
 
 ## 6. Repair loop
 
@@ -156,6 +169,7 @@ Answer each with yes or no; a no is a Major unless the contract records why.
 | Component/token reuse | PASS / FAIL / WAIVED / N/A | <diff/review> |
 | Keyboard and accessibility | PASS / FAIL / WAIVED / N/A | <manual/automated evidence> |
 | Independent visual review | PASS / FAIL / WAIVED | <reviewer and findings> |
+| Art direction conformance | PASS / FAIL / WAIVED | <direction rows met, and the reviewer> |
 | Modern guidance | PASS / FAIL / WAIVED / N/A | <guide IDs and fallbacks> |
 
 Give a reason for every `N/A` and an approver for every `WAIVED`. Automated

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * eval-score.mjs — the empirical half of the template's self-eval.
+ * eval-score.mjs - the empirical half of the template's self-eval.
  *
  * It does not run anything and it does not invent data. It writes a trial
  * skeleton (--init) and scores the trials a human recorded (--score), so the
@@ -57,7 +57,7 @@ if (mode === "init") {
 }
 
 if (!existsSync(resultsPath)) {
-  console.error(`eval-score: INCOMPLETE — no results file at ${resultsPath}`);
+  console.error(`eval-score: INCOMPLETE - no results file at ${resultsPath}`);
   console.error("Run: node .opencode/scripts/eval-score.mjs --init");
   process.exit(3);
 }
@@ -171,7 +171,7 @@ for (const { arm, ci } of rows) {
 }
 
 if (missing > 0) {
-  console.error(`eval-score: INCOMPLETE — ${missing} trial(s) unrecorded or missing CI status/evidence; not a pass`);
+  console.error(`eval-score: INCOMPLETE - ${missing} trial(s) unrecorded or missing CI status/evidence; not a pass`);
   process.exit(3);
 }
 

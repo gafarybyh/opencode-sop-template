@@ -1,4 +1,4 @@
-# Stack — Vue / Nuxt
+# Stack - Vue / Nuxt
 
 ## Verify (phase 5)
 

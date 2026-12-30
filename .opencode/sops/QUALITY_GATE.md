@@ -1,4 +1,4 @@
-# SOP — Quality Gate (Definition of Done)
+# SOP - Quality Gate (Definition of Done)
 
 Done = every applicable gate passed, or explicitly waived where permitted with
 written user acceptance. This checklist is for **final verification**, not every
@@ -14,19 +14,19 @@ primitives and redesigns are D; do not downgrade for a small line count.
 | Class | Trigger | Gates |
 |---|---|---|
 | A | Docs/comments/config/deps only | G0, G2 (scoped lint; audit on dep changes), G8, G9 |
-| B | Logic, no user-visible UI change | G0–G3, G3b if server/schema, G7 as needed, G8, G9 |
-| C | Existing web UI tweak | G0–G2, G3 if logic, G4, G5-fast, G7 as needed, G8, G9 |
-| D | New/redesigned web screen or shared layout/UI | G0–G2, G3 if logic, G4, G5-full, G6, G7, G8, G9 |
-| E | Native UI (React Native / Expo / Flutter) | G0–G3, G6b for native surfaces, G7, G8, G9 |
+| B | Logic, no user-visible UI change | G0-G3, G3b if server/schema, G7 as needed, G8, G9 |
+| C | Existing web UI tweak | G0-G2, G3 if logic, G4, G5-fast, G7 as needed, G8, G9 |
+| D | New/redesigned web screen or shared layout/UI | G0-G2, G3 if logic, G4, G5-full, G6, G7, G8, G9 |
+| E | Native UI (React Native / Expo / Flutter) | G0-G3, G6b for native surfaces, G7, G8, G9 |
 
 G3b applies to every affected server/schema. Apply G5 to material browser
 behavior even when the change starts outside UI code (see G5). G7 applies to
 multi-file code changes or risk-sensitive changes, not clean class-A docs work.
 
-## Progressive verification (L0–L3)
+## Progressive verification (L0-L3)
 
 Select a level and applicable gates before implementation, then confirm both
-against the final diff. A–E determines **which gates**; L0–L3 determines **depth**;
+against the final diff. A-E determines **which gates**; L0-L3 determines **depth**;
 [DEVELOPMENT.md](DEVELOPMENT.md) owns **when** to run them. Neither a low level
 nor a saved mode overrides mandatory security, integration, or release checks.
 
@@ -51,15 +51,15 @@ CSS invalidates affected visuals; shared components their consumers; API changes
 contract and caller tests; schema changes migration and DB tests; dependencies
 build/compatibility/audit; auth changes authentication and authorization tests.
 
-## Gate 0 — Requirement traceability
+## Gate 0 - Requirement traceability
 
 - [ ] Quote the relevant requirement; say when sourced from the user instead of
   project docs. For material behavior, reuse its ID (e.g. `REQ-AUTH-001`) or a
-  stable link: requirement → feature/task → code → test → evidence. Keep this
+  stable link: requirement -> feature/task -> code -> test -> evidence. Keep this
   inline for small changes; report product, stack or design conflicts.
 - [ ] Verify unfamiliar library APIs against the repo or official docs this session.
 
-## Gate 1 — Correctness and structure (B–E)
+## Gate 1 - Correctness and structure (B-E)
 
 - [ ] Run the changed behavior. Cover network failures, empty results and invalid
   inputs where applicable. No unjustified type escapes, dead code, debug logs,
@@ -70,7 +70,7 @@ build/compatibility/audit; auth changes authentication and authorization tests.
   helper or re-implemented existing utility. Structural FAIL is not waivable by
   raising a budget in `.opencode/code-health.json` just to pass.
 
-## Gate 2 — Mechanical checks and dependencies
+## Gate 2 - Mechanical checks and dependencies
 
 - [ ] Use detected stack's **Verify** commands (`rtk` prefix): build, typecheck,
   lint and tests where applicable; class A only scoped lint if supported.
@@ -81,7 +81,7 @@ build/compatibility/audit; auth changes authentication and authorization tests.
 - [ ] Dependency change: pinned lockfile and relevant audit; high/critical
   findings block merge. Use frozen installs in CI.
 
-## Gate 3 — Test coverage (logic)
+## Gate 3 - Test coverage (logic)
 
 - [ ] New logic has a behavioral test written with or before it; a bug fix has a
   regression test that fails before the fix. Never skip/delete tests to go green.
@@ -100,7 +100,7 @@ Use only the layers that address the risk and acceptance criteria:
 | Performance | Project budgets on representative workloads |
 | Security | Permission boundaries, session and data-handling guarantees |
 
-## Gate 3b — Backend API + DB (server/schema changes)
+## Gate 3b - Backend API + DB (server/schema changes)
 
 - [ ] Every affected backend must have `qa-api.config.json`; create it if absent.
   Use [stacks/_backend.md](stacks/_backend.md) for config and verification details.
@@ -120,19 +120,22 @@ Use only the layers that address the risk and acceptance criteria:
 - [ ] Money/totals recomputed server-side; multi-row writes are transactional.
   Review auth before implementation and again at G7; retain guardrails.
 
-## Gate 4 — Web design floor (C/D)
+## Gate 4 - Web design floor (C/D)
 
 - [ ] `rtk node .opencode/scripts/qa-gate.mjs` PASS (exit 0, 0 FAIL) with render;
   for SPA assets use `<ui-dir> --url <preview-url>`. Static-only isn't render evidence.
 - [ ] Follow [DESIGN_LAW.md](DESIGN_LAW.md): floor and ban list hold; fix REFLEX
   or record an allowed CSS-stamp exception with evidence.
+- [ ] When `docs/DESIGN.md` exists, the rendered screen matches its recorded art
+  direction (register, concept, decisions, distinctive element); a generic default
+  look is a finding, not a pass. Run the design intent review in DESIGN_LAW.md.
 - [ ] Fresh UI input hash and viewport policy in `gate-status.json`; the
   installed hook checks that evidence covers staged inputs. Use `--no-status`
   for diagnostic runs, so they do not replace final evidence. A static result
   is not render evidence, including when a local hook override is authorized.
   CI is a backstop, not proof of G5 behavior or visual inspection.
 
-## Gate 5 — Browser and visual verification (web)
+## Gate 5 - Browser and visual verification (web)
 
 Decide the target routes, journeys, viewport coverage and evidence **before**
 opening a browser. Batch related changes, reuse valid evidence, and repeat
@@ -187,7 +190,7 @@ Reuse the Phase 4 full-verification decision; don't ask again.
   optional skip or reuse. Playwright CLI or the project's browser test runner
   can provide evidence; a G4 render result alone is not functional verification.
 
-## Gate 6 — Web accessibility & performance (D)
+## Gate 6 - Web accessibility & performance (D)
 
 - [ ] `rtk node .opencode/scripts/qa-perf.mjs --url <preview-url>` PASS (exit 0)
   on production preview: CLS < 0.1, LCP < 2.5 s, zero critical a11y issues,
@@ -196,13 +199,13 @@ Reuse the Phase 4 full-verification decision; don't ask again.
   large text >= 3:1; images reserve space. Verify platform fallbacks where needed.
 - [ ] Exit 3 (e.g. unavailable browser/axe) means unmeasured, not PASS.
 
-## Gate 6b — Native UI (E)
+## Gate 6b - Native UI (E)
 
 - [ ] Attach phone/tablet screenshots from device/emulator. Verify 44pt/48dp
   touch targets without overlap, SafeArea, themes, contrast (G6 thresholds),
   async states and zero red app console errors. No device = not verified.
 
-## Gate 7 — Review and evidence audit
+## Gate 7 - Review and evidence audit
 
 - [ ] `reviewer` checks final class and evidence for multi-file code or risk to
   auth/session, input, network, file I/O or dependencies. For D/E keep the
@@ -231,7 +234,7 @@ input validation, output encoding, parameterized DB queries, CSRF, XSS, upload
 limits and safe storage, rate limits, secret handling, sensitive response/log
 redaction and audit trails according to exposure. Record uncovered risk, not PASS.
 
-## Gate 8 — Final handoff
+## Gate 8 - Final handoff
 
 Report in order: what works, how to see it, what's not done (and why), risks,
 and one concrete next action. Give command/exit code or artifact paths.
@@ -242,7 +245,7 @@ and one concrete next action. Give command/exit code or artifact paths.
   complete Phases 5b/6 before finalizing. `WAIVED <gate and reason>` requires
   explicit written acceptance where allowed; never report it as PASS.
 - `GRAPH:` and `VERIFY-MODE:` from preflight; `DELEGATION:` who ran or why not
-  (required for B–E).
+  (required for B-E).
 
 - `CI: PASS | FAIL | PENDING | WAIVED` for the revision being handed off. Give
   the run/revision for a result, a reason for pending, or the accepted reason
@@ -251,7 +254,7 @@ and one concrete next action. Give command/exit code or artifact paths.
 Run `rtk node .opencode/scripts/handoff.mjs <file>` for format, not evidence
 truth. Do not claim Done while applicable CI is pending.
 
-## Gate 9 — CI and supply chain (all classes)
+## Gate 9 - CI and supply chain (all classes)
 
 - [ ] Configure the project workflow from [the CI template](../ci/qa-gate.yml)
   for applicable build/typecheck/lint/tests, each backend's `qa-api`, and G4/G6

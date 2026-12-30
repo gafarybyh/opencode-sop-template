@@ -1,11 +1,11 @@
-// qa-gate-guard — reminds the agent to run the design gate before claiming done.
+// qa-gate-guard - reminds the agent to run the design gate before claiming done.
 //
 // It surfaces a one-line reminder by prepending `echo "<msg>" ; ` to the next
 // shell command when the UI changed since the last clean qa-gate run. This is
 // the same, proven mechanism as the global graphify plugin: it needs no extra
 // API and the agent sees the line in tool output.
 //
-// What it catches: "handoff without running the gate" — the failure mode where
+// What it catches: "handoff without running the gate" - the failure mode where
 // an agent says a UI is done having only eyeballed it. It does NOT force a run
 // (a plugin cannot), it makes skipping visible and points at the one command.
 //

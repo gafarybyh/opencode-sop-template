@@ -1,24 +1,24 @@
-# SOP — Code Quality (structure, clean code, reuse)
+# SOP - Code Quality (structure, clean code, reuse)
 
 Read before adding a module or changing the structure of an existing one. This
 file owns code structure and the size budgets. [QUALITY_GATE.md](QUALITY_GATE.md)
 owns when the check must pass; [DEVELOPMENT.md](DEVELOPMENT.md) owns the phase
 order. Existing project layout and framework conventions win over the generic
-guidance here — never reorganize a project into another folder scheme.
+guidance here - never reorganize a project into another folder scheme.
 
 ## Read map
 
 | Need | Section |
 |---|---|
-| Size limits and the checker | §1 |
-| Responsibility and boundaries | §2 |
-| Splitting a godfile | §3 |
-| Functions and naming | §4 |
-| Reuse without premature abstraction | §5 |
-| Refactor safety and tests | §6 |
-| Which gate/phase runs what | §7 |
+| Size limits and the checker | Sec. 1 |
+| Responsibility and boundaries | Sec. 2 |
+| Splitting a godfile | Sec. 3 |
+| Functions and naming | Sec. 4 |
+| Reuse without premature abstraction | Sec. 5 |
+| Refactor safety and tests | Sec. 6 |
+| Which gate/phase runs what | Sec. 7 |
 
-## 1. The floor — budgets (checked by `code-health.mjs`)
+## 1. The floor - budgets (checked by `code-health.mjs`)
 
 | Concern | Soft (WARN) | Hard (FAIL) |
 |---|---|---|
@@ -31,16 +31,16 @@ rtk node .opencode/scripts/code-health.mjs --files src/a.ts,src/b.tsx
 rtk node .opencode/scripts/code-health.mjs --json               # machine-readable
 ```
 
-Exit `0` = no FAIL (WARNs are still listed) · `1` = at least one FAIL · `2` =
+Exit `0` = no FAIL (WARNs are still listed)  -  `1` = at least one FAIL  -  `2` =
 cannot run (bad config or unreadable path). Generated files (header says
 generated), minified files, vendored/build output, fixtures, snapshots and the
 `.opencode/` tooling folder are skipped.
 
-- **WARN** — fix it in the current change when the fix is local and safe;
+- **WARN** - fix it in the current change when the fix is local and safe;
   otherwise list it as remaining work. Do not add a new concern to a WARN file.
-- **FAIL** — split before marking the change Done. Never append lines to a file
+- **FAIL** - split before marking the change Done. Never append lines to a file
   that is already over the hard cap; split it first.
-- **Overrides** — `.opencode/code-health.json` may set `warnFileLines`,
+- **Overrides** - `.opencode/code-health.json` may set `warnFileLines`,
   `maxFileLines`, `warnFunctionLines`, `maxFunctionLines` and `ignore` (path
   globs). Use it to name a legacy exception (with a reason in the commit or
   ADR), never to avoid splitting a new file. Invalid config blocks the check.
@@ -52,14 +52,14 @@ generated), minified files, vendored/build output, fixtures, snapshots and the
 
 - **The godfile test:** state the file's job in one sentence. If the sentence
   needs "and", the file has more than one responsibility. Split it.
-- **Separate by reason to change:** rendering (component) · state/effects
-  (hook, composable, store slice) · data access (service/repository) · pure
-  domain rules · formatting/parsing helpers · types and constants. A component
+- **Separate by reason to change:** rendering (component)  -  state/effects
+  (hook, composable, store slice)  -  data access (service/repository)  -  pure
+  domain rules  -  formatting/parsing helpers  -  types and constants. A component
   never talks to the database or builds raw URLs; a util never renders JSX.
 - **Organize by feature/domain first**, then by responsibility inside it. Follow
   the framework's own convention (App Router folders, Flutter feature modules,
   Go packages, NestJS modules); do not invent a generic `utils/` layer.
-- **Dependency direction is one-way:** feature → shared → core/types. Shared
+- **Dependency direction is one-way:** feature -> shared -> core/types. Shared
   code never imports a feature. No circular imports.
 - **Shared code lives in a shared module**, not copied into each feature.
 
@@ -81,7 +81,7 @@ generated), minified files, vendored/build output, fixtures, snapshots and the
    hide a large refactor inside a feature change (AGENTS: one concern).
 
 Anti-pattern: moving everything into one `utils.ts`, `helpers.ts` or
-`common.ts`. That is a godfile under a new name — split by domain.
+`common.ts`. That is a godfile under a new name - split by domain.
 
 ## 4. Functions and naming
 
@@ -119,7 +119,7 @@ Anti-pattern: moving everything into one `utils.ts`, `helpers.ts` or
 
 ## 6. Refactor safety and tests
 
-- Refactor to make the change safe when the target file blocks it — but keep
+- Refactor to make the change safe when the target file blocks it - but keep
   the refactor and the behavior change separate unless the slice needs both.
 - Tests live where the project already keeps them; a new module gets tests for
   its rules and edge cases. Pure rules get table-driven tests.

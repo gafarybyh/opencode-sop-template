@@ -27,7 +27,7 @@ export function loadViewportPolicy(root) {
   if (!config || typeof config !== "object" || Array.isArray(config) ||
     !["responsive", "desktop-only"].includes(config.mode) || Object.keys(config).some((key) => !keys.includes(key)) ||
     (desktopOnly && (!Number.isInteger(config.minWidth) || config.minWidth < 1024 || config.minWidth > 1440))) {
-    throw new Error(`${viewportPolicyPath}: use {"mode":"responsive"} or {"mode":"desktop-only","minWidth":1024–1440}`);
+    throw new Error(`${viewportPolicyPath}: use {"mode":"responsive"} or {"mode":"desktop-only","minWidth":1024-1440}`);
   }
 
   const minWidth = desktopOnly ? config.minWidth : 320;

@@ -78,11 +78,34 @@ problem, not a chosen answer.>
 - If the project already has a design system or root `DESIGN.md`, follow and link
   it; do not invent a parallel one. If none exists, record that decision explicitly.
 
-## 8. Design direction & references
-- Mood / tone: <3-5 concrete adjectives>
-- References (2-3): <link or name - and what to take from each (palette balance,
-  type voice, layout idea), never copy wholesale>
-- Anti-references (optional): <what to avoid, and why>
+## 8. Art direction
+Set the visual identity before any screen layout. Every row is a decision with a
+reason, not an adjective: a style word with no row that implements it is not a
+direction. Keep the product's category in view; enterprise tools, storefronts, and
+expressive marketing pages do not share one look.
+
+| Decision | Chosen direction | Why it fits this product |
+|---|---|---|
+| Register | restrained (utility) / directed (expressive) | <...> |
+| Visual concept | <one sentence: the idea a viewer reads from the screen> | <...> |
+| Composition | <density, grid, alignment, rhythm> | <...> |
+| Typography voice | <family class, weight contrast, case, scale ratio> | <...> |
+| Colour direction | <palette logic, single accent role, default light or dark> | <...> |
+| Shape, surface, elevation | <radius, border, shadow stance> | <...> |
+| Iconography, illustration | <system and stroke, or none> | <...> |
+| Distinctive element | <the one thing only this product has> | <...> |
+
+- Mood: <the feel in 3-5 words, each backed by a row above>.
+- References (2-3): <name or link - what to take from each (density, hierarchy,
+  type pairing, spacing rhythm, navigation, component behaviour, data display)
+  and what not to copy (brand, assets, exact layout). Never copy wholesale.>
+- Anti-references: <what this product must not resemble, and why>.
+- Visual anti-patterns for this product: <2+ patterns this direction forbids;
+  root DESIGN.md Sec. 7 owns the table>.
+
+Research is proportional: when the project already has an approved design system
+or root `DESIGN.md`, reuse it, skip reference collection, and say so. Do not
+collect references when the docs already settle the direction.
 
 ## 9. Deliverables & formats
 - <Screens, components, design tokens, prototype, spec handoff - with format and

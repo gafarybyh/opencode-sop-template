@@ -1,4 +1,4 @@
-# SOP — Stack Detection (index)
+# SOP - Stack Detection (index)
 
 Stack is never assumed. Detect it, write it down once, then load **one** stack
 file. Choosing Next.js tools for a Vue project is the most common way to produce
@@ -8,10 +8,10 @@ unusable output.
 
 | Task | Read |
 |---|---|
-| Detect stack, write `.opencode/STACK.md` | §1, then `stacks/_template.md` |
-| Pick stack file, MCP, skills | §2 |
+| Detect stack, write `.opencode/STACK.md` | Sec. 1, then `stacks/_template.md` |
+| Pick stack file, MCP, skills | Sec. 2 |
 | Verify commands for this stack | the stack file's **Verify** section |
-| No manifest found | §3 |
+| No manifest found | Sec. 3 |
 
 ## 1. Detect (phase 0b, always first)
 
@@ -97,7 +97,7 @@ on guessed requirements. QA uses live `docs/qa-viewports.json`, not this summary
 | Rust | `stacks/rust.md` | none | backend rules live in the stack file |
 
 No dedicated documentation server is required. Fetch library docs on demand via
-`.opencode/sops/CONTEXT.md` → **External library documentation** (whichever
+`.opencode/sops/CONTEXT.md` -> **External library documentation** (whichever
 search or fetch tool is enabled).
 
 The table routes to existing profiles, not a guarantee of end-to-end validation

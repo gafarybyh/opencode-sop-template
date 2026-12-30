@@ -1,4 +1,4 @@
-# Stack — Vite SPA (React / Vue)
+# Stack - Vite SPA (React / Vue)
 
 ## Verify (phase 5)
 

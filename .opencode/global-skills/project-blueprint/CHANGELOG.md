@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.8.0
+
+Adds an explicit art direction stage so a UI gets a chosen visual identity instead
+of the template's default look, plus asset rules and an identity review.
+
+- `references/design-system.md`: Sec. 1 becomes "Art direction and design
+  principles" with a register (restrained or directed) and a decision table
+  (composition, type voice, colour, shape and surface, iconography, distinctive
+  element) where each row needs a rationale. Adds an "Imagery and assets"
+  subsection: no filler images, source/license tracking, formats, no invented
+  brand assets, CSS/SVG before raster.
+- `references/design-brief.md`: Sec. 8 becomes "Art direction" with the same
+  decision table, mood tied to those rows, references that name what to take and
+  what not to copy, and proportionality for reference research.
+- `references/ui-verification.md`: design-ready gate checks the recorded art
+  direction, references and asset plan; the independent review adds Art
+  direction, Identity and Intent rows; the slop checklist adds two identity
+  questions; the evidence report adds an art direction conformance row.
+- `SKILL.md`: art direction before layout in the UI scope routing and workflow,
+  a rule requiring identity before decoration, and no universal aesthetic.
+- Verifier: accepts the renamed Sec. 1 heading (`## 1. Design principles` stays
+  valid for existing docs) and scans the art direction rows for untranslatable
+  wording. Tests and the full example are updated.
+
 ## 1.7.0
 
 Closes the six material gaps found by auditing the skill against ISO/IEC/IEEE 29148,

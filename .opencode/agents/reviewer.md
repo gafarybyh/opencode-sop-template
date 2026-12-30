@@ -137,14 +137,14 @@ Given the declared class, risk level and diff:
 - **Class matches the diff.** A layout/redesign/shared-component change declared
   as C to skip class-D evidence is blocking. Escalate, do not accept.
 - **Evidence matches all affected surfaces and project policy.** Keep web
-  G4–G6 as applicable on mixed class-E diffs. Check required browser journeys,
+  G4-G6 as applicable on mixed class-E diffs. Check required browser journeys,
   live `qa-viewports.mjs` coverage where applicable, and reasons for optional
   checks not run. Judge G5 by what was checked, not screenshot count. A valid
   optional skip is not a waiver; missing required evidence is blocking. Class D
   still needs G6. Verify desktop-only against project docs.
 - **Class E / G6b.** A class-E handoff must show a device or emulator screenshot
   at phone and tablet widths, 44pt/48dp targets, SafeArea, both themes, and zero
-  red console errors — or an explicit `WAIVED G6b: <reason>`. A browser
+  red console errors - or an explicit `WAIVED G6b: <reason>`. A browser
   screenshot in place of a device screenshot is blocking.
 - **A waiver is named, not implied.** If the handoff claims a waiver, check
   that the gate permits it and that it names the gate and accepted reason.

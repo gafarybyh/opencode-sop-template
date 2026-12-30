@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * qa-perf.mjs — one command = the mechanical G6 gate (a11y + performance).
+ * qa-perf.mjs - one command = the mechanical G6 gate (a11y + performance).
  *
  * qa-gate (G4) lints the design floor and screenshots (G5) prove the layout
  * looks right, but neither catches a layout SHIFT or an a11y-tree violation: a
@@ -20,7 +20,7 @@
  * SPA / served-asset note: a single-page app whose CSS/JS load from absolute
  * paths (/static/...) needs those assets served at the server root. If the
  * built UI lives in a subfolder (web/, public/), point --asset-root at the
- * folder that maps to "/" so the assets resolve — otherwise the page renders
+ * folder that maps to "/" so the assets resolve - otherwise the page renders
  * unstyled and every measurement is a false reading:
  *     node .opencode/scripts/qa-perf.mjs web/ --asset-root web
  * (--asset-root defaults to the page's own folder, which is right for a plain
@@ -28,7 +28,7 @@
  *
  * axe-core is VENDORED at scripts/vendor/axe.min.js, so a11y runs offline. Only
  * if that file is missing AND the CDN is unreachable does a11y report INCOMPLETE
- * (exit 3) — never a silent PASS. Missing Chrome/puppeteer is also exit 3.
+ * (exit 3) - never a silent PASS. Missing Chrome/puppeteer is also exit 3.
  *
  * Usage:
  *   node .opencode/scripts/qa-perf.mjs --url http://localhost:3000/
@@ -38,7 +38,7 @@
  *   flags: --lcp 2500 --cls 0.1 --axe <url-or-path> --asset-root <dir>
  *          --artifact-id <id> (or QA_ARTIFACT_ID; unset for unbound measurements)
  *
- * Exit: 0 pass · 1 a threshold failed · 2 cannot run · 3 measurement incomplete.
+ * Exit: 0 pass  -  1 a threshold failed  -  2 cannot run  -  3 measurement incomplete.
  */
 import { createServer } from "node:http";
 import { readFile, stat, readdir, realpath } from "node:fs/promises";
@@ -279,7 +279,7 @@ async function main(args) {
     return incomplete ? 3 : ok ? 0 : 1;
   } catch (error) {
     const reason = error.message;
-    console.error(`qa-perf: ${started ? "INCOMPLETE — " : ""}${reason}`);
+    console.error(`qa-perf: ${started ? "INCOMPLETE - " : ""}${reason}`);
     try { record({ ok: false, incomplete: true, reason }); }
     catch (statusError) { console.error(`qa-perf: cannot write status: ${statusError.message}`); }
     return started ? 3 : 2;

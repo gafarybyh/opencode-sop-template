@@ -1,18 +1,18 @@
-# SOP — Development (phases 0-7)
+# SOP - Development (phases 0-7)
 
 Use the smallest workflow that proves the change. This file owns **when** to
 verify; [QUALITY_GATE.md](QUALITY_GATE.md) owns **what** passes and the evidence.
 Keep outputs short: command/check, exit code, and actionable failures; keep
 full logs and screenshots as artifacts instead of copying them into chat.
 
-## Phase 0a — Ground the task
+## Phase 0a - Ground the task
 
 Discover relevant `docs/` requirements and quote the constraint before editing;
 if there are none, state the user's requirement. Read only what affects the
 change. Report code-vs-doc conflicts. Use real project code or official docs to
 verify unfamiliar APIs. Do not invent missing behavior or edit docs unasked.
 
-## Phase 0b — Detect the stack
+## Phase 0b - Detect the stack
 
 Use `.opencode/STACK.md` and the matching file under `stacks/`. If the stack
 record is missing or outdated, follow [STACKS.md](STACKS.md). Confirm commands
@@ -20,11 +20,11 @@ against manifests or project scripts. Do not guess a framework or scaffold into
 an unknown repo. For greenfield work, use the official CLI, organize by feature,
 follow backend conventions, and keep tests with the existing test layout.
 
-## Phase 1 — Understand the code
+## Phase 1 - Understand the code
 
 Read the nearest implementation and tests. For broad exploration, follow
-[CONTEXT.md](CONTEXT.md) §3: query a usable graph before bulk grep. For a known
-small scope, skip the graph query and follow CONTEXT.md §2 for file reads.
+[CONTEXT.md](CONTEXT.md) Sec. 3: query a usable graph before bulk grep. For a known
+small scope, skip the graph query and follow CONTEXT.md Sec. 2 for file reads.
 Run `rtk node .opencode/scripts/preflight.mjs` for `GRAPH:` and `VERIFY-MODE:`.
 Use `--build` only when a graph is needed:
 check `.graphifyignore` against the real project first (exclude generated files,
@@ -32,7 +32,7 @@ dependencies, secrets and scratch; preserve relevant source/docs), then remove
 its `TEMPLATE STARTER` marker. On graph failure, report it and use the CONTEXT
 fallback; do not bypass the guard. Use `explore` for broad unfamiliar scope.
 
-## Phases 2–3 — Plan in proportion to the change
+## Phases 2-3 - Plan in proportion to the change
 
 - Known one-concern fix: plan inline; ask only about decisions that materially
   change behavior or scope. Use `planner` for new modules, unclear contracts,
@@ -42,12 +42,12 @@ fallback; do not bypass the guard. Use `explore` for broad unfamiliar scope.
   `rtk node .opencode/scripts/classify.mjs` before final verification; note or
   isolate unrelated work. Raise the computed class if the impact warrants it;
   never lower it. Use [QUALITY_GATE.md](QUALITY_GATE.md) for final gate coverage.
-- Choose L0–L3 and applicable gates in QUALITY_GATE.md before implementation;
+- Choose L0-L3 and applicable gates in QUALITY_GATE.md before implementation;
   assign each check once. Small, isolated fixes can use the Fast-path below.
 
-## Phase 4 — Build a vertical slice
+## Phase 4 - Build a vertical slice
 
-**Requirement → Technical contract → Implementation → Integration → Verification → Complete.**
+**Requirement -> Technical contract -> Implementation -> Integration -> Verification -> Complete.**
 
 1. Identify acceptance criteria, business rules and dependencies. Agree on the
    data model and API contract before callers or parallel work, including errors
@@ -70,7 +70,7 @@ fallback; do not bypass the guard. Use `explore` for broad unfamiliar scope.
 - Give each new file one responsibility and keep it inside the budgets in
   [CODE_QUALITY.md](CODE_QUALITY.md) (file 300/500 lines, function 40/80). If the
   file you are about to extend is already over the hard cap, split it by
-  responsibility first — never append to a godfile. Run
+  responsibility first - never append to a godfile. Run
   `rtk node .opencode/scripts/code-health.mjs --files <changed source files>`
   in Phase 5; a FAIL blocks, a WARN is fixed or listed as remaining work.
 - Apply G7's security triage and lightweight threat model before sensitive
@@ -99,7 +99,7 @@ run regardless of the stored mode, without changing the preference. It does
 not imply permission to commit, push or open a PR. Class A needs only applicable
 lightweight checks locally; never start a full build/browser run just for it.
 
-## Phase 5a — Fast iteration (not a release gate)
+## Phase 5a - Fast iteration (not a release gate)
 
 1. Review the diff once. Check syntax/lint/format for changed files where the
    project has supported commands. Run an affected typecheck and the nearest
@@ -118,7 +118,7 @@ lightweight checks locally; never start a full build/browser run just for it.
    is only for the explicit lint-only choice. Name failures or unavailable tools;
    don't claim Done. Rerun a check only when its input changed or a failure was fixed.
 
-### Fast-path — small, known change
+### Fast-path - small, known change
 
 One concern, known files (one or a few), no new module, shared API/token,
 auth/network/persistence, schema, dependency, or layout change. Keep the plan
@@ -126,11 +126,11 @@ inline and skip graph construction. Confirm the scope: `classify.mjs` must print
 or `CLASS: B` on the actual diff; other classes or expanded risk take the normal
 flow. Fast-path shortens planning only; it does not drop gates when shipping.
 
-## Phase 5b — Full mechanical verification
+## Phase 5b - Full mechanical verification
 
 Use the class table in [QUALITY_GATE.md](QUALITY_GATE.md) and the detected
 stack's **Verify** commands (`rtk` prefix). Class A: scoped lint if applicable;
-B–E: applicable build, typecheck, lint and tests for G2/G3.
+B-E: applicable build, typecheck, lint and tests for G2/G3.
 
 For each affected server/schema, use G3b's required
 `rtk node .opencode/scripts/qa-api.mjs --dir <backend-dir>`. Plan it before
@@ -144,7 +144,7 @@ Reuse evidence only where scope and inputs match the final diff. Classify
 again if scope changes. A failed/incomplete gate blocks unless explicitly
 waived where permitted; do not present partial results as a release pass.
 
-## Phase 6 — Full browser, visual and device verification
+## Phase 6 - Full browser, visual and device verification
 
 Apply gates per affected surface, not just the highest class label. For web
 C/D keep G4 `qa-gate` with render and release status (point SPAs at a production
@@ -155,7 +155,7 @@ required. A low-risk change can need G4 without a separate browser session or
 screenshot. Native E uses G6b device/emulator evidence, not browser gates. No
 second prompt; report missing required tooling or evidence as unverified.
 
-## Phase 7 — Review and hand off
+## Phase 7 - Review and hand off
 
 For full verification, use `reviewer` for multi-file code diffs and changes to
 auth, input, network, file I/O or dependencies, and for D/E. An isolated logic

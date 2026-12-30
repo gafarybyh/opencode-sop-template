@@ -153,7 +153,7 @@ function checkUI(uiStaged, status, index, dirty) {
 
     const allowStatic = process.env.PRECOMMIT_ALLOW_STATIC === "1";
     if (status.renderRan !== true && !allowStatic) {
-      fail("the last design gate was static-only (render tier did not run) — not valid evidence for a UI commit");
+      fail("the last design gate was static-only (render tier did not run) - not valid evidence for a UI commit");
     }
     const scope = designTargets(status.targets ?? ["."]);
     const outside = uiStaged.filter((file) => !covers(file, scope, UI_INPUT_EXTS));
@@ -163,10 +163,10 @@ function checkUI(uiStaged, status, index, dirty) {
     const { hash } = hashInputs(scope.map((target) => join(root, target)), root, undefined, { strict: true });
     if (status.inputHash !== hash) fail("UI or viewport policy changed since the last clean gate (stale PASS)");
     if (status.renderRan !== true) {
-      console.error("precommit-gate: WARNING — committing on a static-only gate (PRECOMMIT_ALLOW_STATIC=1).");
+      console.error("precommit-gate: WARNING - committing on a static-only gate (PRECOMMIT_ALLOW_STATIC=1).");
       console.error("  The render tier did NOT run; page-only gates (overflow/sticky/fold) are unverified.");
     }
-    console.log("precommit-gate: OK — design gate clean, inputs match.");
+    console.log("precommit-gate: OK - design gate clean, inputs match.");
   } catch (error) {
     fail(`${error.message}\n  Run: node .opencode/scripts/qa-gate.mjs`);
   }
@@ -234,6 +234,6 @@ function main() {
 try {
   main();
 } catch (error) {
-  console.error(`precommit-gate: BLOCKED — ${error.message}`);
+  console.error(`precommit-gate: BLOCKED - ${error.message}`);
   process.exitCode = 1;
 }

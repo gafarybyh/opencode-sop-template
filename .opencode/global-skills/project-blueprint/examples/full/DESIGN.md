@@ -10,7 +10,21 @@
 | Last updated | 2026-03-12 - Version v0.2 |
 | Related | [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - [TRD.md](TRD.md) |
 
-## 1. Design principles
+## 1. Art direction and design principles
+Direction: a paper market ledger the baker reads one-handed in daylight.
+Register: restrained.
+Success signal: a reviewer can name the order status and the total from a
+blurred screenshot, and the page shows no element the ledger idea does not explain.
+
+| Decision | Chosen direction | Rationale |
+|---|---|---|
+| Composition | Single column of rows; status at the row head; total pinned low | the stall is used one-handed while standing |
+| Typography voice | One system face, two weights, sentence case | speed of scanning beats expression here |
+| Colour direction | Paper white, ink grey, one warm accent for unpaid only | daylight legibility; accent stays meaningful |
+| Shape, surface, elevation | 8px radius, 1px border, no shadow | flat surfaces read faster and print cheaply |
+| Iconography, illustration | None; the status word carries state | no icon set survives the daylight constraint |
+| Distinctive element | The margin tally column beside every row | like a market ledger, counts sit in the margin |
+
 | Principle | Observable rule | Counterexample |
 |---|---|---|
 | Status first | Unpaid rows carry the only strong accent; paid rows are muted | every row tinted, so status reads as decoration |

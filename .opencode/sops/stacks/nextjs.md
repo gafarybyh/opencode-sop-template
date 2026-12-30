@@ -1,4 +1,4 @@
-# Stack — Next.js / React
+# Stack - Next.js / React
 
 ## Verify (phase 5)
 

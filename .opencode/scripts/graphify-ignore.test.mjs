@@ -14,7 +14,7 @@ function fixture(t) {
 
 for (const [name, contents, issue] of [
   ["missing", null, /missing/],
-  ["starter", "# Graphify ignore — TEMPLATE STARTER.\r\ndist/\r\n", /TEMPLATE STARTER/],
+  ["starter", "# Graphify ignore - TEMPLATE STARTER.\r\ndist/\r\n", /TEMPLATE STARTER/],
   ["UTF-16 starter", Buffer.from("\uFEFF# TEMPLATE STARTER\r\ndist/\r\n", "utf16le"), /UTF-8/],
   ["empty", "\n", /no exclusion patterns/],
   ["comments and negations only", "# Exclusions\n!docs/\n", /no exclusion patterns/],

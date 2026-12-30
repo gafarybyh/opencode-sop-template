@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * preflight.mjs — one command the agent MUST run at Phase 1, printing the
+ * preflight.mjs - one command the agent MUST run at Phase 1, printing the
  * tokens the handoff is checked for. It makes "did you actually look at the
  * codebase?" and "which verify mode is set?" observable facts, not prose the
  * model may skip.
@@ -8,7 +8,7 @@
  * Why this exists: models skip graphify and skip reading verify mode when the
  * instruction is prose, and two models skip differently. A required token that
  * the handoff can be checked against turns a soft instruction into a gap that
- * shows up. This script cannot force the agent to use the graph — nothing can —
+ * shows up. This script cannot force the agent to use the graph - nothing can -
  * but it makes the omission visible and machine-checkable.
  *
  * It does three things:
@@ -22,7 +22,7 @@
  *   node .opencode/scripts/preflight.mjs --update   # refresh an existing graph
  *   node .opencode/scripts/preflight.mjs --json
  *
- * Exit: 0 = reported · 2 = graphify missing · 3 = build/update blocked or failed.
+ * Exit: 0 = reported  -  2 = graphify missing  -  3 = build/update blocked or failed.
  */
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -100,7 +100,7 @@ if (graphExists && !graphIssue) {
 }
 
 const graphToken = graphIssue
-  ? `GRAPH: ${graphExists ? "not usable" : "absent"} — ${graphIssue}`
+  ? `GRAPH: ${graphExists ? "not usable" : "absent"} - ${graphIssue}`
   : graphExists
     ? `GRAPH: ${graphNodes != null ? graphNodes + " nodes" : "present"}`
     : "GRAPH: absent";
@@ -127,7 +127,7 @@ if (jsonOut) {
   if (ignoreIssue) {
     console.log("  ! review the root .graphifyignore per DEVELOPMENT.md before building or updating.");
   } else if (!graphExists && !graphIssue) {
-    console.log("  ! no graphify-out/graph.json — use preflight --build after the Phase 1 review.");
+    console.log("  ! no graphify-out/graph.json - use preflight --build after the Phase 1 review.");
   }
   if (graphBuilt) console.log("  + graph built this run.");
   console.log("  -> Verification policy: DEVELOPMENT.md, Phase 4. /ship always selects full.");

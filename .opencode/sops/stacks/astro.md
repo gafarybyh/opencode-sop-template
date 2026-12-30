@@ -1,4 +1,4 @@
-# Stack — Astro
+# Stack - Astro
 
 ## Verify (phase 5)
 

@@ -12,9 +12,9 @@ another orchestrator on top of it.
 1. Read `AGENTS.md`, `.opencode/sops/DEVELOPMENT.md`.
 2. Read the project documents (`.opencode/sops/DEVELOPMENT.md` Phase 0a): list `docs/`, read
    what maps to this feature, quote the requirement.
-3. `.opencode/STACK.md` — create if missing (`.opencode/sops/STACKS.md` phase 0b),
+3. `.opencode/STACK.md` - create if missing (`.opencode/sops/STACKS.md` phase 0b),
    then load one `.opencode/sops/stacks/*.md`.
-4. Explore via `CONTEXT.md` §3: query a usable graph first, otherwise use the
+4. Explore via `CONTEXT.md` Sec. 3: query a usable graph first, otherwise use the
    guarded fallback. Inspect nearest siblings/tests; use `explore` for depth.
 5. Clarify: one numbered list of at most 5 questions with defaults.
 6. Architecture phase: use the `planner` subagent when the change adds a module
@@ -24,10 +24,10 @@ another orchestrator on top of it.
    use Phase 5a and report `VERIFY: DEFERRED`; do not start final review.
    For no checks, lint-only or off, report the actual checkpoint outcome and
    stop before the full sweep unless full verification was selected.
-8. For full verification, follow Phases 5b–7, including review where required.
+8. For full verification, follow Phases 5b-7, including review where required.
 
 For UI, choose the skill by surface in `DESIGN_LAW.md` before building. At full
-verification, use `QUALITY_GATE.md` for G4–G6 on affected web surfaces and G5 for
+verification, use `QUALITY_GATE.md` for G4-G6 on affected web surfaces and G5 for
 material browser behavior even when it originates in backend logic.
 Native class E uses G6b instead of browser gates on native surfaces; keep
 applicable web gates on mixed diffs.

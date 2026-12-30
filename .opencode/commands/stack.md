@@ -9,7 +9,7 @@ Read `.opencode/sops/STACKS.md` and execute phase 0b only (stack detection).
 ## Procedure
 
 1. Detect with one batch call, using the exact command list and queries in
-   `.opencode/sops/STACKS.md` §1 — copy them verbatim; do not re-derive your own
+   `.opencode/sops/STACKS.md` Sec. 1 - copy them verbatim; do not re-derive your own
    (a private copy is how the list drifts out of date). Commands run from the
    session cwd; if the session cwd is not the project root, use absolute paths or
    `cd <project-root>` first.
@@ -48,14 +48,14 @@ Web viewport policy: <mode and source>; G5 fast/full: <sizes or N/A>
 ## If nothing is detected
 
 If none of the stack signals apply, stop and use the exact wording in
-`.opencode/sops/STACKS.md` §3.
+`.opencode/sops/STACKS.md` Sec. 3.
 
 Do not guess. Do not scaffold uninvited.
 
 ## If the stack is out of scope
 
 If a manifest exists but the stack is not in the supported table, stop and say it
-is outside this template's web scope — see `.opencode/sops/STACKS.md` §3 for the
+is outside this template's web scope - see `.opencode/sops/STACKS.md` Sec. 3 for the
 exact wording. Do not improvise a stack file or force a web assumption onto it.
 
 ## If detection is partial

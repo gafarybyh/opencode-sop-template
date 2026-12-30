@@ -1,4 +1,4 @@
-# Stack — Angular
+# Stack - Angular
 
 ## Verify (phase 5)
 

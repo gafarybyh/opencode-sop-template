@@ -40,11 +40,25 @@ Write to `docs/DESIGN.md`.
 | Last updated | <date> - Version <v0.1> |
 | Related | [DESIGN_BRIEF.md](DESIGN_BRIEF.md) - [TRD.md](TRD.md) |
 
-## 1. Design principles
+## 1. Art direction and design principles
 Direction: <one sentence: the visual idea this product commits to>.
+Register: restrained (utility surfaces) / directed (expressive surfaces).
 Success signal: <what a reviewer looks at to judge that direction was met>.
 
-<Use 3-5 principles. Every principle needs an observable rule, not only an adjective.>
+<Decide the identity before any layout rule. Each row is a decision with a
+rationale, never an adjective: a style word with no row implementing it is a
+defect, and the verifier rejects untranslated wording in this section. When a
+DESIGN_BRIEF exists, reference it instead of restating its rationale.>
+| Decision | Chosen direction | Rationale |
+|---|---|---|
+| Composition | <density, grid, alignment, rhythm> | <why it serves the task> |
+| Typography voice | <family class, weight contrast, case, scale ratio> | <...> |
+| Colour direction | <palette logic, single accent role, default light or dark> | <...> |
+| Shape, surface, elevation | <radius, border, shadow stance> | <...> |
+| Iconography, illustration | <system and stroke, or none> | <...> |
+| Distinctive element | <the one thing only this product has> | <...> |
+
+<3-5 principles. Every principle needs an observable rule, not only an adjective.>
 | Principle | Observable rule | Counterexample |
 |---|---|---|
 | <calm> | <one primary accent; restrained decoration> | <competing accents on every card> |
@@ -121,6 +135,18 @@ decision or implementation task. Do not invent token values or component APIs.
   centred spinner replacing the content.
 - Reduced-motion behavior: <rule>. Reduced motion removes movement, never information.
 - Essential information must not depend on animation alone.
+
+### Imagery and assets
+- Asset sources: <approved source, or none>.
+- Use CSS, SVG, or a chart instead of a raster image when it carries the same
+  information with less weight.
+- Every image declares width and height or an aspect ratio and sizes to its
+  container.
+- No image is added to fill empty space, and no stock photo or illustration that
+  does not carry product information; never invent a logo or brand asset.
+- Formats and weight budget: <project rule, e.g. AVIF or WebP with a fallback>.
+- Third-party assets record source, license, and attribution in Sec. 2 Brand
+  assets or beside the asset; licensed assets need an owner.
 
 ### Media, 3D, and canvas
 - Three.js, WebGL, and canvas are allowed only when the feature answers a question a

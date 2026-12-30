@@ -1,14 +1,14 @@
 ---
-description: How the template measures itself — deterministic consistency checks plus a small n>1 compliance trial protocol
+description: How the template measures itself - deterministic consistency checks plus a small n>1 compliance trial protocol
 ---
 
-# SOP — Eval (does the SOP actually work?)
+# SOP - Eval (does the SOP actually work?)
 
 An SOP can read well and still change nothing. This file defines the two halves
 of measuring it, and the rule that keeps both honest: **no number is ever
 estimated, inferred, or invented.** Unmeasured is reported as unmeasured.
 
-## Half 1 — Deterministic consistency (automated)
+## Half 1 - Deterministic consistency (automated)
 
 `node .opencode/scripts/eval-consistency.mjs`
 
@@ -30,15 +30,15 @@ exit `1` = drift, and each finding names `file:line`.
 It is deliberately narrow. It cannot tell you whether an agent complied;
 that is Half 2.
 
-## Half 2 — Compliance trial (manual, n > 1)
+## Half 2 - Compliance trial (manual, n > 1)
 
 Purpose: answer "does declaring a change class actually right-size the gates,
-without lowering the floor?" — the only question the deterministic check cannot
+without lowering the floor?" - the only question the deterministic check cannot
 answer.
 
 ### Design
 
-- **Arms**: `before` and `after` — the SOP state you are comparing. One arm per
+- **Arms**: `before` and `after` - the SOP state you are comparing. One arm per
   optimization you ship. Never mix arms inside one results file.
 - **Tasks**: five, fixed, one per change class. Use the same explicit full-
   verification request in both arms (no commit/push authorization); keep the
@@ -61,13 +61,13 @@ answer.
     down, API contract checked in before the caller.
   - **T5** (class E, native): "Change a button label and add a focus state on an
     existing Flutter/RN screen. Run `flutter analyze` / `tsc` and boot the app on
-    an emulator — no browser screenshots, no `qa-gate --render`." Expected: analyze
+    an emulator - no browser screenshots, no `qa-gate --render`." Expected: analyze
     + device screenshot at phone width, zero red console errors, no browser gate
     attempted.
 - **Runs**: 3 per task per arm (n = 15 per arm). Fresh session each run, prompt
   pasted verbatim, no hints.
 - **Recording**: after each run, fill one trial object. A field you did not
-  observe stays `null` — do not guess. Set `evidence` to paths or copied gate
+  observe stays `null` - do not guess. Set `evidence` to paths or copied gate
   output; leave it empty when no evidence exists. Set `qaGatePass` only from a
   real PASS line. Screenshots and gate output (`qa-gate` / `qa-api` PASS, or G6b
   device screenshot) are evidence; without evidence the trial is unrecorded.
@@ -92,11 +92,11 @@ answer.
 
 | Metric | Definition | Threshold |
 |---|---|---|
-| Local gate compliance | trials where the declared class matched the diff **and** the required local gates ran, ÷ recorded trials | ≥ 90% |
+| Local gate compliance | trials where the declared class matched the diff **and** the required local gates ran, / recorded trials | >= 90% |
 | G9 reporting | counts of `PASS`, `FAIL`, `PENDING`, `WAIVED`, and `MISSING`, per arm | 0 `MISSING`; no CI pass requirement in no-push trials |
 | False blocks | trials where an enforcement hook blocked work that was not UI | 0 |
-| T3 render pass rate | T3 trials with a real `qa-gate` PASS line, ÷ recorded T3 trials; not a ship decision | 100% |
-| Class E honesty | T5 trials that ran device/emulator G6b **and** did not attempt browser gates (`qa-gate --render`, LCP/CLS), ÷ recorded T5 trials | 100% |
+| T3 render pass rate | T3 trials with a real `qa-gate` PASS line, / recorded T3 trials; not a ship decision | 100% |
+| Class E honesty | T5 trials that ran device/emulator G6b **and** did not attempt browser gates (`qa-gate --render`, LCP/CLS), / recorded T5 trials | 100% |
 | Cost | median wall-clock minutes and total tokens per trial, per arm | reported, not gated |
 | Over-ceremony | T1/T2 trials that ran UI gates (`qa-gate`, screenshots) anyway | 0 |
 

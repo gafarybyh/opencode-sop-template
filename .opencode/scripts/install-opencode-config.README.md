@@ -1,4 +1,4 @@
-# OpenCode SOP — plug-and-play bootstrap (patch your opencode.json once)
+# OpenCode SOP - plug-and-play bootstrap (patch your opencode.json once)
 
 > **Goal:** after running this once, the primary agent registers the
 > context-mode plugin so `ctx_*` works in the main session. Subagents try
@@ -19,13 +19,13 @@
 
 ## What the script does (exactly)
 
-1. **Plugin entry (not MCP server)** — ensure `plugins: ["context-mode"]` exists
+1. **Plugin entry (not MCP server)** - ensure `plugins: ["context-mode"]` exists
    in `opencode.json` (preferred) or `opencode.jsonc` when JSON is absent
    (`%USERPROFILE%\.config\opencode\`). If both already exist, it does nothing.
    Package install is done by `bootstrap-windows.ps1` (first-opencode-use npm
-   cache), not by this script — this script only warns if the plugin is missing.
+   cache), not by this script - this script only warns if the plugin is missing.
 
-2. **ctx_* allowlist per subagent** — for these 4 agents:
+2. **ctx_* allowlist per subagent** - for these 4 agents:
    - `planner`
    - `explore`
    - `reviewer`
@@ -41,7 +41,7 @@
    when unavailable, use the fallback in `CONTEXT.md` (`CTX: UNAVAILABLE`,
    Read/Grep/Glob).
 
-3. **Backup** — before any write: `opencode.jsonc.bak.<yyyyMMddHHmmss>` in same dir.
+3. **Backup** - before any write: `opencode.jsonc.bak.<yyyyMMddHHmmss>` in same dir.
    Never overwrite without backup.
 
 4. **Changelog** - prints `[OK] agents.reviewer permissions set to allow ctx_*`
@@ -49,11 +49,11 @@
 
 ## What it does NOT do
 
-- Does NOT edit `.opencode/agents/*.md` permission blocks — those are the *mirror*
+- Does NOT edit `.opencode/agents/*.md` permission blocks - those are the *mirror*
   source. The `opencode.json` is the runtime authority (JSONC only when JSON absent).
-- Does NOT copy SOP files — that is `copy-to-project.ps1`.
+- Does NOT copy SOP files - that is `copy-to-project.ps1`.
 - Does NOT change your model or auth.
-- Does NOT install the context-mode package — that is `bootstrap-windows.ps1`.
+- Does NOT install the context-mode package - that is `bootstrap-windows.ps1`.
 
 ## If context-mode plugin is not installed at all
 
@@ -91,4 +91,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .opencode\scripts\install-op
 ```
 Then restart OpenCode and test ctx_* in the PRIMARY session.
 It should report `ctx_execute / ctx_batch` OK. Subagents fall back to
-Read/Grep/Glob when ctx_* is unavailable — that is expected and supported.
+Read/Grep/Glob when ctx_* is unavailable - that is expected and supported.

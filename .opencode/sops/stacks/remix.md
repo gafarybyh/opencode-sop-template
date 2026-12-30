@@ -1,4 +1,4 @@
-# Stack — Remix / React Router v7
+# Stack - Remix / React Router v7
 
 ## Verify (phase 5)
 

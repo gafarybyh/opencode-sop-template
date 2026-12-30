@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * qa-gate.mjs — one command = the mechanical design gate (QUALITY_GATE G4).
+ * qa-gate.mjs - one command = the mechanical design gate (QUALITY_GATE G4).
  *
  * Runs Hallmark sloplint (static CSS + rendered DOM) over the UI files and
  * exits non-zero on any FAIL/REFLEX, so "done" is falsifiable in a single
@@ -13,13 +13,13 @@
  * "qa-gate PASS" means "design floor clean", not "SOP done".
  *
  * Render honesty: by default the render tier is REQUIRED. If Chrome/puppeteer
- * is missing it cannot run, so the gate reports INCOMPLETE and exits 3 — never
+ * is missing it cannot run, so the gate reports INCOMPLETE and exits 3 - never
  * a clean PASS with applicable render gates silently skipped. `--static`
  * reports only static results; it neither proves render nor accepts a waiver.
  *
  * SPA / served-asset note: for a single-page app whose CSS/JS load from
  * absolute paths (/static/...), rendering the file directly (file://) does NOT
- * load those assets — the render tier would then grade an unstyled page and
+ * load those assets - the render tier would then grade an unstyled page and
  * report false FAILs. Point --url at the running dev/preview server so the
  * render tier sees the real page:
  *     node .opencode/scripts/qa-gate.mjs web/ --url http://127.0.0.1:3000/
@@ -35,7 +35,7 @@
  *     --no-status -> diagnostic run; do not write .opencode/gate-status.json
  *     --genre x  -> pass a genre hint to sloplint; scope remains app
  *
- * Exit: 0 clean · 1 slop found · 2 cannot run · 3 render tier did not run.
+ * Exit: 0 clean  -  1 slop found  -  2 cannot run  -  3 render tier did not run.
  */
 import { spawn } from "node:child_process";
 import { existsSync, writeFileSync, mkdirSync } from "node:fs";
@@ -212,10 +212,10 @@ console.log("");
 const counts = `(${fails} FAIL, ${reflex} REFLEX, ${warns} WARN)`;
 const output = saveStatus ? ` -> ${statusPath}` : " (diagnostic only; gate status not written)";
 if (incomplete) {
-  console.log(`qa-gate: INCOMPLETE — render tier did NOT run (${render}).${output}`);
+  console.log(`qa-gate: INCOMPLETE - render tier did NOT run (${render}).${output}`);
   console.log("         Check Chrome and puppeteer-core; use --static --no-status for a static diagnostic, not G4 proof.");
 } else if (exit === 2) {
-  console.log(`qa-gate: ERROR — linter could not provide a valid result.${output}`);
+  console.log(`qa-gate: ERROR - linter could not provide a valid result.${output}`);
 } else {
   const scope = staticOnly ? " (static only; G4 render not verified)" : "";
   console.log(`qa-gate: ${ok ? "PASS" : "FAIL"}${scope}  ${counts}${output}`);

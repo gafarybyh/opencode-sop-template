@@ -2,7 +2,7 @@
 name: project-blueprint
 description: "Write pre-development docs for a project or feature under docs/. Default to one compact PRD, add a TRD/schema/plan tier only when the scope needs it, record hard-to-reverse decisions as ADRs, and add UI design contracts when UI is rendered. Use for a PRD, project spec, or 'buat blueprint project'. Use also when an agent needs a spec to implement from. Not for code review, implementation, or editing product docs outside a blueprint run."
 argument-hint: "<project or feature> | <compact / selected docs / full / continue>"
-version: 1.7.0
+version: 1.8.0
 metadata:
   opencode/slash: "true"
 ---
@@ -150,6 +150,16 @@ Use `references/design-system.md` for root `DESIGN.md` and
 `references/ui-verification.md` for design-ready and implementation gates. Reuse
 an existing authoritative design system instead of creating a parallel one.
 
+**Art direction before layout.** New UI settles the visual identity before page
+rules: register (restrained or directed), visual concept, composition, type
+voice, colour, shape and surface, iconography, and one distinctive element, each
+with a rationale in `DESIGN.md` Sec. 1 (or `DESIGN_BRIEF.md` Sec. 8 when that
+document is requested). A style adjective with no decision behind it is not a
+direction. The archetype still sets what the surface optimises for; one product
+does not borrow another product's look. Reference research is optional and
+proportional: skip it when an approved system already settles the direction, and
+state that you did.
+
 ## Question tiers (BLOCKING vs OPTIONAL)
 
 Not every unknown is equal. Separate them so the run never silently guesses a
@@ -237,6 +247,9 @@ and keep the behaviour; state the substitution once in the report.
    `modern-web-guidance` when available and search/retrieve current guides for
    each applicable capability; record guide IDs, fallbacks, and exceptions in
    `DESIGN.md` when applicable, otherwise in the task UI evidence/existing pattern.
+   Record the art direction in `DESIGN.md` Sec. 1 before the visual rules, and the
+   asset plan when assets are in scope. Do not collect design references when the
+   project already has an approved design system; record that decision.
    Repeat the focused
    search at implementation start. Keep responsive QA when unclear. Do not create
    or change `docs/qa-viewports.json` in a blueprint run; flag policy conflicts
@@ -306,6 +319,11 @@ and keep the behaviour; state the substitution once in the report.
 - **Make design reviewable.** Translate adjectives into observable rules, declare
   viewports/states/acceptance criteria, and require render evidence. Anti-slop
   rules must be project-specific and explain their rationale, not universal bans.
+- **Identity before decoration.** A product UI carries a chosen visual concept
+  and one distinctive element, not a default component look. Never add an image,
+  icon, or effect to fill space; every asset carries product information and
+  records its source and license when third-party. A reference is a source of a
+  technique, never a layout to clone.
 - **Render before UI done.** Blueprinting defines required evidence; implementation
   supplies screenshots, commands, manual checks, and independent review. Use at
   most two repair iterations before escalating unresolved Blocker/Major issues.

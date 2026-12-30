@@ -81,7 +81,7 @@ Apply the anti-slop test from `.opencode/sops/DESIGN_LAW.md`:
 <one line: findings and scope checked; say static-only/unverified where applicable>
 
 ## Blocking
-- [<rule id or gate>] <issue> — <evidence: file:line or screenshot> — <fix>
+- [<rule id or gate>] <issue> - <evidence: file:line or screenshot> - <fix>
 
 ## Should fix
 - ...

@@ -2,15 +2,15 @@
 Project SOP template. Layout:
 
   my-app/
-  ├── docs/                 PRD, STACK, features, ADR
-  ├── src/ ...              code
-  ├── AGENTS.md             this file (opencode reads it automatically)
-  └── .opencode/            sops, agents, commands, skills, instructions, mcp, scripts
+  |-- docs/                 PRD, STACK, features, ADR
+  |-- src/ ...              code
+  |-- AGENTS.md             this file (opencode reads it automatically)
+  `-- .opencode/            sops, agents, commands, skills, instructions, mcp, scripts
 
 Fill PROJECT_NAME, then run /stack.
 -->
 
-# PROJECT_NAME — Agent Instructions
+# PROJECT_NAME - Agent Instructions
 
 Routing table. Detailed procedures live in `.opencode/sops/`.
 
@@ -25,18 +25,18 @@ operations use this routing table and the named SOP ahead of skill defaults.
 
 ## Load order (by trigger, not all up front)
 
-0. **`docs/`** — discover and read only applicable requirements; quote them or identify the user as the source. See [document ownership](.opencode/sops/CONTEXT.md#3b-source-of-truth--read-in-this-order).
-1. `.opencode/STACK.md` — before any implementation. Missing -> `/stack`.
+0. **`docs/`** - discover and read only applicable requirements; quote them or identify the user as the source. See [document ownership](.opencode/sops/CONTEXT.md#3b-source-of-truth---read-in-this-order).
+1. `.opencode/STACK.md` - before any implementation. Missing -> `/stack`.
    New project blueprint -> `project-blueprint` skill (global).
-2. `.opencode/sops/DEVELOPMENT.md` — before the first implementation step.
-3. `.opencode/sops/CONTEXT.md` — before the first shell or context-mode call.
+2. `.opencode/sops/DEVELOPMENT.md` - before the first implementation step.
+3. `.opencode/sops/CONTEXT.md` - before the first shell or context-mode call.
    Add `.opencode/sops/context/TROUBLESHOOTING.md` only when a tool errors.
-4. `.opencode/sops/QUALITY_GATE.md` — scope risk and gates before building;
+4. `.opencode/sops/QUALITY_GATE.md` - scope risk and gates before building;
    reuse valid evidence and resolve mandatory checks before Done.
-5. `.opencode/sops/DESIGN_LAW.md` — only if the task touches user-visible UI.
+5. `.opencode/sops/DESIGN_LAW.md` - only if the task touches user-visible UI.
 6. `.opencode/sops/STACKS.md` at Phase 0b, then **one** file in
    `.opencode/sops/stacks/`.
-7. `.opencode/sops/CODE_QUALITY.md` — before adding a module or restructuring
+7. `.opencode/sops/CODE_QUALITY.md` - before adding a module or restructuring
    existing code (size budgets, file boundaries, reuse).
 
 Load a SOP when its trigger fires. Do not preload all of them.
@@ -58,7 +58,7 @@ Project rules (owned here):
 - **No library API from memory.** Verify against official docs fetched this
   session or existing repo code. If docs cannot be fetched, say so and stop.
 - **graphify before grep.** If preflight reports a usable graph,
-  `graphify query "<question>"` precedes `grep`. Follow `CONTEXT.md` §3 for guarded
+  `graphify query "<question>"` precedes `grep`. Follow `CONTEXT.md` Sec. 3 for guarded
   builds and updates; do not run raw `graphify update .`.
 - **Detect, never assume, the stack.**
 - **UI is not done without applicable evidence.** Web uses `qa-gate` and
@@ -110,7 +110,7 @@ Any user-visible change:
 Enforcement: a pre-commit hook (`.opencode/scripts/install-git-hooks.ps1`) blocks
 stale UI/backend evidence, and CI (`.opencode/ci/qa-gate.yml`) backs the mechanical
 gates (G2, G3b, G4, G6). Review audits G5 scope and actual evidence. The full
-gate set is **G0-G9** (plus G3b, G6b) — defined only in
+gate set is **G0-G9** (plus G3b, G6b) - defined only in
 `.opencode/sops/QUALITY_GATE.md`; never enumerate it from memory.
 
 The 16-item floor is non-waivable. The concrete ban table is match-and-refuse.
@@ -120,10 +120,10 @@ The 16-item floor is non-waivable. The concrete ban table is match-and-refuse.
 `.opencode/sops/QUALITY_GATE.md` is the single source of truth for every gate;
 do not restate thresholds elsewhere. Done = every applicable gate passed or
 explicitly waived with a user-accepted reason. The **change class** sets which
-gates apply and is **computed, not guessed** — run `node .opencode/scripts/classify.mjs`
+gates apply and is **computed, not guessed** - run `node .opencode/scripts/classify.mjs`
 at Phase 3 and paste its `CLASS:` line. The hook enforces stale UI/backend
 evidence; CI backs G2/G3b/G4/G6. Report G5 scope, results, and any optional
-skips at review — do not lower the class to avoid required checks.
+skips at review - do not lower the class to avoid required checks.
 
 `fast` is the default coding loop; report scoped checks and `VERIFY: DEFERRED`.
 For final handoff, follow Gate 8 and validate the format with `handoff.mjs`.

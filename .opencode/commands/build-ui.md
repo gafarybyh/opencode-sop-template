@@ -14,9 +14,9 @@ replace required interaction tests.
 
 ## Arguments
 
-- `<prompt>` — build something new.
-- `redesign <path>` — full redesign keeping content and wiring.
-- `audit <path>` — follow `/ui-audit` instead; no edits or release status updates.
+- `<prompt>` - build something new.
+- `redesign <path>` - full redesign keeping content and wiring.
+- `audit <path>` - follow `/ui-audit` instead; no edits or release status updates.
 
 Hallmark never touches an existing design unless the user names it. If the user
 asked for a new feature in an existing app, use the app's own system instead and
@@ -28,9 +28,12 @@ say so.
    `.opencode/sops/stacks/*.md`. A locked `docs/DESIGN.md` or root `DESIGN.md`
    takes precedence over Hallmark themes.
 1. Ask once for missing material, audience, use, or tone. Never invent material.
-2. On the Hallmark path, shape the page, then name it.
+2. Settle the art direction before a layout: register and the decisions in
+   `DESIGN_LAW.md` ("Art direction before archetype"), recorded in `docs/DESIGN.md`
+   Sec. 1 when that file exists. Then on the Hallmark path, shape the page and
+   name it.
 3. Deal a theme (`rtk node .opencode/skills/hallmark/scripts/theme.mjs deal`) only
-   when using Hallmark without a locked system or a custom direction.
+   when using Hallmark without a locked system or a recorded direction.
 4. Load only applicable references: Hallmark gates and layout/imagery/craft as
    needed for expressive web; existing system and refactoring-ui for task-led web.
 5. Build the promotional hero or task-led core flow first. Use a focused
@@ -40,7 +43,7 @@ say so.
    iteration use Phase 5a (`DEFERRED`); for explicit lint-only run scoped lint
    (`LINT-ONLY`); for no checks or off report `DEFERRED` unless a permitted
    waiver was accepted. Do not start the final sweep on those paths.
-7. For full, follow Phases 5b–7. Reuse valid evidence and run only missing
+7. For full, follow Phases 5b-7. Reuse valid evidence and run only missing
    checks, including G4 `qa-gate` with render and release status when required.
    Follow G5 for visual and interaction coverage, G6 for web a11y/performance,
    and G6b on native. Resolve FAIL and record any permitted REFLEX exception.

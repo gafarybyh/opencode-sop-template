@@ -1,4 +1,4 @@
-# Stack — Backend testing strategy (any server-side stack)
+# Stack - Backend testing strategy (any server-side stack)
 
 The UI gates (G4/G5/G6) cannot see a server. A backend needs its own evidence,
 and "the API works" must be an exit code, not an assertion. This file is the
@@ -8,7 +8,7 @@ exact commands.
 ## The one-command gate
 
 `node .opencode/scripts/qa-api.mjs --dir <backend-dir>` runs the mechanical checks
-for [G3b](../QUALITY_GATE.md#gate-3b--backend-api--db-serverschema-changes). It:
+for [G3b](../QUALITY_GATE.md#gate-3b---backend-api--db-serverschema-changes). It:
 
 1. runs the project's tests and requires **0 failures, > 0 tests**;
 2. requires a successful coverage command and enforces the coverage floor on
@@ -38,10 +38,10 @@ Supported coverage formats on stdout:
 | Runner | Value checked |
 |---|---|
 | `node --test --experimental-test-coverage` (TAP/spec) | `all files` row, `line %` column |
-| Jest/Vitest Istanbul-style `text` or `text-summary` | `All files` row, `% Lines` column, or `Lines : …%` summary for Node |
+| Jest/Vitest Istanbul-style `text` or `text-summary` | `All files` row, `% Lines` column, or `Lines : ...%` summary for Node |
 | `pytest-cov --cov-report=term` / `term-missing` (line mode) | Line-only `TOTAL` row (`Stmts`, `Miss`, `Cover`); branch-aggregate totals are not supported |
 | Default `cargo llvm-cov` stdout or an equivalent `llvm-cov report` table | `TOTAL` row, `Cover` column immediately after `Lines` and `Missed Lines` |
-| `go test -cover ./...` | Lowest reported package `coverage: …% of statements` when no line report is present |
+| `go test -cover ./...` | Lowest reported package `coverage: ...% of statements` when no line report is present |
 
 Use a supported text reporter or adapt your runner's stdout. A statement or
 region total is not line evidence. The report records `coverageMetric` as
@@ -65,7 +65,7 @@ Rules the agent must follow:
 - `framework` is `node` (default), `python`, `go` or `rust`. Match the runner
   and coverage output to the parser; Rust needs an explicit coverage command.
 - `coverageMin` sets the coverage floor for this backend as a percentage. Omit
-  it to use the default shown in [G3b](../QUALITY_GATE.md#gate-3b--backend-api--db-serverschema-changes).
+  it to use the default shown in [G3b](../QUALITY_GATE.md#gate-3b---backend-api--db-serverschema-changes).
   Follow G3b's threshold and exception policy when setting this value.
 - `start` is the exact command that boots the server; use `${PORT}` where the
   port goes (the gate substitutes a free one). `readyPath` is a local URL path
@@ -168,7 +168,7 @@ is INCOMPLETE, never a pass:
 ```
 
 A throwaway `DB_PATH` is passed to the server only when `start`/`env` references
-`${DB_PATH}` — an app with its own data dir is left alone.
+`${DB_PATH}` - an app with its own data dir is left alone.
 
 ## What a backend change must prove (G2 + G3)
 
@@ -208,12 +208,12 @@ A throwaway `DB_PATH` is passed to the server only when `start`/`env` references
   of the approved project spec when combined. Migrations define what the
   database actually applies. Report a mismatch for review and update the agreed
   contract and migrations together; do not silently pick one side. See
-  [document ownership](../CONTEXT.md#3b-source-of-truth--read-in-this-order).
+  [document ownership](../CONTEXT.md#3b-source-of-truth---read-in-this-order).
 
 ### Engine note (honest)
 
 The reference implementation built while validating this template runs on
-**`node:sqlite` (built-in, Node ≥ 22.5)** as a *runnable stand-in* for the documented
+**`node:sqlite` (built-in, Node >= 22.5)** as a *runnable stand-in* for the documented
 **PostgreSQL 16**. SQLite exercises the same HTTP + SQL + constraint logic without
 requiring a Postgres server or Docker. It is not a Postgres substitute for
 production: no real connection pooling, `ILIKE` vs `LIKE`, enum types, or

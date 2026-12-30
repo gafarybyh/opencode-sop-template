@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * qa-api.mjs — one command = the mechanical backend gate (G3 + G6b-for-API).
+ * qa-api.mjs - one command = the mechanical backend gate (G3 + G6b-for-API).
  *
  * Frontend gates (qa-gate, qa-perf) cannot see a server. This runs the backend's
  * own tests + coverage, boots the REAL HTTP server on an ephemeral port and hits
@@ -14,12 +14,12 @@
  * Rust requires an explicit coverage command in the config.
  *
  * Honesty: a missing test runner, a server that never becomes ready, or a smoke
- * check that cannot run is INCOMPLETE (exit 3) — never a silent PASS. If the
+ * check that cannot run is INCOMPLETE (exit 3) - never a silent PASS. If the
  * runner's pass count cannot be read, that is INCOMPLETE too, not "0 failed".
  *
  * Usage: node .opencode/scripts/qa-api.mjs [--dir server]
  *        [--python <path-to-python>]   (override the interpreter; default: python)
- * Exit: 0 pass · 1 a check failed · 2 cannot run · 3 measurement incomplete.
+ * Exit: 0 pass  -  1 a check failed  -  2 cannot run  -  3 measurement incomplete.
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -38,7 +38,7 @@ const statusKey = encodeURIComponent((relative(root, targetDir) || "root").repla
 const statusPath = join(root, ".opencode", "api-status", `${statusKey}.json`);
 const cfgPath = join(targetDir, "qa-api.config.json");
 function statusUnavailable() {
-  console.error("qa-api: INCOMPLETE — could not persist backend status evidence. Not a pass.");
+  console.error("qa-api: INCOMPLETE - could not persist backend status evidence. Not a pass.");
   process.exit(3);
 }
 
@@ -62,7 +62,7 @@ function writeStatus(report) {
 // A failed, interrupted or unrecordable run must not leave the previous PASS.
 try { rmSync(statusPath, { force: true }); } catch { statusUnavailable(); }
 function stop(reason, code = 3) {
-  console.error(`qa-api: ${code === 3 ? "INCOMPLETE" : "INVALID CONFIG"} — ${reason}. Not a pass.`);
+  console.error(`qa-api: ${code === 3 ? "INCOMPLETE" : "INVALID CONFIG"} - ${reason}. Not a pass.`);
   if (!writeStatus({ tool: "qa-api", ok: false, incomplete: true, reason, at: new Date().toISOString(), dir: targetDir })) {
     statusUnavailable();
   }

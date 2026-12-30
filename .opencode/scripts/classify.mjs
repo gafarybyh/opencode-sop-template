@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * classify.mjs — compute the change class (A-E) from the diff, instead of
+ * classify.mjs - compute the change class (A-E) from the diff, instead of
  * trusting the model to judge it at Phase 3.
  *
  * Why this exists: the SOP defines classes in prose, so a model decides the
@@ -20,12 +20,12 @@
  *   node .opencode/scripts/classify.mjs --json          # machine-readable
  *
  * Output (stdout):
- *   CLASS: <A|B|C|D|E> — <one-line reason>
+ *   CLASS: <A|B|C|D|E> - <one-line reason>
  *   SURFACES: <all detected path-based surfaces>
  *   GATES: <advisory gate hints across those surfaces>
  *   FILES: <n> changed (<n> UI, <n> logic, <n> docs)
  *
- * Exit: 0 = classified · 2 = cannot classify (git failed / no files).
+ * Exit: 0 = classified  -  2 = cannot classify (git failed / no files).
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -182,11 +182,11 @@ function classifyPath(p, status) {
   if (DEPENDENCY_RE.test(p)) {
     bucket = "docs";
     surfaces.add("dependency");
-    notes.add(`${label}: manifest/lockfile — verify dependency impact and run the G2 audit when dependencies changed.`);
+    notes.add(`${label}: manifest/lockfile - verify dependency impact and run the G2 audit when dependencies changed.`);
   } else if (CONFIG_RE.test(p) || [".json", ".jsonc", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".env"].includes(e)) {
     bucket = "docs";
     surfaces.add("config");
-    notes.add(`${label}: configuration — review runtime, build, CI and security impact before choosing verification.`);
+    notes.add(`${label}: configuration - review runtime, build, CI and security impact before choosing verification.`);
   } else if (TEST_RE.test(p) && (LOGIC_EXT.has(e) || UI_EXT.has(e) || NATIVE_EXT.has(e))) {
     bucket = "logic";
     surfaces.add("logic");
@@ -221,7 +221,7 @@ function classifyPath(p, status) {
       /(^|\/)routes?\//i.test(p) && bucket === "logic" && !WEB_PATH_RE.test(p) && !NATIVE_PATH_RE.test(p)) {
     surfaces.add("backend");
     if (SCHEMA_RE.test(p) || bucket === "logic") bump("B", `${label} (server/schema signal)`);
-    notes.add(`${label}: backend signal — check G3b scope and qa-api.config.json for the affected backend.`);
+    notes.add(`${label}: backend signal - check G3b scope and qa-api.config.json for the affected backend.`);
   }
   return bucket;
 }
@@ -248,7 +248,7 @@ if (jsonOut) {
         surfaces: [...surfaces].sort(),
         files: files.length,
         counts,
-        reasons: reasons.map((r) => `${r.cls} — ${r.why}`),
+        reasons: reasons.map((r) => `${r.cls} - ${r.why}`),
         notes: [...notes],
       },
       null,
@@ -256,13 +256,13 @@ if (jsonOut) {
     )
   );
 } else {
-  console.log(`CLASS: ${classOut} — ${reason}`);
+  console.log(`CLASS: ${classOut} - ${reason}`);
   console.log(`SURFACES: ${[...surfaces].sort().join(", ")} (advisory; confirm against the diff)`);
   console.log(`GATES: ${gates} (advisory; see QUALITY_GATE.md for applicability)`);
   console.log(
     `FILES: ${files.length} changed (${counts.ui} UI, ${counts.logic} logic, ${counts.docs} docs, ${counts.native} native, ${counts.other} other)`
   );
-  for (const r of reasons) if (r !== headline) console.log(`  · ${r.cls} — ${r.why}`);
+  for (const r of reasons) if (r !== headline) console.log(`   -  ${r.cls} - ${r.why}`);
   for (const n of notes) console.log(`  ! ${n}`);
   if (classOut === "A") console.log("  -> Review config, dependency and unknown-path impact before choosing Fast-path.");
   if (surfaces.has("logic")) console.log("  -> logic: build+typecheck+lint+test; G5 if material web behavior is affected.");

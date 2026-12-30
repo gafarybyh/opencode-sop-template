@@ -51,7 +51,12 @@ class BlueprintVerificationTests(unittest.TestCase):
     def write_valid_ui_scope(self):
         design = (
             "# Design Contract\n\n"
-            "## 1. Design principles\n"
+            "## 1. Art direction and design principles\n"
+            "Direction: a paper ledger the baker reads in daylight.\n"
+            "Register: restrained.\n"
+            "| Decision | Chosen direction | Rationale |\n"
+            "|---|---|---|\n"
+            "| Composition | single column, one accent per row | one-hand use |\n\n"
             "| Principle | Observable rule | Counterexample |\n"
             "|---|---|---|\n"
             "| Calm | one accent, border-only cards | competing accents per card |\n\n"
@@ -327,6 +332,23 @@ class BlueprintVerificationTests(unittest.TestCase):
                 result = self.verify()
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn("[DESIGN-VAGUE]", result.stdout)
+
+    def test_art_direction_rows_are_scanned_and_legacy_heading_still_passes(self):
+        self.write_valid_ui_scope()
+        design = self.docs / "DESIGN.md"
+        base = design.read_text(encoding="utf-8")
+        design.write_text(base.replace(
+            "| Composition | single column, one accent per row | one-hand use |",
+            "| Composition | a modern layout | one-hand use |"), encoding="utf-8")
+        result = self.verify()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("[DESIGN-VAGUE]", result.stdout)
+
+        legacy = base.replace("## 1. Art direction and design principles",
+                              "## 1. Design principles")
+        design.write_text(legacy, encoding="utf-8")
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_design_rules_reject_vague_motion_and_missing_numerals(self):
         self.write_valid_ui_scope()
