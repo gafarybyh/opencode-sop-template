@@ -15,6 +15,9 @@ Ground the task in the relevant requirements and follow the phases in
 `.opencode/sops/DEVELOPMENT.md`. Confirm the stack and supported **Verify**
 commands before running checks; do not assume a framework or scaffold without
 a confirmed stack. Match the existing design system and conventions.
+Before adding or restructuring a module, read `.opencode/sops/CODE_QUALITY.md`:
+one responsibility per file, reuse existing helpers, stay inside the size budgets,
+and run `code-health.mjs` on changed source files in Phase 5.
 
 ## Working style
 
@@ -22,6 +25,9 @@ a confirmed stack. Match the existing design system and conventions.
 - **Phase 1:** run preflight per `DEVELOPMENT.md`; build the graph only if needed.
 - **Phase 3:** use `classify.mjs`, then confirm the class on the final diff.
   Do not run browser checks when no affected web surface calls for them.
+- **Phase 4/5:** one concern per change; split a file before it hits the size
+  budget in `CODE_QUALITY.md`. Run `code-health.mjs --files <changed source>`;
+  a FAIL blocks G1.
 - One concern per change. Split unrelated refactors out.
 - Build and integrate the smallest vertical slice. For UI, use the
   `DESIGN_LAW.md` archetype; a hero is not a requirement for task-led screens.

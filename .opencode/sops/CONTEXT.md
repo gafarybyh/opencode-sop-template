@@ -14,6 +14,7 @@ project work. Tool errors: `.opencode/sops/context/TROUBLESHOOTING.md`.
 | Which source wins | §3b |
 | Resume after compaction | §4 |
 | Read vs analyse a file | §5 |
+| Code structure, clean code, reuse | `.opencode/sops/CODE_QUALITY.md` |
 | Pick a skill | §6 |
 | Context budget | §7 |
 
@@ -166,8 +167,9 @@ consequences and status (e.g. proposed, accepted, superseded); link it from the
 TRD or relevant task. Do not write ADRs for trivial choices.
 
 SOP ownership: `AGENTS.md` routes; `DEVELOPMENT.md` sequences work;
-`QUALITY_GATE.md` owns gate and evidence requirements; `DESIGN_LAW.md` owns the
-UI floor; `SUBAGENT_BRIEF.md` owns delegation; `RELEASE.md` owns rollout readiness.
+`QUALITY_GATE.md` owns gate and evidence requirements; `CODE_QUALITY.md` owns
+file/function boundaries and reuse; `DESIGN_LAW.md` owns the UI floor;
+`SUBAGENT_BRIEF.md` owns delegation; `RELEASE.md` owns rollout readiness.
 Load only what the task needs.
 
 Rules: list large `docs/` first; `ctx_execute(file: path)` for files over ~200 lines;

@@ -36,6 +36,8 @@ operations use this routing table and the named SOP ahead of skill defaults.
 5. `.opencode/sops/DESIGN_LAW.md` — only if the task touches user-visible UI.
 6. `.opencode/sops/STACKS.md` at Phase 0b, then **one** file in
    `.opencode/sops/stacks/`.
+7. `.opencode/sops/CODE_QUALITY.md` — before adding a module or restructuring
+   existing code (size budgets, file boundaries, reuse).
 
 Load a SOP when its trigger fires. Do not preload all of them.
 
@@ -68,6 +70,9 @@ Project rules (owned here):
   requires `qa-api`; see `DEVELOPMENT.md` for reusing its test results without
   dropping other checks. Escalate sensitive changes before implementation per
   `QUALITY_GATE.md`; fast mode does not remove security guardrails.
+- **Structure before size.** Keep each file and function inside the budgets in
+  `CODE_QUALITY.md`. Never grow a file past the hard cap: split by responsibility
+  first. The godfile test: one file, one reason to change.
 - **Comments:** prefer clear code; explain non-obvious intent, domain rules, security assumptions, edge cases or workarounds. Do not narrate the code.
 - **No commit, no push, no PR unless the user asks.**
 - **Never invent content.** No fake metrics, testimonials, logos, or images.
@@ -132,7 +137,7 @@ lives in `.opencode/skills/i-have-adhd/SKILL.md`. Invoke `/i-have-adhd` to reloa
 
 | Path | Contents |
 |---|---|
-| `.opencode/sops/` | Procedures, including [release readiness](.opencode/sops/RELEASE.md), plus `stacks/` and `context/` |
+| `.opencode/sops/` | Procedures, including [code quality](.opencode/sops/CODE_QUALITY.md) and [release readiness](.opencode/sops/RELEASE.md), plus `stacks/` and `context/` |
 | `.opencode/agents/` | `develop`, `ui-designer`, `reviewer`, `planner`, `explore` |
 | `.opencode/commands/` | `/ship`, `/new-feature`, `/ui-audit`, `/build-ui`, `/stack`, `/i-have-adhd` |
 | `.opencode/skills/` | hallmark, refactoring-ui, design-taste, i-have-adhd, design-md |

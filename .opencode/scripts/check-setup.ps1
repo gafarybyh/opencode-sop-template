@@ -296,7 +296,7 @@ $required = @(
   '.opencode/commands/ship.md','.opencode/commands/new-feature.md','.opencode/commands/ui-audit.md','.opencode/commands/build-ui.md','.opencode/commands/stack.md','.opencode/commands/i-have-adhd.md',
   '.opencode/scripts/bootstrap-windows.ps1','.opencode/scripts/copy-to-project.ps1','.opencode/scripts/install-skills.ps1','.opencode/scripts/lib-jsonc.ps1','.opencode/scripts/lib-global-skills.ps1','.opencode/scripts/check-template.ps1','.opencode/scripts/setup-menu.ps1',
   '.opencode/scripts/qa-gate.mjs','.opencode/scripts/lib-gate-hash.mjs','.opencode/scripts/precommit-gate.mjs','.opencode/scripts/install-git-hooks.ps1','.opencode/scripts/eval-consistency.mjs','.opencode/scripts/eval-score.mjs',
-  '.opencode/sops/EVAL.md','.opencode/sops/RELEASE.md','.opencode/ci/qa-gate.yml',
+  '.opencode/sops/EVAL.md','.opencode/sops/RELEASE.md','.opencode/sops/CODE_QUALITY.md','.opencode/scripts/code-health.mjs','.opencode/ci/qa-gate.yml',
   '.opencode/instructions/ALWAYS-ON.md',
   '.opencode/plugins/graphify-auto-update.js',
   '.opencode/skills/hallmark/SKILL.md','.opencode/skills/hallmark/scripts/sloplint.mjs',

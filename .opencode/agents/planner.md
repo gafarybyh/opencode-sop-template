@@ -82,6 +82,11 @@ What this explicitly does not do.
 ## Data
 Types, schema changes, API contract. Name files.
 
+## Structure
+One responsibility per file; reuse existing helpers. Name the file to
+create/modify and its job. If a file would cross the budgets in
+`.opencode/sops/CODE_QUALITY.md`, plan the split now (do not grow a godfile).
+
 ## Design
 Direction in one sentence. Tokens added. States covered.
 

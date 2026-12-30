@@ -47,6 +47,10 @@ The SOP text is portable; the install scripts are **Windows PowerShell 5.1** onl
   or required. See `QUALITY_GATE.md` for applicability across A–E.
 - **Anti-slop design floor.** A deterministic linter (`sloplint`) plus a 151-rule
   design rulebook and a concrete ban catalogue.
+- **Clean-code structure floor.** `CODE_QUALITY.md` defines size budgets,
+  one-responsibility-per-file and reuse rules; `code-health.mjs` turns the
+  budgets (file 300/500 lines, function 40/80) into a PASS/FAIL check on
+  changed source files, so a godfile fails Gate 1 instead of being a style opinion.
 - **Small context, on demand.** `AGENTS.md` is a thin router; detailed SOPs and
   skills load only when their trigger fires — no dumping every rule up front.
 - **One primary, four specialists.** `develop` is the primary implementer; it
@@ -262,7 +266,7 @@ are unchanged.
 | `Setup.bat` | One-door setup menu (stays in the template, not copied) |
 | `AGENTS.md` | Routing table and hard rules; opencode reads it automatically |
 | `.gitignore` | Single source of truth for what must never be committed |
-| `.opencode/sops/` | Eight procedures (`DEVELOPMENT`, `DESIGN_LAW`, `QUALITY_GATE`, `CONTEXT`, `STACKS`, `EVAL`, `SUBAGENT_BRIEF`, `RELEASE`) + `stacks/` (one file per stack) + `context/TROUBLESHOOTING.md` |
+| `.opencode/sops/` | Nine procedures (`DEVELOPMENT`, `DESIGN_LAW`, `QUALITY_GATE`, `CODE_QUALITY`, `CONTEXT`, `STACKS`, `EVAL`, `SUBAGENT_BRIEF`, `RELEASE`) + `stacks/` (one file per stack) + `context/TROUBLESHOOTING.md` |
 | `.opencode/agents/` | `develop` (primary) plus `ui-designer`, `planner`, `reviewer`, `explore` (subagents) |
 | `.opencode/commands/` | `/stack`, `/new-feature`, `/ship`, `/build-ui`, `/ui-audit`, `/i-have-adhd` |
 | `.opencode/skills/hallmark` | Anti-slop design skill with a deterministic linter (`sloplint.mjs`) |
@@ -277,7 +281,7 @@ are unchanged.
 | `.opencode/plugins/graphify-auto-update.js` | Runs `graphify update .` after edits (debounced, flushed on idle) |
 | `.opencode/plugins/qa-gate-guard.js` | Reminds the agent about missing or stale UI evidence in `auto` and `ask`; stays quiet in `fast` and `off`. Does not run QA or replace the hook. |
 | `.opencode/mcp/` | Why these MCP servers, the config snippet, install steps |
-| `.opencode/scripts/` | Install (via `Setup.bat`) + quality gates (`qa-gate`, `qa-perf`, `qa-api`, `eval-*`) + model-independent gates (`classify` → class A-E, `preflight` → `GRAPH:`/`VERIFY-MODE:` tokens, `handoff` → Gate 8 token check) + hooks. List lengkap di folder. |
+| `.opencode/scripts/` | Install (via `Setup.bat`) + quality gates (`qa-gate`, `qa-perf`, `qa-api`, `code-health`, `eval-*`) + model-independent gates (`classify` → class A-E, `preflight` → `GRAPH:`/`VERIFY-MODE:` tokens, `handoff` → Gate 8 token check) + hooks. List lengkap di folder. |
 | `.opencode/ci/` | `qa-gate.yml` — CI backstop for G2 build/test, G3b API, G4 design, G6 perf/a11y, and release SBOM |
 | `eval/` | Trial results for the compliance eval (`.opencode/sops/EVAL.md`); create with `node .opencode/scripts/eval-score.mjs --init`. Per-machine, gitignored |
 
@@ -397,6 +401,15 @@ replace an existing active workflow. Review project CI settings in
 returns INCOMPLETE, not PASS. A clean `--static` result is a static result only;
 it is not G4 render evidence. The hook rejects static evidence by default; its
 explicit override does not satisfy the render gate or replace CI.
+
+### Code structure check (G1)
+
+`rtk node .opencode/scripts/code-health.mjs --files <changed source files>`
+enforces the budgets in `CODE_QUALITY.md`. Exit `0` = no FAIL, `1` = a file
+over 500 lines or a function over 80 (soft caps 300/40 warn), `2` = config
+invalid or no source files found. Override budgets or ignore legacy paths only
+in `.opencode/code-health.json` with a recorded reason; raising a budget to pass
+is not a waiver.
 
 ---
 

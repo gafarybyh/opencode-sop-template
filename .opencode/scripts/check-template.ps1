@@ -54,7 +54,7 @@ $required = @(
   '.opencode/scripts/qa-api.mjs',
   '.opencode/scripts/vendor/axe.min.js',
   '.opencode/sops/stacks/_backend.md',
-  '.opencode/sops/EVAL.md',
+  '.opencode/sops/EVAL.md','.opencode/sops/CODE_QUALITY.md','.opencode/scripts/code-health.mjs'
   '.opencode/sops/RELEASE.md',
   '.opencode/ci/qa-gate.yml',
   '.github/workflows/template-self-check.yml',

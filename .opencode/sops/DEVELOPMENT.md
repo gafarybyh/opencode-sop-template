@@ -67,6 +67,12 @@ fallback; do not bypass the guard. Use `explore` for broad unfamiliar scope.
 ### Build guardrails
 - Write a failing regression test before a bug fix when a runner exists;
   cover new behavior with tests. Report a missing runner; do not add one unasked.
+- Give each new file one responsibility and keep it inside the budgets in
+  [CODE_QUALITY.md](CODE_QUALITY.md) (file 300/500 lines, function 40/80). If the
+  file you are about to extend is already over the hard cap, split it by
+  responsibility first — never append to a godfile. Run
+  `rtk node .opencode/scripts/code-health.mjs --files <changed source files>`
+  in Phase 5; a FAIL blocks, a WARN is fixed or listed as remaining work.
 - Apply G7's security triage and lightweight threat model before sensitive
   changes; record `reviewer` guardrails and re-review before Done, even in fast
   mode. Validate at boundaries, encode output, and never leak credentials.
@@ -100,6 +106,8 @@ lightweight checks locally; never start a full build/browser run just for it.
    impacted tests when the stack offers scoped commands. If a check cannot be
    scoped (e.g. project-wide `tsc`), defer it rather than inventing flags or
    silently running the full suite. Use no new dependency for verification.
+   Run `rtk node .opencode/scripts/code-health.mjs --files <changed source files>`
+   and fix any FAIL before continuing.
 2. Skip full build, whole-repo checks, `qa-api` coverage/smoke, `qa-gate` render,
    screenshots, device sweeps and the final handoff ceremony by default. Keep
    required early security review and use a focused runtime check when needed

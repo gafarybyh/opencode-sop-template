@@ -59,11 +59,16 @@ build/compatibility/audit; auth changes authentication and authorization tests.
   inline for small changes; report product, stack or design conflicts.
 - [ ] Verify unfamiliar library APIs against the repo or official docs this session.
 
-## Gate 1 — Correctness (B–E)
+## Gate 1 — Correctness and structure (B–E)
 
 - [ ] Run the changed behavior. Cover network failures, empty results and invalid
   inputs where applicable. No unjustified type escapes, dead code, debug logs,
   TODOs, or hardcoded credentials.
+- [ ] `rtk node .opencode/scripts/code-health.mjs --files <changed source files>`
+  PASS (exit 0, no FAIL) per [CODE_QUALITY.md](CODE_QUALITY.md); WARNs fixed or
+  explicitly listed. Each file has one reason to change; no godfile, copied
+  helper or re-implemented existing utility. Structural FAIL is not waivable by
+  raising a budget in `.opencode/code-health.json` just to pass.
 
 ## Gate 2 — Mechanical checks and dependencies
 

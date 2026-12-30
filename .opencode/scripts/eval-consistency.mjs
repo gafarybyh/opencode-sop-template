@@ -26,6 +26,8 @@ const rel = (p) => relative(root, p).replace(/\\/g, "/");
 // --- 1. Required artifacts exist -------------------------------------------
 const REQUIRED = [
   "AGENTS.md",
+  ".opencode/sops/CODE_QUALITY.md",
+  ".opencode/scripts/code-health.mjs",
   ".opencode/scripts/qa-gate.mjs",
   ".opencode/scripts/lib-gate-hash.mjs",
   ".opencode/scripts/precommit-gate.mjs",
@@ -41,7 +43,9 @@ const REQUIRED = [
   ".opencode/plugins/qa-gate-guard.js",
   ".opencode/ci/qa-gate.yml",
   ".opencode/sops/QUALITY_GATE.md",
+  ".opencode/sops/CODE_QUALITY.md",
   ".opencode/sops/SUBAGENT_BRIEF.md",
+  ".opencode/scripts/code-health.mjs",
   ".opencode/agents/explore.md",
   ".opencode/commands/ui-audit.md",
   ".opencode/commands/new-feature.md",
@@ -176,6 +180,17 @@ const mustNotContain = (file, pattern, message) => {
   const p = join(root, file);
   if (existsSync(p) && pattern.test(readFileSync(p, "utf8"))) findings.push(`${file}: ${message}`);
 };
+
+mustContain(".opencode/sops/CODE_QUALITY.md", /maxFileLines|500 lines/, "CODE_QUALITY must define the hard file budget");
+mustContain(".opencode/sops/CODE_QUALITY.md", /godfile/i, "CODE_QUALITY must name the godfile rule");
+mustContain(".opencode/sops/QUALITY_GATE.md", /code-health\.mjs/, "Gate 1 must require the structural code-health check");
+mustContain(".opencode/sops/DEVELOPMENT.md", /code-health\.mjs/, "Phase 4/5 must run code-health on changed source files");
+mustContain(".opencode/agents/reviewer.md", /CODE_QUALITY\.md/, "reviewer must audit structure against CODE_QUALITY");
+mustContain("AGENTS.md", /CODE_QUALITY\.md/, "AGENTS must route structure rules to CODE_QUALITY");
+mustContain(".opencode/scripts/check-template.ps1", /CODE_QUALITY\.md/, "template checker must require CODE_QUALITY.md");
+mustContain(".opencode/scripts/check-template.ps1", /code-health\.mjs/, "template checker must require code-health.mjs");
+mustContain(".opencode/scripts/check-setup.ps1", /CODE_QUALITY\.md/, "setup checker must require CODE_QUALITY.md");
+mustContain(".opencode/scripts/check-setup.ps1", /code-health\.mjs/, "setup checker must require code-health.mjs");
 
 mustContain(".opencode/sops/DEVELOPMENT.md", /classify\.mjs` must print `CLASS: A/, "Fast-path must verify the class with classify.mjs before starting");
 mustNotContain(".opencode/sops/DEVELOPMENT.md", /Gate 7 waived/, "G7 is N/A for Class A, never waived");

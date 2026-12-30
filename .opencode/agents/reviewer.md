@@ -118,8 +118,10 @@ If the user names files, review those instead.
    path, SSRF, `dangerouslySetInnerHTML` with user data, permissive CORS.
 3. **Data integrity.** Migrations that lose data, non-idempotent writes, missing
    transaction, unvalidated schema change.
-4. **Conventions.** Wrong file naming, inconsistent import style, an existing
-   helper rewritten instead of reused, new dependency where one already exists.
+4. **Conventions and structure.** Wrong file naming, inconsistent import style,
+   an existing helper rewritten instead of reused, new dependency where one
+   already exists, or a godfile / over-long function that violates
+   [CODE_QUALITY.md](CODE_QUALITY.md) (`code-health.mjs` FAIL).
 5. **Design slop** (only if UI files changed). The ban table in
    `.opencode/sops/DESIGN_LAW.md` Layer 3. Audit supplied `qa-gate` evidence;
    don't rerun the primary's render checks.
