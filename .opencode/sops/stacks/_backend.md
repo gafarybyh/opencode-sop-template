@@ -49,9 +49,14 @@ region total is not line evidence. The report records `coverageMetric` as
 
 The built-in coverage command also provides test evidence when both checks
 use their defaults, including when those commands are written out in config.
-An identical resolved command configured for both checks runs once; it must
-report both test counts and coverage. Distinct custom commands still run
-independently. Reuse never crosses gate runs.
+The coverage command also supplies test evidence when it simply extends the test
+command (for example `pytest --cov=app` over `pytest`, or
+`node --test --experimental-test-coverage` over `node --test`): the gate runs
+that command once, parses test counts and coverage from the same output, and
+only falls back to a separate test run when the output has no usable test
+counts. Keeping `coverage` as `test` plus the coverage flags therefore avoids
+running the whole suite twice. Truly distinct commands still run independently;
+reuse never crosses gate runs.
 
 ## Required build output: `qa-api.config.json` (do not skip)
 

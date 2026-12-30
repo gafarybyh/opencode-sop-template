@@ -3,11 +3,16 @@
 ![opencode 2.x](https://img.shields.io/badge/opencode-2.x-3b82f6)
 ![platform](https://img.shields.io/badge/platform-Windows%20PowerShell%205.1-012456)
 ![license](https://img.shields.io/badge/license-see%20Credits-lightgrey)
+[![docs](https://img.shields.io/badge/docs-visual%20guide-c9a35b)](https://gafarybyh.github.io/opencode-sop-template/)
 
 A portable `.opencode/` folder plus one `AGENTS.md`. Copy both into a project and
 the agent knows how to build web apps **without producing AI slop** - it reads the
 project docs first, detects the real stack, follows a phased procedure, and proves
 its work with a linter, screenshots, and hard quality gates.
+
+**Visual documentation (EN / ID):** <https://gafarybyh.github.io/opencode-sop-template/> -
+how the rules, phases, gates, and frontend art direction fit together. Source:
+[`docs/index.html`](docs/index.html) (GitHub Pages, `main` branch `/docs`).
 
 Built for **opencode 2.x**; works with any agent that reads `AGENTS.md` + `SKILL.md`.
 The SOP text is portable; the install scripts are **Windows PowerShell 5.1** only.
@@ -212,6 +217,7 @@ opencode-template/
 |-- AGENTS.md          <- the routing table that gets copied
 |-- .gitignore         <- single source of truth, copied into projects
 |-- README.md          <- this file
+|-- docs/              <- GitHub Pages visual documentation (index.html)
 `-- .opencode/         <- the SOP: sops, agents, commands, skills, global-skills, scripts
 ```
 

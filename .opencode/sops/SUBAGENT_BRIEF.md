@@ -10,8 +10,10 @@ sections needed for the assigned task, not the full SOP.
   gaps and alone declares the final `VERIFY:` status. Delegating a check does
   not delegate accountability.
 - **Reviewer:** independently checks requirements, architecture, access controls,
-  test adequacy and evidence. Inspect existing evidence first; run only checks
-  assigned to resolve a finding or gap. Report blockers, not a release verdict.
+  test adequacy and evidence. Inspect existing evidence first; run the minimal
+  independent re-check required by Gate 7 (one central test/typecheck/lint or a
+  recomputed value) and report the command with its result; run further checks
+  only to resolve a finding or gap. Report blockers, not a release verdict.
 - **QA:** an assigned role, not a new agent. Use an existing permitted agent
   or the primary to cover outstanding checks, user journeys and acceptance;
   report expected vs. actual behavior and reproducible failures.

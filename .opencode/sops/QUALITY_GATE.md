@@ -210,6 +210,14 @@ Reuse the Phase 4 full-verification decision; don't ask again.
 - [ ] `reviewer` checks final class and evidence for multi-file code or risk to
   auth/session, input, network, file I/O or dependencies. For D/E keep the
   independent review; isolated logic fix with regression proof may self-review.
+  Security-sensitive changes (auth/session, secrets, payments, uploads,
+  privileged work) are never self-reviewed.
+- [ ] The reviewer starts from the diff and saved evidence files, not from the
+  implementer's summary, and independently re-executes at least one central
+  check with its permitted commands (targeted test, typecheck or lint) or
+  recomputes one key value (class from the diff, size threshold). Record the
+  command and result in the review; a review that only trusts the handoff is
+  incomplete and cannot close G7.
 - [ ] Auth: capture reviewer guardrails before implementation (session binding,
   refresh rotation, lockout, permissions, MFA where relevant) and review again
   here. Address blockers; don't bundle unrelated refactors.

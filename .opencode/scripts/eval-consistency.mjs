@@ -186,6 +186,9 @@ mustContain(".opencode/sops/CODE_QUALITY.md", /godfile/i, "CODE_QUALITY must nam
 mustContain(".opencode/sops/QUALITY_GATE.md", /code-health\.mjs/, "Gate 1 must require the structural code-health check");
 mustContain(".opencode/sops/DEVELOPMENT.md", /code-health\.mjs/, "Phase 4/5 must run code-health on changed source files");
 mustContain(".opencode/agents/reviewer.md", /CODE_QUALITY\.md/, "reviewer must audit structure against CODE_QUALITY");
+mustContain(".opencode/sops/QUALITY_GATE.md", /independently re-executes at least one/, "Gate 7 must require an independent reviewer re-check");
+mustContain(".opencode/agents/reviewer.md", /Independent re-check \(Gate 7\)/, "reviewer must perform the Gate 7 independent re-check");
+mustContain(".opencode/sops/DEVELOPMENT.md", /TOOLS:/, "Phase 1 must report tool readiness from preflight");
 mustContain("AGENTS.md", /CODE_QUALITY\.md/, "AGENTS must route structure rules to CODE_QUALITY");
 mustContain(".opencode/scripts/check-template.ps1", /CODE_QUALITY\.md/, "template checker must require CODE_QUALITY.md");
 mustContain(".opencode/scripts/check-template.ps1", /code-health\.mjs/, "template checker must require code-health.mjs");

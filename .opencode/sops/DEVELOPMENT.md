@@ -25,7 +25,10 @@ follow backend conventions, and keep tests with the existing test layout.
 Read the nearest implementation and tests. For broad exploration, follow
 [CONTEXT.md](CONTEXT.md) Sec. 3: query a usable graph before bulk grep. For a known
 small scope, skip the graph query and follow CONTEXT.md Sec. 2 for file reads.
-Run `rtk node .opencode/scripts/preflight.mjs` for `GRAPH:` and `VERIFY-MODE:`.
+Run `rtk node .opencode/scripts/preflight.mjs` for `GRAPH:`, `VERIFY-MODE:`
+and `TOOLS:`. A missing chrome in `TOOLS:` means web render evidence
+(qa-gate/qa-perf) cannot be produced: schedule it or report it as unverified, do
+not discover it at Phase 6.
 Use `--build` only when a graph is needed:
 check `.graphifyignore` against the real project first (exclude generated files,
 dependencies, secrets and scratch; preserve relevant source/docs), then remove
@@ -164,8 +167,8 @@ or named QA owner closes verification gaps per `SUBAGENT_BRIEF.md`. The primary
 resolves blockers and owns the final verdict. Use `ui-designer` for design
 audits, not to run the primary's release checks.
 
-Report results with Gate 8's evidence; paste `GRAPH:` and `VERIFY-MODE:` from
-preflight and validate with `rtk node .opencode/scripts/handoff.mjs <file>`.
+Report results with Gate 8's evidence; paste `GRAPH:`, `VERIFY-MODE:` and
+`TOOLS:` from preflight and validate with `rtk node .opencode/scripts/handoff.mjs <file>`.
 A format PASS does not make the change Done. Report local `VERIFY: PASS` only
 when the applicable local checks passed; preserve the CI requirement in G9.
 Never claim unmeasured results or silently waive work. Do not commit unless asked.

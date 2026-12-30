@@ -39,7 +39,7 @@ function fixture(t) {
     if (mode === "unreadable") {
       console.error(${JSON.stringify(marker)});
     } else {
-      console.log("# pass 3\\n# fail 0");
+      if (!process.argv.includes("--quiet-counts")) console.log("# pass 3\\n# fail 0");
       if (mode !== "test") console.log("# file | line % | branch % | funcs % | uncovered lines\\n# all files | 90 | 90 | 90 |");
     }
     if (mode === "coverage-error") process.exitCode = 7;
@@ -140,6 +140,34 @@ test("same resolved test and coverage invocation runs once", (t) => {
   const result = f.run();
   assert.equal(result.code, 0, result.output);
   assert.deepEqual(f.runs(), ["coverage"]);
+});
+
+test("coverage command that extends the test command runs once", (t) => {
+  const f = fixture(t);
+  f.config({
+    ...defaultConfig,
+    test: ["node", "runner.mjs", "coverage"],
+    coverage: ["node", "runner.mjs", "coverage", "--cov"],
+  });
+  const result = f.run();
+  assert.equal(result.code, 0, result.output);
+  assert.deepEqual(f.runs(), ["coverage"]);
+  assert.equal(result.status.tests.pass, 3);
+  assert.equal(result.status.coverage, 90);
+});
+
+test("coverage-only output falls back to a separate test run for counts", (t) => {
+  const f = fixture(t);
+  f.config({
+    ...defaultConfig,
+    test: ["node", "runner.mjs", "coverage"],
+    coverage: ["node", "runner.mjs", "coverage", "--quiet-counts"],
+  });
+  const result = f.run();
+  assert.equal(result.code, 0, result.output);
+  assert.deepEqual(f.runs(), ["coverage", "coverage"]);
+  assert.equal(result.status.tests.pass, 3);
+  assert.equal(result.status.coverage, 90);
 });
 
 test("stock Node coverage also supplies default test evidence", (t) => {

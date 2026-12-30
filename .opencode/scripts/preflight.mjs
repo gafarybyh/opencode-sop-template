@@ -11,10 +11,11 @@
  * shows up. This script cannot force the agent to use the graph - nothing can -
  * but it makes the omission visible and machine-checkable.
  *
- * It does three things:
+ * It does four things:
  *   1. Report whether a codebase graph exists (and build it once if --build).
  *   2. Report the persisted verify mode (.opencode/verify-mode).
- *   3. Print GRAPH: and VERIFY-MODE: tokens to paste into the handoff.
+ *   3. Report tool readiness (node, git, graphify, chrome) as TOOLS:.
+ *   4. Print GRAPH:, VERIFY-MODE: and TOOLS: tokens for the handoff.
  *
  * Usage:
  *   node .opencode/scripts/preflight.mjs            # report only
@@ -48,12 +49,30 @@ let graphNodes = null;
 let graphBuilt = false;
 
 function hasGraphify() {
+  return hasCommand("graphify");
+}
+
+function hasCommand(name) {
   try {
-    execFileSync(process.platform === "win32" ? "where" : "which", ["graphify"], { stdio: "ignore" });
+    execFileSync(process.platform === "win32" ? "where" : "which", [name], { stdio: "ignore" });
     return true;
   } catch {
     return false;
   }
+}
+
+function hasChrome() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "Google/Chrome/Application/chrome.exe"),
+    process.env.PROGRAMFILES && join(process.env.PROGRAMFILES, "Google/Chrome/Application/chrome.exe"),
+    process.env["PROGRAMFILES(X86)"] && join(process.env["PROGRAMFILES(X86)"], "Google/Chrome/Application/chrome.exe"),
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].filter(Boolean);
+  if (candidates.some((candidate) => existsSync(candidate))) return true;
+  return ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"].some(hasCommand);
 }
 
 if (ignoreIssue && (doBuild || doUpdate)) {
@@ -118,18 +137,24 @@ if (!existsSync(verifyFile)) {
 }
 const verifyToken = `VERIFY-MODE: ${verifyMode}`;
 
+// --- 3. tool readiness ------------------------------------------------------
+const tools = { node: process.version, git: hasCommand("git"), graphify: hasGraphify(), chrome: hasChrome() };
+const toolToken = `TOOLS: node ${tools.node}, git ${tools.git ? "ok" : "missing"}, graphify ${tools.graphify ? "ready" : "missing"}, chrome ${tools.chrome ? "ready" : "missing"}`;
+
 // --- output -----------------------------------------------------------------
 if (jsonOut) {
-  console.log(JSON.stringify({ graph: { exists: graphExists, nodes: graphNodes, built: graphBuilt, issue: graphIssue, token: graphToken }, verifyMode, verifyToken }, null, 2));
+  console.log(JSON.stringify({ graph: { exists: graphExists, nodes: graphNodes, built: graphBuilt, issue: graphIssue, token: graphToken }, verifyMode, verifyToken, tools, toolToken }, null, 2));
 } else {
   console.log(graphToken);
   console.log(verifyToken);
+  console.log(toolToken);
   if (ignoreIssue) {
     console.log("  ! review the root .graphifyignore per DEVELOPMENT.md before building or updating.");
   } else if (!graphExists && !graphIssue) {
     console.log("  ! no graphify-out/graph.json - use preflight --build after the Phase 1 review.");
   }
   if (graphBuilt) console.log("  + graph built this run.");
+  if (!tools.chrome) console.log("  ! chrome missing - web render evidence (qa-gate/qa-perf) cannot be produced; report it as unverified.");
   console.log("  -> Verification policy: DEVELOPMENT.md, Phase 4. /ship always selects full.");
 }
 process.exitCode = exitCode;

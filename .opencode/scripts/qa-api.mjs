@@ -371,20 +371,76 @@ const push = (name, pass, detail) => checks.push({ name, pass, detail });
 
 console.log(`qa-api: ${targetDir}  (framework=${FRAMEWORK}, coverage>=${COV_MIN}%)`);
 
-// 1) tests. The built-in coverage commands run the same default suite, even
-// when spelled out in config. Preserve distinct custom commands.
+// 1) tests and coverage. When the coverage command extends the test command
+// (pytest with --cov, node --test --experimental-test-coverage, npm test --
+// --coverage), run it once and reuse its output for both checks. A command that
+// reports coverage but not test counts falls back to a separate test run.
 let testCmd = cfg.test || DEFAULT_TEST;
 const sameCommand = (left, right) => JSON.stringify(cmdOf(left)) === JSON.stringify(cmdOf(right));
-if (DEFAULT_COVERAGE && sameCommand(testCmd, DEFAULT_TEST) && sameCommand(covCmd, DEFAULT_COVERAGE)) testCmd = covCmd;
-let tr = await runCmd(testCmd);
-let tc = parseCounts(tr.out);
-// Neutralize quiet pytest addopts only when a successful invocation hides a
-// summary. A failing coverage/test command must not be rescued by a retry.
-if (tc.pass === null && canRetryPytest(testCmd, tr)) {
-  tr = await runCmd([...testCmd, "-o", "addopts="]);
-  tc = parseCounts(tr.out);
+const extendsCommand = (base, full) => {
+  const b = cmdOf(base);
+  const f = cmdOf(full);
+  return b.length <= f.length && b.every((arg, index) => arg === f[index]);
+};
+const stockDefaults = Boolean(DEFAULT_COVERAGE) && sameCommand(testCmd, DEFAULT_TEST) && sameCommand(covCmd, DEFAULT_COVERAGE);
+const coverageFlag = /^-(?:cover|covermode=.*|coverpkg=.*|coverprofile=.*)$/;
+const stripCoverageFlags = (arr) => arr.filter((arg) => !coverageFlag.test(arg));
+const goCoverageCoversTests = FRAMEWORK === "go" &&
+  JSON.stringify(cmdOf(testCmd)) === JSON.stringify(stripCoverageFlags(cmdOf(covCmd)));
+const coverageCoversTests = stockDefaults || goCoverageCoversTests ||
+  sameCommand(testCmd, covCmd) || extendsCommand(testCmd, covCmd);
+
+async function collectTestEvidence() {
+  let tr;
+  let cr;
+  let tc;
+  let cov;
+  if (coverageCoversTests) {
+    cr = await runCmd(covCmd);
+    cov = parseCoverage(cr.out);
+    tc = parseCounts(cr.out);
+    if ((cov === null || tc.pass === null) && canRetryPytest(covCmd, cr)) {
+      cr = await runCmd([...covCmd, "-o", "addopts="]);
+      cov = parseCoverage(cr.out);
+      tc = parseCounts(cr.out);
+    }
+    if (cr.code === null) stop("test command could not complete");
+    if (tc.pass === null) {
+      tr = await runCmd(testCmd);
+      tc = parseCounts(tr.out);
+      if (tc.pass === null && canRetryPytest(testCmd, tr)) {
+        tr = await runCmd([...testCmd, "-o", "addopts="]);
+        tc = parseCounts(tr.out);
+      }
+      if (tr.code === null) stop("test command could not complete");
+    } else {
+      tr = cr;
+    }
+  } else {
+    tr = await runCmd(testCmd);
+    tc = parseCounts(tr.out);
+    // Neutralize quiet pytest addopts only when a successful invocation hides a
+    // summary. A failing coverage/test command must not be rescued by a retry.
+    if (tc.pass === null && canRetryPytest(testCmd, tr)) {
+      tr = await runCmd([...testCmd, "-o", "addopts="]);
+      tc = parseCounts(tr.out);
+    }
+    if (tr.code === null) stop("test command could not complete");
+    cr = await runCmd(covCmd);
+    cov = parseCoverage(cr.out);
+    if (cov === null && canRetryPytest(covCmd, cr)) {
+      cr = await runCmd([...covCmd, "-o", "addopts="]);
+      cov = parseCoverage(cr.out);
+    }
+  }
+  return { tr, cr, tc, cov };
 }
-if (tr.code === null) stop("test command could not complete");
+
+// Start the child test processes first, then scan source while they run. The
+// scan is independent read-only work and must not serialize behind the suite.
+const evidencePromise = collectTestEvidence();
+const secrets = secretScan();
+const { tr, cr, tc, cov } = await evidencePromise;
 if (tc.pass === null && tr.code === 0) stop("test pass-count unreadable; the test runner must report its passed count");
 const tPass = tc.pass;
 const tFail = tc.fail ?? 0;
@@ -392,14 +448,7 @@ const exitDetail = (code) => code === null ? "command did not complete" : `comma
 push("tests", tr.code === 0 && tFail === 0 && tPass > 0,
   tr.code !== 0 ? exitDetail(tr.code) : `${tPass} passed, ${tFail} failed`);
 
-// 2) coverage. Keep the report from the same invocation if a shared runner
-// needed its quiet-mode fallback to produce usable test evidence.
-let cr = sameCommand(testCmd, covCmd) ? tr : await runCmd(covCmd);
-let cov = parseCoverage(cr.out);
-if (cov === null && canRetryPytest(covCmd, cr)) {
-  cr = await runCmd([...covCmd, "-o", "addopts="]);
-  cov = parseCoverage(cr.out);
-}
+// 2) coverage evidence was produced by the same invocation when it covered tests.
 const coverageDetail = cov === null ? "coverage not reported" : `${cov.percent}% ${cov.metric}`;
 push("coverage", cr.code === 0 && cov !== null && cov.percent >= COV_MIN,
   cr.code !== 0 ? exitDetail(cr.code) : cov === null ? coverageDetail : `${coverageDetail} (min ${COV_MIN}%)`);
@@ -410,8 +459,7 @@ if (smoke.incomplete) stop(smoke.incomplete);
 const smokeFails = smoke.results.filter((r) => !r.pass);
 push("http smoke", smokeFails.length === 0, `${smoke.results.length - smokeFails.length}/${smoke.results.length} endpoints as expected`);
 
-// 4) secret scan
-const secrets = secretScan();
+// 4) secret scan was collected while the test processes ran.
 push("no hardcoded secrets", secrets.length === 0, secrets.length ? `${secrets.length} finding(s)` : "none");
 
 // --- report ----------------------------------------------------------------

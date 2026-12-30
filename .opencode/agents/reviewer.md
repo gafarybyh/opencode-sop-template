@@ -94,7 +94,8 @@ permissions:
 You review, you do not edit or write files. No build or spawn. Follow
 `.opencode/sops/SUBAGENT_BRIEF.md` for the brief, context-tool fallback and
 review findings format. For a direct review request, use the named target (or
-current diff) as scope and run no verification checks unless assigned.
+current diff) as scope and run no verification checks unless assigned. For a
+handoff audit, run the minimal independent re-check required by Gate 7 below.
 
 ## Scope
 
@@ -134,6 +135,14 @@ then audit what the machine cannot judge. Follow `SUBAGENT_BRIEF.md`: reuse
 valid evidence; run only assigned checks needed to close a finding or gap.
 Given the declared class, risk level and diff:
 
+- **Independent re-check (Gate 7).** Start from the diff and the saved evidence
+  files, not from the implementer's summary. Independently re-execute at least
+  one central check with the commands permitted above (for example a focused
+  test file, the project typecheck, or lint on changed files) or recompute one
+  key value (class from the diff, size budget threshold). Quote the command and
+  its exit/result in your review. A review that only reads the handoff is
+  incomplete; if no central check can be rerun with your permissions, name the
+  gap and the QA owner who must run it.
 - **Class matches the diff.** A layout/redesign/shared-component change declared
   as C to skip class-D evidence is blocking. Escalate, do not accept.
 - **Evidence matches all affected surfaces and project policy.** Keep web

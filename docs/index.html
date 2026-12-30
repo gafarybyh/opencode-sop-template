@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>How the SOP Template Works - Visual Documentation</title>
+<style>
+  :root {
+    --obsidian: #0b0c0a;
+    --coal: #12130f;
+    --slate: #181913;
+    --slate-hi: #1f2019;
+    --ivory: #f1eadb;
+    --ivory-soft: #cfc6b2;
+    --muted: #8f8876;
+    --brass: #c9a35b;
+    --brass-hi: #e6c684;
+    --brass-dim: rgba(201, 163, 91, 0.34);
+    --hair: rgba(201, 163, 91, 0.2);
+    --hair-soft: rgba(241, 234, 219, 0.09);
+    --oxblood: #a4574d;
+    --radius: 3px;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { overflow-x: clip; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ivory);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.62;
+    background:
+      radial-gradient(1100px 520px at 50% -8%, rgba(201, 163, 91, 0.13), transparent 62%),
+      radial-gradient(900px 700px at 100% 30%, rgba(122, 74, 40, 0.08), transparent 60%),
+      var(--obsidian);
+    background-attachment: fixed;
+  }
+  code, .mono { font-family: var(--mono); font-size: 0.88em; color: var(--brass-hi); }
+
+  /* ---------- Outer sheet ---------- */
+  .sheet {
+    max-width: 1120px;
+    margin: 40px auto 72px;
+    padding: 0 44px 56px;
+    border-left: 1px solid var(--hair);
+    border-right: 1px solid var(--hair);
+    position: relative;
+  }
+  .sheet::before, .sheet::after {
+    content: "";
+    position: absolute;
+    left: 14px; right: 14px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--brass-dim) 18%, var(--brass) 50%, var(--brass-dim) 82%, transparent);
+  }
+  .sheet::before { top: 0; }
+  .sheet::after { bottom: 0; }
+
+  /* ---------- Hero ---------- */
+  header.hero { text-align: center; padding: 64px 0 46px; }
+  .seal {
+    width: 86px; height: 86px; margin: 0 auto 26px;
+    border-radius: 50%;
+    border: 1px solid var(--brass);
+    display: grid; place-items: center;
+    position: relative;
+    box-shadow: 0 0 0 6px rgba(201, 163, 91, 0.06), inset 0 0 0 5px rgba(11, 12, 10, 0.9), inset 0 0 0 6px var(--brass-dim);
+    font-family: var(--serif);
+    font-size: 30px;
+    color: var(--brass-hi);
+    letter-spacing: 0.02em;
+  }
+  header.hero h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(42px, 6.4vw, 78px);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    margin: 0 auto 18px;
+    max-width: 18ch;
+  }
+  header.hero h1 em { font-style: italic; color: var(--brass); }
+  .hero-sub {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(18px, 2.1vw, 23px);
+    color: var(--ivory-soft);
+    margin: 0 auto;
+    max-width: 56ch;
+    line-height: 1.45;
+  }
+  .rule-orn {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin: 30px auto 22px; max-width: 420px;
+    color: var(--brass);
+  }
+  .rule-orn::before, .rule-orn::after {
+    content: ""; flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--brass-dim));
+  }
+  .rule-orn::after { transform: scaleX(-1); }
+  .diamond { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--brass); }
+  .meta {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 0;
+    color: var(--muted); font-size: 13.5px;
+    letter-spacing: 0.01em;
+  }
+  .meta span { padding: 0 18px; border-right: 1px solid var(--hair-soft); }
+  .meta span:last-child { border-right: 0; }
+
+  /* ---------- Index ---------- */
+  nav.index {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--hair-soft);
+    border: 1px solid var(--hair-soft);
+    margin: 40px 0 8px;
+  }
+  nav.index a {
+    background: var(--coal);
+    text-decoration: none;
+    color: var(--ivory-soft);
+    padding: 16px 18px;
+    display: block;
+    line-height: 1.3;
+  }
+  nav.index a:hover { background: var(--slate); color: var(--ivory); }
+  nav.index a:focus-visible { outline: 1px solid var(--brass); outline-offset: -1px; }
+  nav.index .roman {
+    display: block;
+    font-family: var(--serif);
+    color: var(--brass);
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  /* ---------- Chapters ---------- */
+  section.chapter { padding-top: 54px; }
+  .chapter-head {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--hair);
+    margin-bottom: 22px;
+  }
+  .roman-mark {
+    font-family: var(--serif);
+    font-size: 58px;
+    line-height: 0.9;
+    color: var(--brass);
+    font-style: italic;
+    border-right: 1px solid var(--hair-soft);
+    padding-right: 18px;
+    text-align: right;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(28px, 3.4vw, 38px);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    margin: 2px 0 8px;
+  }
+  p.lead {
+    margin: 0;
+    color: var(--ivory-soft);
+    max-width: 70ch;
+    font-size: 16.5px;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 23px;
+    letter-spacing: 0.005em;
+    margin: 36px 0 12px;
+    color: var(--ivory);
+  }
+  h3 .tick { color: var(--brass); margin-right: 8px; font-size: 18px; }
+
+  /* ---------- Cards ---------- */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .card {
+    background: linear-gradient(180deg, var(--slate) 0%, var(--coal) 100%);
+    border: 1px solid var(--hair);
+    border-radius: var(--radius);
+    padding: 22px 22px 20px;
+    box-shadow: 0 30px 60px -42px rgba(0, 0, 0, 0.95);
+    position: relative;
+  }
+  .card::before {
+    content: "";
+    position: absolute; top: 0; left: 22px; right: 22px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--brass-dim), transparent);
+  }
+  .card h3 { margin: 0 0 4px; font-size: 21px; }
+  .card .file { color: var(--brass); font-family: var(--mono); font-size: 12.5px; display: block; margin-bottom: 12px; }
+  .card p { color: var(--ivory-soft); margin: 0 0 10px; font-size: 14.5px; }
+  .card ul { margin: 0; padding: 0; list-style: none; color: var(--ivory-soft); font-size: 14.5px; }
+  .card li { padding: 6px 0 6px 16px; position: relative; border-top: 1px solid var(--hair-soft); }
+  .card li:first-child { border-top: 0; }
+  .card li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 5px; height: 5px; transform: rotate(45deg); border: 1px solid var(--brass); }
+
+  .note {
+    margin: 22px 0 0;
+    padding: 16px 22px;
+    background: rgba(201, 163, 91, 0.06);
+    border-left: 2px solid var(--brass);
+    color: var(--ivory-soft);
+    font-size: 15px;
+  }
+  .note strong { color: var(--brass-hi); font-weight: 600; }
+
+  /* ---------- Timeline ---------- */
+  ol.phases { list-style: none; margin: 26px 0 0; padding: 0; position: relative; }
+  ol.phases::before {
+    content: ""; position: absolute; left: 29px; top: 12px; bottom: 12px; width: 1px;
+    background: linear-gradient(180deg, transparent, var(--brass-dim) 6%, var(--brass-dim) 94%, transparent);
+  }
+  ol.phases > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 18px;
+    margin-bottom: 16px;
+  }
+  .phase-no {
+    position: relative; z-index: 1;
+    width: 50px; height: 50px; margin-left: 4px;
+    border-radius: 50%;
+    background: var(--obsidian);
+    border: 1px solid var(--brass);
+    color: var(--brass-hi);
+    display: grid; place-items: center;
+    font-family: var(--serif);
+    font-size: 15px;
+    box-shadow: 0 0 0 5px var(--obsidian);
+  }
+  .phase-no.fast { border-color: var(--oxblood); color: #d9a49c; }
+  .phase-body {
+    background: linear-gradient(180deg, var(--slate) 0%, var(--coal) 100%);
+    border: 1px solid var(--hair-soft);
+    border-left: 1px solid var(--hair);
+    border-radius: var(--radius);
+    padding: 16px 22px 15px;
+  }
+  .phase-body h4 {
+    margin: 0 0 4px;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 20px;
+    color: var(--ivory);
+    letter-spacing: 0.005em;
+  }
+  .phase-body p { margin: 0 0 10px; color: var(--ivory-soft); font-size: 14.8px; max-width: 82ch; }
+  .row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag {
+    display: inline-block;
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--hair-soft);
+    color: var(--muted);
+    background: rgba(241, 234, 219, 0.03);
+    letter-spacing: 0.01em;
+  }
+  .tag.gate { border-color: var(--brass-dim); color: var(--brass-hi); }
+  .tag.script { border-color: rgba(164, 87, 77, 0.5); color: #d5a29a; }
+
+  /* ---------- Lanes ---------- */
+  .lane {
+    border: 1px solid var(--hair-soft);
+    border-radius: var(--radius);
+    margin-top: 16px;
+    background: var(--coal);
+    overflow: hidden;
+  }
+  .lane-head {
+    padding: 11px 20px;
+    font-family: var(--serif);
+    font-size: 18px;
+    border-bottom: 1px solid var(--hair-soft);
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  }
+  .lane-head small { font-family: var(--sans); font-size: 12.5px; color: var(--muted); letter-spacing: 0.01em; }
+  .lane.fast .lane-head { color: #d5a29a; background: rgba(164, 87, 77, 0.08); }
+  .lane.full .lane-head { color: var(--brass-hi); background: rgba(201, 163, 91, 0.07); }
+  .lane-body { padding: 16px 20px 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip {
+    background: var(--slate);
+    border: 1px solid var(--hair-soft);
+    border-radius: var(--radius);
+    padding: 5px 12px;
+    font-size: 13.5px;
+    color: var(--ivory-soft);
+  }
+  .sep { color: var(--brass); font-family: var(--serif); font-size: 17px; }
+
+  /* ---------- Docs / chain ---------- */
+  .cols-doc { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 22px; }
+  pre.tree {
+    background: #080906;
+    border: 1px solid var(--hair);
+    color: #cfc6b2;
+    padding: 18px;
+    border-radius: var(--radius);
+    font-size: 12.8px;
+    line-height: 1.65;
+    overflow: auto;
+    margin: 0;
+  }
+  pre.tree b { color: var(--brass-hi); font-weight: 400; }
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 0 0 12px; }
+  .flow .box {
+    flex: 1 1 160px; min-width: 150px;
+    background: linear-gradient(180deg, var(--slate) 0%, var(--coal) 100%);
+    border: 1px solid var(--hair-soft);
+    border-top: 1px solid var(--brass-dim);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    font-size: 13.8px;
+  }
+  .flow .box strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 17px; color: var(--ivory); margin-bottom: 3px; }
+  .flow .box span { color: var(--ivory-soft); line-height: 1.5; display: block; }
+  .flow .arrow { display: grid; place-items: center; color: var(--brass); font-family: var(--serif); font-size: 22px; flex: 0 0 auto; padding: 0 2px; }
+
+  /* ---------- Stack layers ---------- */
+  .stack { display: grid; gap: 10px; margin: 14px 0 0; }
+  .stack .layer {
+    display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px;
+    padding: 16px 20px;
+    background: linear-gradient(180deg, var(--slate) 0%, var(--coal) 100%);
+    border: 1px solid var(--hair-soft);
+    border-radius: var(--radius);
+    font-size: 14.5px;
+  }
+  .stack .layer b { font-family: var(--serif); font-weight: 400; font-size: 19px; color: var(--brass-hi); }
+  .stack .layer span { color: var(--ivory-soft); }
+  .stack .layer.l1 { border-left: 2px solid var(--brass); }
+  .stack .layer.l2 { border-left: 2px solid #7f8f7a; }
+  .stack .layer.l2 b { color: #b9c4b3; }
+  .stack .layer.l3 { border-left: 2px solid var(--oxblood); }
+  .stack .layer.l3 b { color: #d5a29a; }
+
+  /* ---------- Tables ---------- */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0 8px;
+    font-size: 14.3px;
+    background: var(--coal);
+    border: 1px solid var(--hair-soft);
+  }
+  th, td { text-align: left; padding: 11px 16px; vertical-align: top; border-bottom: 1px solid var(--hair-soft); }
+  th {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 15px;
+    color: var(--brass-hi);
+    background: #15160f;
+    letter-spacing: 0.01em;
+    border-bottom: 1px solid var(--brass-dim);
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: rgba(201, 163, 91, 0.035); }
+  td { color: var(--ivory-soft); }
+  td strong { color: var(--ivory); font-weight: 600; }
+  td code { white-space: nowrap; }
+
+  /* ---------- Footer ---------- */
+  footer {
+    margin-top: 60px;
+    padding-top: 22px;
+    border-top: 1px solid var(--hair);
+    color: var(--muted);
+    font-size: 13px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px;
+  }
+  footer .sig { font-family: var(--serif); font-style: italic; color: var(--ivory-soft); }
+
+
+  /* ---------- Top actions ---------- */
+  .top-actions {
+    position: fixed; top: 14px; right: 16px; z-index: 20;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .repo-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    text-decoration: none; color: var(--ivory-soft);
+    font-family: var(--sans); font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: rgba(18, 19, 15, 0.86);
+    border: 1px solid var(--hair); border-radius: 999px;
+    padding: 5px 10px;
+  }
+  .repo-link:hover { color: var(--brass-hi); border-color: var(--brass-dim); }
+  .repo-link:focus-visible { outline: 1px solid var(--brass); outline-offset: 1px; }
+  .repo-link svg { width: 13px; height: 13px; fill: currentColor; }
+  .lang-toggle {
+    display: inline-flex; gap: 1px;
+    background: var(--hair);
+    border: 1px solid var(--brass-dim);
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .lang-toggle button {
+    font-family: var(--sans); font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+    background: var(--coal); border: 0; border-radius: 999px;
+    padding: 5px 10px; cursor: pointer;
+  }
+  .lang-toggle button[aria-pressed="true"] { background: rgba(201, 163, 91, 0.18); color: var(--brass-hi); }
+  .lang-toggle button:focus-visible { outline: 1px solid var(--brass); outline-offset: 1px; }
+
+  /* ---------- SVG diagrams ---------- */
+  .diagram {
+    margin: 26px 0 0; padding: 12px 12px 4px;
+    border: 1px solid var(--hair);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, #14150f 0%, #0d0e0a 100%);
+    overflow-x: auto;
+  }
+  .diagram svg { display: block; width: 100%; height: auto; min-width: 680px; }
+  .diagram text { font-family: var(--sans); }
+  .sv-title { font-family: var(--serif); font-size: 19px; fill: var(--ivory); }
+  .sv-sub { font-size: 12.5px; fill: var(--ivory-soft); }
+  .sv-small { font-size: 10.5px; fill: var(--muted); letter-spacing: 0.04em; }
+
+  /* ---------- Upgrades ---------- */
+  .card h3 .unum {
+    display: block; font-family: var(--mono); font-size: 11px;
+    color: var(--brass); letter-spacing: 0.12em; margin-bottom: 4px;
+  }
+
+  /* ---------- Gate matrix ---------- */
+  .gate-map-wrap { overflow-x: auto; margin-top: 14px; border: 1px solid var(--hair-soft); background: var(--coal); }
+  .gate-map { min-width: 820px; }
+  .gm-row {
+    display: grid;
+    grid-template-columns: 78px repeat(12, minmax(56px, 1fr));
+    border-top: 1px solid var(--hair-soft);
+    align-items: center;
+  }
+  .gm-row:first-child { border-top: 0; }
+  .gm-row > div { text-align: center; padding: 9px 4px; font-size: 12.5px; color: var(--ivory-soft); }
+  .gm-row .gm-label { text-align: left; padding-left: 16px; font-family: var(--serif); font-size: 17px; color: var(--brass-hi); }
+  .gm-head > div { font-family: var(--serif); font-size: 12.5px; color: var(--brass); background: #15160f; padding: 8px 4px; line-height: 1.25; }
+  .gm-head small { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--muted); margin-top: 2px; letter-spacing: 0.04em; }
+  .gm-head .gm-label { font-family: var(--sans); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .mark { display: inline-block; width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--brass); vertical-align: middle; }
+  .mark.req { background: var(--brass); }
+  .mark.cond { background: transparent; }
+  .mark.none { width: 7px; height: 1px; border: 0; transform: none; background: var(--hair-soft); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 12px 0 0; color: var(--muted); font-size: 12.5px; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend-note { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
+  footer a.footer-repo { color: var(--brass-hi); text-decoration: none; border-bottom: 1px solid var(--brass-dim); }
+  footer a.footer-repo:hover { color: var(--ivory); }
+  @media (max-width: 600px) {
+    .top-actions { gap: 6px; }
+    .repo-link { padding: 5px 8px; }
+    .repo-link span { display: none; }
+  }
+
+  @media print { .top-actions { display: none; } }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .sheet { padding: 0 22px 40px; margin: 20px auto 48px; }
+    header.hero h1 { font-size: clamp(34px, 10vw, 46px); max-width: 100%; }
+    .grid-3, .cols-doc { grid-template-columns: minmax(0, 1fr); }
+    nav.index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .chapter-head { grid-template-columns: 54px minmax(0, 1fr); gap: 14px; }
+    .roman-mark { font-size: 38px; padding-right: 12px; }
+    .stack .layer { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .flow .arrow { display: none; }
+    .flow .box { min-width: 0; }
+    table { display: block; overflow-x: auto; max-width: 100%; }
+    pre.tree { max-width: 100%; }
+    .meta span { border-right: 0; padding: 0 10px; }
+  }
+  p.lead, .phase-body p, .card li, .box span, .layer span { overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  @media print {
+    body { background: #fff; color: #111; }
+    .sheet { border: 0; margin: 0; padding: 0 12mm; max-width: none; }
+    .sheet::before, .sheet::after, .seal, nav.index { display: none; }
+    header.hero { padding-top: 10mm; }
+    header.hero h1, h2, h3, h4, .roman-mark, .flow .box strong, .stack .layer b, th { color: #111; }
+    p.lead, td, .card p, .card ul, .phase-body p, .flow .box span, .stack .layer span, .note { color: #333; }
+    .card, .phase-body, .flow .box, .stack .layer, .lane, .note, table, pre.tree { background: #fff; border-color: #bbb; box-shadow: none; }
+    .tag { color: #333; border-color: #999; }
+    code { color: #333; }
+    section.chapter, ol.phases > li, tr { break-inside: avoid; }
+    .phase-no { background: #fff; color: #111; border-color: #555; box-shadow: none; }
+  }
+</style>
+</head>
+<body><div class="top-actions">
+<a aria-label="View source on GitHub" class="repo-link" href="https://github.com/gafarybyh/opencode-sop-template" rel="noopener" target="_blank">
+<svg aria-hidden="true" viewbox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+<span>GitHub</span></a>
+<div aria-label="Language" class="lang-toggle" role="group"><button aria-pressed="true" data-lang-btn="en" type="button">EN</button><button aria-pressed="false" data-lang-btn="id" type="button">ID</button></div>
+</div>
+<div class="sheet">
+<header class="hero">
+<div aria-hidden="true" class="seal">SOP</div>
+<h1>How the <em>SOP</em> Template OpenCode Works</h1>
+<p class="hero-sub">From documents in <code>docs/</code> to verified code and interfaces.</p>
+<div aria-hidden="true" class="rule-orn"><span class="diamond"></span></div>
+<p class="meta"><span>Template v1.5.6</span><span>30 December 2026</span><span>Eight sections</span><span>10 gates + 2 sub-gates</span></p>
+<nav aria-label="Daftar isi" class="index">
+<a href="#peta"><span class="roman">I</span>Rule map</a>
+<a href="#alur"><span class="roman">II</span>Coding flow 0-7</a>
+<a href="#mode"><span class="roman">III</span>Fast and full</a>
+<a href="#docs"><span class="roman">IV</span>Docs to code</a>
+<a href="#frontend"><span class="roman">V</span>Frontend flow</a>
+<a href="#gate"><span class="roman">VI</span>Gate matrix</a>
+<a href="#perintah"><span class="roman">VII</span>Key commands</a>
+<a href="#sumber"><span class="roman">VIII</span>Sources</a>
+</nav>
+</header>
+<section class="chapter" id="peta">
+<div class="chapter-head">
+<div class="roman-mark">I</div>
+<div>
+<h2>Rule map: who owns what</h2>
+<p class="lead">The agent does not memorize the whole SOP. <code>AGENTS.md</code> is only a routing table; each topic has one owner in <code>.opencode/sops/</code> read when its trigger fires.</p>
+</div>
+</div>
+<div class="grid-3">
+<div class="card">
+<h3>Routing</h3>
+<span class="file">AGENTS.md</span>
+<ul>
+<li>Load order 0-7 by trigger</li>
+<li>Hard rules: slice first, detect stack, file size, no commit without permission</li>
+<li>Entry point for each slash command</li>
+</ul>
+</div>
+<div class="card">
+<h3>Procedures</h3>
+<span class="file">.opencode/sops/</span>
+<ul>
+<li><code>DEVELOPMENT.md</code> - when to verify</li>
+<li><code>QUALITY_GATE.md</code> - what counts as done (G0-G9)</li>
+<li><code>CONTEXT.md</code> - tool, shell, graph routing</li>
+<li><code>DESIGN_LAW.md</code> - anti-slop UI floor</li>
+<li><code>CODE_QUALITY.md</code> - size and structure budgets</li>
+<li><code>STACKS.md</code> - stack detection</li>
+</ul>
+</div>
+<div class="card">
+<h3>Executors</h3>
+<span class="file">commands, agents, skills, scripts</span>
+<ul>
+<li>Commands: <code>/stack</code>, <code>/new-feature</code>, <code>/build-ui</code>, <code>/ship</code></li>
+<li>Primary agent: <code>develop</code> (phases 0-7, implementation and final verdict)</li>
+<li>Subagents: <code>planner</code>, <code>explore</code>, <code>ui-designer</code>, <code>reviewer</code></li>
+<li>Skills: <code>project-blueprint</code>, <code>hallmark</code>, <code>refactoring-ui</code>, <code>design-taste</code></li>
+<li>Deterministic scripts: <code>classify</code>, <code>code-health</code>, <code>qa-gate</code>, <code>qa-api</code>, <code>qa-perf</code>, <code>handoff</code></li>
+</ul>
+</div>
+</div>
+<div aria-label="Rule architecture map" class="diagram" role="img">
+<svg viewbox="0 0 1000 448" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="arr" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="8" refy="5" viewbox="0 0 10 10">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#c9a35b"></path>
+</marker>
+</defs>
+<g class="arch-line" fill="none" opacity="0.55" stroke="#c9a35b" stroke-width="1">
+<path d="M 500 84 L 500 112"></path>
+<path d="M 180 132 L 180 118 L 820 118 L 820 132"></path>
+<path d="M 180 216 L 180 236 L 820 236 L 820 216"></path>
+<path d="M 500 236 L 500 246" marker-end="url(#arr)"></path>
+<path d="M 500 316 L 500 344" marker-end="url(#arr)"></path>
+</g>
+<g>
+<rect fill="#12130f" height="60" rx="3" stroke="#c9a35b" stroke-opacity="0.55" width="320" x="340" y="24"></rect>
+<text class="sv-title" text-anchor="middle" x="500" y="49">AGENTS.md</text>
+<text class="sv-sub" text-anchor="middle" x="500" y="69">routing table only</text>
+<rect fill="#181913" height="84" rx="3" stroke="#f1eadb" stroke-opacity="0.12" width="280" x="40" y="132"></rect>
+<text class="sv-title" text-anchor="middle" x="180" y="159">docs/</text>
+<text class="sv-sub" text-anchor="middle" x="180" y="179">product truth and requirement IDs</text>
+<text class="sv-small" text-anchor="middle" x="180" y="197">Gate 0 source</text>
+<rect fill="#181913" height="84" rx="3" stroke="#f1eadb" stroke-opacity="0.12" width="280" x="360" y="132"></rect>
+<text class="sv-title" text-anchor="middle" x="500" y="159">.opencode/sops/</text>
+<text class="sv-sub" text-anchor="middle" x="500" y="179">one owner per procedure</text>
+<text class="sv-small" text-anchor="middle" x="500" y="197">DEVELOPMENT, QUALITY_GATE, DESIGN_LAW</text>
+<rect fill="#181913" height="84" rx="3" stroke="#f1eadb" stroke-opacity="0.12" width="280" x="680" y="132"></rect>
+<text class="sv-title" text-anchor="middle" x="820" y="159">.opencode/STACK.md</text>
+<text class="sv-sub" text-anchor="middle" x="820" y="179">detected, never assumed</text>
+<text class="sv-small" text-anchor="middle" x="820" y="197">validate command source</text>
+<rect fill="#12130f" height="70" rx="3" stroke="#c9a35b" stroke-opacity="0.4" width="920" x="40" y="246"></rect>
+<text class="sv-title" text-anchor="middle" x="500" y="274">Executors</text>
+<text class="sv-sub" text-anchor="middle" x="500" y="296">commands, primary develop, subagents, skills</text>
+<rect fill="#181913" height="72" rx="3" stroke="#c9a35b" stroke-opacity="0.28" width="170" x="40" y="344"></rect>
+<text class="sv-title" text-anchor="middle" x="125" y="370">classify</text>
+<text class="sv-sub" text-anchor="middle" x="125" y="390">class A-E</text>
+<rect fill="#181913" height="72" rx="3" stroke="#c9a35b" stroke-opacity="0.28" width="170" x="230" y="344"></rect>
+<text class="sv-title" text-anchor="middle" x="315" y="370">preflight</text>
+<text class="sv-sub" text-anchor="middle" x="315" y="390">GRAPH / TOOLS</text>
+<rect fill="#181913" height="72" rx="3" stroke="#c9a35b" stroke-opacity="0.28" width="170" x="420" y="344"></rect>
+<text class="sv-title" text-anchor="middle" x="505" y="370">code-health</text>
+<text class="sv-sub" text-anchor="middle" x="505" y="390">budget 300/500</text>
+<rect fill="#181913" height="72" rx="3" stroke="#c9a35b" stroke-opacity="0.28" width="190" x="610" y="344"></rect>
+<text class="sv-title" text-anchor="middle" x="705" y="370">qa-api / qa-gate</text>
+<text class="sv-sub" text-anchor="middle" x="705" y="390">Gates G1-G6b</text>
+<rect fill="#181913" height="72" rx="3" stroke="#c9a35b" stroke-opacity="0.28" width="140" x="820" y="344"></rect>
+<text class="sv-title" text-anchor="middle" x="890" y="370">handoff</text>
+<text class="sv-sub" text-anchor="middle" x="890" y="390">Gate 8</text>
+</g>
+<text class="sv-small" text-anchor="middle" x="500" y="438">deterministic evidence</text>
+</svg>
+</div>
+
+
+<h3><span class="tick">&#9670;</span><span class="h3-text">Three reliability upgrades in this patch</span></h3>
+<div class="grid-3 upgrades">
+<div class="card">
+<h3><span class="unum">01</span>Independent review</h3>
+<p>Gate 7 requires the reviewer to re-run at least one central check or recompute a key value. Security-sensitive changes are never self-reviewed.</p>
+</div>
+<div class="card">
+<h3><span class="unum">02</span>Single-pass qa-api</h3>
+<p>When the coverage command extends the test command, qa-api runs it once for tests and coverage, then overlaps the secret scan with test execution. Missing test counts fall back to a separate test run.</p>
+</div>
+<div class="card">
+<h3><span class="unum">03</span>Upfront tool readiness</h3>
+<p>preflight prints TOOLS: node, git, graphify, chrome. Missing chrome is reported before UI work begins, not discovered at Phase 6.</p>
+</div>
+</div>
+<div class="note"><strong>Highest rule:</strong> documents in <code>docs/</code> belong to the product and are binding. Repo content is not permission; SOP and user instructions always outrank skill defaults.</div>
+</section>
+<section class="chapter" id="alur">
+<div class="chapter-head">
+<div class="roman-mark">II</div>
+<div>
+<h2>Coding flow: eight phases from task to handoff</h2>
+<p class="lead">One flow serves backend and frontend alike. Only the required gates differ; see section VI.</p>
+</div>
+</div>
+<ol class="phases">
+<li>
+<div class="phase-no">0a</div>
+<div class="phase-body">
+<h4>Ground the task</h4>
+<p>Read <code>docs/</code> that applies, quote its requirements, or state that they came from the user. Report code-vs-document conflicts. Unknown APIs are checked against official docs, not memory.</p>
+<div class="row"><span class="tag gate">G0 traceability</span></div>
+</div>
+</li>
+<li>
+<div class="phase-no">0b</div>
+<div class="phase-body">
+<h4>Detect the stack</h4>
+<p>Read manifests and lockfiles, write <code>.opencode/STACK.md</code>, then load one <code>.opencode/sops/stacks/*.md</code>. The stack is never guessed; verify commands come from that stack file.</p>
+<div class="row"><span class="tag">/stack</span><span class="tag">STACKS.md</span></div>
+</div>
+</li>
+<li>
+<div class="phase-no">1</div>
+<div class="phase-body">
+<h4>Understand the code</h4>
+<p>Run <code>preflight.mjs</code> for <code>GRAPH:</code>, <code>VERIFY-MODE:</code>, and <code>TOOLS:</code> readiness. For broad exploration, query the graph before <code>grep</code>. Use subagent <code>explore</code> for unfamiliar areas. Missing chrome in TOOLS is reported now, not discovered at Phase 6.</p>
+<div class="row"><span class="tag script">preflight.mjs</span><span class="tag">TOOLS</span><span class="tag">CONTEXT.md Sec. 3</span></div>
+</div>
+</li>
+<li>
+<div class="phase-no">2-3</div>
+<div class="phase-body">
+<h4>Plan according to size</h4>
+<p><code>classify.mjs</code> computes the change class from the real diff: A (docs) to E (native UI). Choose the L0-L3 risk level and gate list before writing code. <code>planner</code> is used for new modules or unclear contracts. The class may be raised, never lowered.</p>
+<div class="row"><span class="tag script">classify.mjs</span><span class="tag gate">CLASS: A-E</span><span class="tag gate">L0-L3</span></div>
+</div>
+</li>
+<li>
+<div class="phase-no">4</div>
+<div class="phase-body">
+<h4>Build the vertical slice</h4>
+<p>Requirements, technical contract, implementation, integration, verification, done. Data and API contracts are agreed before callers or parallel work. Bug fixes start with a failing test. One responsibility per new file: 300/500-line file budget, 40/80-line function budget.</p>
+<div class="row"><span class="tag">applies to backend and frontend</span></div>
+</div>
+</li>
+<li>
+<div class="phase-no fast">5a</div>
+<div class="phase-body">
+<h4>Fast loop - default while coding</h4>
+<p>Lint and format changed files, run the nearest tests, then <code>code-health.mjs --files</code>; FAIL must be fixed. Full builds, browser, and screenshots are deferred. Results are reported plainly with <code>VERIFY: DEFERRED</code>.</p>
+<div class="row"><span class="tag script">code-health.mjs</span><span class="tag">verify-mode: fast</span></div>
+</div>
+</li>
+<li>
+<div class="phase-no">5b</div>
+<div class="phase-body">
+<h4>Full mechanical verification</h4>
+<p>Build, typecheck, lint, and test per stack commands. For a server or schema, <code>qa-api.mjs</code> is required: tests, at least 70% coverage, real HTTP smoke, and secret scan. When coverage extends the test command it runs once; the secret scan overlaps the test processes.</p>
+<div class="row"><span class="tag gate">G1 structure</span><span class="tag gate">G2 build</span><span class="tag gate">G3 test</span><span class="tag gate">G3b API</span><span class="tag script">qa-api.mjs</span></div>
+</div>
+</li>
+<li>
+<div class="phase-no">6</div>
+<div class="phase-body">
+<h4>Browser, visual, device</h4>
+<p>Web C/D: <code>qa-gate.mjs</code> with render and release status, <code>qa-perf.mjs</code> for class D, G5 browser coverage follows risk, viewport policy from <code>qa-viewports.mjs</code>. Native E: device or emulator screenshot G6b.</p>
+<div class="row"><span class="tag gate">G4 design</span><span class="tag gate">G5 visual</span><span class="tag gate">G6 a11y/perf</span><span class="tag gate">G6b native</span></div>
+</div>
+</li>
+<li>
+<div class="phase-no">7</div>
+<div class="phase-body">
+<h4>Review and handoff</h4>
+<p><code>reviewer</code> checks multi-file diffs and sensitive areas: auth, input, network, dependencies. It starts from the diff and evidence files and independently re-runs at least one central check; security-sensitive changes are never self-reviewed. The final report uses the Gate 8 format: <code>CLASS</code>, <code>VERIFY</code>, <code>GRAPH</code>, <code>VERIFY-MODE</code>, <code>DELEGATION</code>, and <code>CI</code> kept separate. Format is validated by <code>handoff.mjs</code>.</p>
+<div class="row"><span class="tag gate">G7 review</span><span class="tag gate">G8 handoff</span><span class="tag gate">G9 CI</span><span class="tag script">handoff.mjs</span></div>
+</div>
+</li>
+</ol>
+</section>
+<section class="chapter" id="mode">
+<div class="chapter-head">
+<div class="roman-mark">III</div>
+<div>
+<h2>Two modes: fast for iteration, full for release</h2>
+<p class="lead">The mode is stored in <code>.opencode/verify-mode</code>. <code>/ship</code> or a full-verification request selects full for that run without changing the stored preference.</p>
+</div>
+</div>
+<div class="lane fast">
+<div class="lane-head">fast, default while coding <small>report ends with VERIFY: DEFERRED</small></div>
+<div class="lane-body">
+<span class="chip">scoped lint</span><span class="sep">+</span>
+<span class="chip">nearest tests</span><span class="sep">+</span>
+<span class="chip">code-health</span><span class="sep">&gt;</span>
+<span class="chip">report DEFERRED</span>
+</div>
+</div>
+<div class="lane full">
+<div class="lane-head">full, chosen by /ship <small>complete release evidence</small></div>
+<div class="lane-body">
+<span class="chip">build + typecheck + lint + test</span><span class="sep">+</span>
+<span class="chip">qa-api</span><span class="sep">+</span>
+<span class="chip">qa-gate + render</span><span class="sep">+</span>
+<span class="chip">qa-perf</span><span class="sep">+</span>
+<span class="chip">G5 browser/visual</span><span class="sep">+</span>
+<span class="chip">reviewer</span><span class="sep">&gt;</span>
+<span class="chip">handoff Gate 8</span>
+</div>
+</div>
+</section>
+<section class="chapter" id="docs">
+<div class="chapter-head">
+<div class="roman-mark">IV</div>
+<div>
+<h2>From docs to code</h2>
+<p class="lead">The global skill <code>project-blueprint</code> version 1.8.0 writes planning documents only, no code. Those documents are the citation source at Gate 0, and every material behavior has a traceable chain.</p>
+</div>
+</div>
+<div class="cols-doc">
+<pre class="tree"><b>docs/</b>
+|-- PRD.md
+|-- TRD.md                 build tier
+|-- BACKEND_SCHEMA.md      when data exists
+|-- DESIGN_BRIEF.md        optional
+|-- DESIGN.md              UI contract
+|-- implementations/
+|   |-- NN-&lt;feature&gt;.md
+|   `-- tasks/&lt;feature&gt;/TNN-*.md
+|-- design/patterns/NN-&lt;feature&gt;.md
+`-- decisions/ADR-NNN-*.md</pre>
+<div>
+<div class="flow">
+<div class="box"><strong>1. Blueprint</strong><span>Use the smallest sufficient tier: Spec, Build, or UI. No filler files.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>2. Requirement</strong><span>Stable ID, for example <code>REQ-AUTH-001</code>, or a user quote when no document exists yet.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>3. Contract</strong><span>Data model, API, errors, and authorization are agreed before callers or parallel work.</span></div>
+</div>
+<div class="flow">
+<div class="box"><strong>4. Slice</strong><span>The smallest implementation that works across all three real layers; mocks are temporary only.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>5. Test</strong><span>Behavior tests accompany logic; bug fixes have a regression test that fails first.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>6. Evidence</strong><span>Evidence row per check: requirement, level, gate, owner, result, artifact.</span></div>
+</div>
+<div class="note">The chain: <strong>requirement, feature or task, code, test, evidence</strong>. When documents and code conflict, the agent reports the conflict first instead of silently choosing one.</div>
+</div>
+</div>
+</section>
+<section class="chapter" id="frontend">
+<div class="chapter-head">
+<div class="roman-mark">V</div>
+<div>
+<h2>Frontend coding flow: direction first, then layout</h2>
+<p class="lead">What separates frontend from backend: visual identity is decided and recorded before an archetype, skill, or layout is chosen.</p>
+</div>
+</div>
+<div class="flow" style="margin-top: 22px;">
+<div class="box"><strong>1. Art direction</strong><span>Register (restrained or directed) and eight decisions in <code>DESIGN.md</code> Sec. 1, each with a reason. Style words without decisions are rejected by the verifier.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>2. Archetype</strong><span>Per surface: landing, SaaS app, admin dashboard, ERP, analytics, ecommerce, form-heavy, mobile, documentation.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>3. Skill layer</strong><span>Hallmark for new expressive pages; an existing application system always wins for task-led UI.</span></div>
+</div>
+<h3><span class="tick">&#9670;</span>Eight art direction decisions</h3>
+<table>
+<thead><tr><th>Decision</th><th>Executable answer</th></tr></thead>
+<tbody>
+<tr><td><strong>Register</strong></td><td>restrained (utility surface) or directed (expressive surface)</td></tr>
+<tr><td><strong>Visual concept</strong></td><td>one idea the viewer reads from the screen</td></tr>
+<tr><td><strong>Composition</strong></td><td>density, grid, alignment, rhythm</td></tr>
+<tr><td><strong>Typography voice</strong></td><td>font class, weight contrast, case, scale ratio</td></tr>
+<tr><td><strong>Colour direction</strong></td><td>palette logic, single accent role, light or dark default</td></tr>
+<tr><td><strong>Shape, surface, elevation</strong></td><td>radius, border, shadow stance</td></tr>
+<tr><td><strong>Iconography, illustration</strong></td><td>icon system and stroke, or none at all</td></tr>
+<tr><td><strong>Distinctive element</strong></td><td>one thing only this product has</td></tr>
+</tbody>
+</table>
+<h3><span class="tick">&#9670;</span>Three layers of design rules</h3>
+<div class="stack">
+<div class="layer l1">
+<b>Layer 1: Hallmark Floor</b>
+<span>16 mandatory rules, no waivers: color and font tokens, no <code>transition: all</code>, <code>overflow-x: clip</code>, <code>:focus-visible</code>, reduced motion, no invented metrics, no eyebrow, no purple-blue gradient, no card in card. Enforced by <code>qa-gate</code>.</span>
+</div>
+<div class="layer l2">
+<b>Layer 2: refactoring-ui</b>
+<span>151-rule diagnostic rulebook, ordered by cause and effect: hierarchy, layout and spacing, typography, colour, depth, imagery, finishing. The existing system wins.</span>
+</div>
+<div class="layer l3">
+<b>Layer 3: design-taste</b>
+<span>Concrete bans rejected outright: side-stripe border, gradient text, default glassmorphism, hero-metric template, identical card grid, ghost card, radius 32px or more, "not just X, it's Y" copy.</span>
+</div>
+</div>
+<h3><span class="tick">&#9670;</span>From UI documents to visual evidence</h3>
+<div class="flow">
+<div class="box"><strong>Build</strong><span>Hero or core flow first. Preview only for material uncertainty, no automatic screenshots.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>qa-gate</strong><span>Static and render. Exit 0 clean, 1 findings, 2 cannot run, 3 render failed and is not PASS.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>G5 visual</strong><span>Risk-based: routes, journeys, keyboard and focus, loading, empty, error states, viewports per <code>qa-viewports</code>.</span></div>
+<div class="arrow">&gt;</div>
+<div class="box"><strong>Review intent</strong><span>Compare the screen with the art direction: the distinctive element is present, composition is intentional, it does not feel like a competitor product.</span></div>
+</div>
+<div class="note"><strong>Class D (new screen or redesign):</strong> <code>qa-gate</code> with render, full G5, and <code>qa-perf</code> with CLS below 0.1 and LCP below 2.5 seconds as targets. <strong>Class C (tweak to existing UI):</strong> <code>qa-gate</code> plus G5-fast. Native (E) uses G6b, not browser gates.</div>
+</section>
+<section class="chapter" id="gate">
+<div class="chapter-head">
+<div class="roman-mark">VI</div>
+<div>
+<h2>How much checking each change gets</h2>
+<p class="lead">You never type a gate number by hand. <code>classify.mjs</code> reads the real diff and picks the smallest change class; the class can go up, never down. Each class buys a clear level of verification, and every affected surface still counts.</p>
+</div>
+</div>
+<table>
+<thead><tr><th>Class</th><th>What changed</th><th>What you get</th></tr></thead>
+<tbody>
+<tr><td><strong>A</strong></td><td>Docs, comments, config, or dependencies only</td><td>Scoped lint, dependency audit if dependencies changed, report format check, CI</td></tr>
+<tr><td><strong>B</strong></td><td>Logic changed, no visible UI change</td><td>Automated tests and coverage, API smoke when a server or schema is touched, review when risk calls for it, report check, CI</td></tr>
+<tr><td><strong>C</strong></td><td>Small tweak to an existing web screen</td><td>Build and tests as needed, design linter, quick browser and visual check, review as needed, report check, CI</td></tr>
+<tr><td><strong>D</strong></td><td>New or redesigned web screen, shared layout or components</td><td>Build and tests as needed, design linter, full browser and visual journeys, accessibility and performance checks, review, report check, CI</td></tr>
+<tr><td><strong>E</strong></td><td>Native mobile UI (React Native, Expo, Flutter)</td><td>Tests, real device or emulator screenshots, review, report check, CI</td></tr>
+</tbody>
+</table>
+<p class="lead" style="margin-top: 18px;"><strong>Depth of checks</strong> is separate from the change class: <strong>L0</strong> words and formatting, <strong>L1</strong> isolated CSS, component, or utility, <strong>L2</strong> feature, API, or business logic, <strong>L3</strong> auth, migrations, shared architecture, or release. Higher risk means deeper checks, not a different workflow.</p><h3><span class="tick">&#9670;</span><span class="h3-text">The matrix in plain language</span></h3><div class="gate-map-wrap"><div aria-label="Verification checks per change class" class="gate-map" role="table"><div class="gm-row gm-head"><div class="gm-label">Class</div><div><span>Docs</span><small>G0</small></div><div><span>Size</span><small>G1</small></div><div><span>Build</span><small>G2</small></div><div><span>Tests</span><small>G3</small></div><div><span>API</span><small>G3b</small></div><div><span>Design</span><small>G4</small></div><div><span>Visual</span><small>G5</small></div><div><span>A11y / perf</span><small>G6</small></div><div><span>Device</span><small>G6b</small></div><div><span>Review</span><small>G7</small></div><div><span>Handoff</span><small>G8</small></div><div><span>CI</span><small>G9</small></div></div><div class="gm-row"><div class="gm-label">A</div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div></div><div class="gm-row"><div class="gm-label">B</div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Depends on the diff" class="mark cond"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Depends on the diff" class="mark cond"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div></div><div class="gm-row"><div class="gm-label">C</div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Depends on the diff" class="mark cond"></i></div><div><i aria-label="Depends on the diff" class="mark cond"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Depends on the diff" class="mark cond"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div></div><div class="gm-row"><div class="gm-label">D</div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Depends on the diff" class="mark cond"></i></div><div><i aria-label="Depends on the diff" class="mark cond"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div></div><div class="gm-row"><div class="gm-label">E</div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Depends on the diff" class="mark cond"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Not needed" class="mark none"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div><div><i aria-label="Always needed" class="mark req"></i></div></div></div></div><div class="legend"><span><i class="mark req"></i>Always needed</span><span><i class="mark cond"></i>Depends on the diff</span><span><i class="mark none"></i>Not needed</span></div><p class="legend-note">API checks (G3b) are still required whenever the diff touches a backend, whatever the class.</p>
+</section>
+<section class="chapter" id="perintah">
+<div class="chapter-head">
+<div class="roman-mark">VII</div>
+<div>
+<h2>Key commands and scripts</h2>
+<p class="lead">Every mechanical check runs through the same scripts, so results are deterministic and do not depend on agent memory.</p>
+</div>
+</div>
+<table>
+<thead><tr><th>When</th><th>Command</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>New session, stack unclear</td><td><code>/stack</code></td><td><code>.opencode/STACK.md</code> plus one stack file</td></tr>
+<tr><td>Writing planning documents</td><td>skill <code>project-blueprint</code></td><td><code>docs/</code> per tier, no code</td></tr>
+<tr><td>Multi-file feature</td><td><code>/new-feature</code></td><td>explore, clarify, design, slice, verify</td></tr>
+<tr><td>Page or UI redesign</td><td><code>/build-ui</code></td><td>art direction, archetype, build, gate</td></tr>
+<tr><td>Audit UI that looks off</td><td><code>/ui-audit</code></td><td>design findings without changing release status</td></tr>
+<tr><td>Determine diff class</td><td><code>classify.mjs</code></td><td><code>CLASS: B - file (logic)</code></td></tr>
+<tr><td>Check size and structure</td><td><code>code-health.mjs --files ...</code></td><td>FAIL blocks G1, WARN fixed or recorded</td></tr>
+<tr><td>Backend API and DB</td><td><code>qa-api.mjs --dir ...</code></td><td>tests, coverage, HTTP smoke, secret scan</td></tr>
+<tr><td>Web design floor</td><td><code>qa-gate.mjs</code></td><td>static and render, status in <code>gate-status.json</code></td></tr>
+<tr><td>A11y and performance</td><td><code>qa-perf.mjs --url ...</code></td><td>CLS, LCP, critical a11y, console errors</td></tr>
+<tr><td>Final full verification</td><td><code>/ship</code></td><td>all applicable gates plus review</td></tr>
+<tr><td>Validate report format</td><td><code>handoff.mjs &lt;file&gt;</code></td><td>format PASS, not proof of content</td></tr>
+</tbody>
+</table>
+</section>
+<footer id="sumber">
+<div>
+<span class="sig">Sources:</span>
+<code>AGENTS.md</code>, <code>.opencode/sops/DEVELOPMENT.md</code>, <code>QUALITY_GATE.md</code>, <code>DESIGN_LAW.md</code>, <code>CODE_QUALITY.md</code>, <code>STACKS.md</code>, <code>.opencode/commands/build-ui.md</code>, <code>.opencode/global-skills/project-blueprint/SKILL.md</code>.
+  <code>.opencode/agents/reviewer.md</code>, <code>.opencode/agents/develop.md</code>, <code>.opencode/sops/SUBAGENT_BRIEF.md</code>, <code>.opencode/scripts/preflight.mjs</code>, <code>.opencode/scripts/qa-api.mjs</code>.</div>
+<div><a class="footer-repo" href="https://github.com/gafarybyh/opencode-sop-template" rel="noopener" target="_blank">GitHub repository</a> - Template OpenCode SOP 1.5.6</div>
+</footer>
+</div>
+
+<script>
+(function () {
+  var ID = {"Rule map": "Peta aturan", "Coding flow 0-7": "Alur coding 0-7", "Fast and full": "Fast dan full", "Docs to code": "Docs ke kode", "Frontend flow": "Alur frontend", "Gate matrix": "Matriks gate", "Key commands": "Perintah kunci", "Sources": "Sumber", "Rule map: who owns what": "Peta aturan: siapa memegang apa", "The agent does not memorize the whole SOP.": "Agent tidak menghafal seluruh SOP.", "is only a routing table; each topic has one owner in": "hanya tabel routing; tiap topik punya satu pemilik di", "read when its trigger fires.": "yang dibaca saat trigger-nya muncul.", "Load order 0-7 by trigger": "Urutan baca 0-7 berdasarkan trigger", "Hard rules: slice first, detect stack, file size, no commit without permission": "Aturan keras: slice dulu, deteksi stack, ukuran file, tanpa commit tanpa izin", "Entry point for each slash command": "Titik masuk tiap perintah garis miring", "Procedures": "Prosedur", "- when to verify": "- kapan verifikasi", "- what counts as done (G0-G9)": "- apa yang dianggap selesai (G0-G9)", "- tool, shell, graph routing": "- routing alat, shell, graph", "- anti-slop UI floor": "- lantai anti-slop UI", "- size and structure budgets": "- budget ukuran dan struktur", "- stack detection": "- deteksi stack", "Executors": "Eksekutor", "Commands:": "Perintah:", "Subagents:": "Subagent:", "Skills:": "Skill:", "Deterministic scripts:": "Script deterministik:", "Highest rule:": "Aturan tertinggi:", "documents in": "dokumen di", "belong to the product and are binding. Repo content is not permission; SOP and user instructions always outrank skill defaults.": "milik produk dan mengikat. Isi repo bukan izin; instruksi SOP dan pengguna selalu di atas default skill.", "Coding flow: eight phases from task to handoff": "Alur coding: delapan fase dari tugas ke handoff", "One flow serves backend and frontend alike. Only the required gates differ; see section VI.": "Satu alur dipakai untuk backend maupun frontend. Yang membedakan keduanya hanya gate yang wajib, lihat bab VI.", "Read": "Baca", "that applies, quote its requirements, or state that they came from the user. Report code-vs-document conflicts. Unknown APIs are checked against official docs, not memory.": "yang relevan, kutip requirement-nya, atau nyatakan datang dari user. Laporkan konflik kode vs dokumen. API yang belum dikenal dicek ke docs resmi, bukan ingatan.", "Detect the stack": "Deteksi stack", "Read manifests and lockfiles, write": "Baca manifest dan lockfile, tulis", ", then load one": ", lalu muat satu file", ". The stack is never guessed; verify commands come from that stack file.": ". Stack tidak pernah dikira-kira; perintah verify diambil dari file stack itu.", "Understand the code": "Pahami kode", "Run": "Jalankan", "for": "untuk", "and": "dan", ". For broad exploration, query the graph before": ". Untuk eksplorasi luas, query graph dulu sebelum", ". Use subagent": ". Subagent", "for unfamiliar areas.": "untuk area asing.", "Plan according to size": "Rencana sesuai ukuran", "computes the change class from the real diff: A (docs) to E (native UI). Choose the L0-L3 risk level and gate list before writing code.": "menghitung kelas perubahan dari diff nyata: A (docs) sampai E (UI native). Pilih level risiko L0-L3 dan daftar gate sebelum menulis kode.", "is used for new modules or unclear contracts. The class may be raised, never lowered.": "dipakai untuk modul baru atau kontrak yang belum jelas. Kelas boleh dinaikkan, tidak boleh diturunkan.", "Build the vertical slice": "Bangun vertical slice", "Requirements, technical contract, implementation, integration, verification, done. Data and API contracts are agreed before callers or parallel work. Bug fixes start with a failing test. One responsibility per new file: 300/500-line file budget, 40/80-line function budget.": "Requirement, kontrak teknis, implementasi, integrasi, verifikasi, selesai. Kontrak data dan API disepakati sebelum caller atau kerja paralel. Bug fix dimulai dari test yang gagal. File baru satu tanggung jawab: budget 300/500 baris untuk file, 40/80 baris untuk fungsi.", "applies to backend and frontend": "berlaku untuk backend dan frontend", "Fast loop - default while coding": "Fast loop - default saat ngoding", "Lint and format changed files, run the nearest tests, then": "Lint dan format file yang berubah, test terdekat, lalu", "; FAIL must be fixed. Full builds, browser, and screenshots are deferred. Results are reported plainly with": "; FAIL harus dibereskan. Build penuh, browser, dan screenshot ditunda. Hasil dilaporkan apa adanya dengan", "Full mechanical verification": "Verifikasi mekanis penuh", "Build, typecheck, lint, test per stack commands. For servers or schemas,": "Build, typecheck, lint, test sesuai perintah stack. Untuk server atau schema,", "is required: tests, at least 70% coverage, real HTTP smoke, secret scan. Evidence from the same run may be reused while inputs are unchanged.": "wajib: test, coverage minimal 70%, smoke HTTP nyata, scan secret. Bukti dari run yang sama boleh dipakai ulang selama input tidak berubah.", "G1 structure": "G1 struktur", "with render and release status,": "dengan render dan status rilis,", "for class D, G5 browser coverage follows risk, viewport policy from": "untuk kelas D, cakupan browser G5 mengikuti risiko, kebijakan viewport dari", ". Native E: device or emulator screenshot G6b.": ". Native E: screenshot device atau emulator G6b.", "Review and handoff": "Review dan handoff", "checks multi-file diffs and sensitive areas: auth, input, network, dependencies. The final report uses the Gate 8 format:": "memeriksa diff multi-file dan area sensitif: auth, input, jaringan, dependensi. Laporan akhir memakai format Gate 8:", ", and": ", dan", "kept separate. Format is validated by": "yang terpisah. Format divalidasi", "Two modes: fast for iteration, full for release": "Dua mode: fast untuk iterasi, full untuk rilis", "The mode is stored in": "Mode disimpan di", "or a full-verification request selects full for that run without changing the stored preference.": "atau permintaan verifikasi penuh memilih full untuk run itu tanpa mengubah preferensi tersimpan.", "fast, default while coding": "fast, default saat ngoding", "report ends with VERIFY: DEFERRED": "laporan berakhir VERIFY: DEFERRED", "nearest tests": "test terdekat", "full, chosen by /ship": "full, dipilih /ship", "complete release evidence": "bukti rilis lengkap", "From docs to code": "Dari docs ke kode", "The global skill": "Skill global", "version 1.8.0 writes planning documents only, no code. Those documents are the citation source at Gate 0, and every material behavior has a traceable chain.": "versi 1.8.0 menulis dokumen perencanaan saja, tanpa kode. Dokumen itu menjadi sumber kutipan di Gate 0, dan setiap perilaku material punya rantai yang bisa dilacak.", "Use the smallest sufficient tier: Spec, Build, or UI. No filler files.": "Tier paling kecil yang cukup: Spec, Build, atau UI. Tidak ada file pengisi.", "Stable ID, for example": "ID stabil, misalnya", ", or a user quote when no document exists yet.": ", atau kutipan user bila dokumen belum ada.", "3. Contract": "3. Kontrak", "Data model, API, errors, and authorization are agreed before callers or parallel work.": "Data model, API, error, otorisasi disepakati sebelum caller atau kerja paralel.", "The smallest implementation that works across all three real layers; mocks are temporary only.": "Implementasi terkecil yang jalan di ketiga lapisan nyata; mock hanya sementara.", "Behavior tests accompany logic; bug fixes have a regression test that fails first.": "Test perilaku menyertai logika; bug fix punya test regresi yang gagal lebih dulu.", "6. Evidence": "6. Bukti", "Evidence row per check: requirement, level, gate, owner, result, artifact.": "Baris evidence per cek: requirement, level, gate, pemilik, hasil, artefak.", "The chain:": "Rantainya:", "requirement, feature or task, code, test, evidence": "requirement, fitur atau tugas, kode, test, bukti", ". When documents and code conflict, the agent reports the conflict first instead of silently choosing one.": ". Kalau dokumen dan kode bertentangan, agent melaporkan konflik dulu, tidak diam-diam memilih salah satu.", "Frontend coding flow: direction first, then layout": "Alur coding frontend: arah dulu, baru layout", "What separates frontend from backend: visual identity is decided and recorded before an archetype, skill, or layout is chosen.": "Yang membedakan frontend dari backend: identitas visual diputuskan dan dicatat sebelum archetype, skill, atau layout dipilih.", "Register (restrained or directed) and eight decisions in": "Register (restrained atau directed) dan delapan keputusan di", "Sec. 1, each with a reason. Style words without decisions are rejected by the verifier.": "Sec. 1, masing-masing dengan alasan. Kata gaya tanpa keputusan ditolak verifier.", "Per surface: landing, SaaS app, admin dashboard, ERP, analytics, ecommerce, form-heavy, mobile, documentation.": "Per surface: landing, SaaS app, dashboard admin, ERP, analytics, ecommerce, form-heavy, mobile, dokumentasi.", "Hallmark for new expressive pages; an existing application system always wins for task-led UI.": "Hallmark untuk halaman ekspresif baru; sistem aplikasi yang sudah ada selalu menang untuk UI task-led.", "Eight art direction decisions": "Delapan keputusan art direction", "Decision": "Keputusan", "Executable answer": "Jawaban yang bisa dieksekusi", "restrained (utility surface) or directed (expressive surface)": "restrained (permukaan utilitas) atau directed (permukaan ekspresif)", "one idea the viewer reads from the screen": "satu ide yang dibaca penonton dari layar", "density, grid, alignment, rhythm": "density, grid, alignment, ritme", "font class, weight contrast, case, scale ratio": "kelas font, kontras bobot, case, rasio skala", "palette logic, single accent role, light or dark default": "logika palet, peran satu aksen, default terang atau gelap", "radius, border, shadow stance": "radius, border, sikap bayangan", "icon system and stroke, or none at all": "sistem ikon dan stroke-nya, atau tidak ada sama sekali", "one thing only this product has": "satu hal yang hanya produk ini punya", "Three layers of design rules": "Tiga lapis aturan desain", "Layer 1: Hallmark Floor": "Lapis 1: Hallmark Floor", "16 mandatory rules, no waivers: color and font tokens, no": "16 aturan wajib, tidak bisa waiver: token warna dan font, tanpa", ", reduced motion, no invented metrics, no eyebrow, no purple-blue gradient, no card in card. Enforced by": ", reduced motion, tanpa metrik karangan, tanpa eyebrow, tanpa gradient ungu-biru, tanpa card dalam card. Ditegakkan", "Layer 2: refactoring-ui": "Lapis 2: refactoring-ui", "151-rule diagnostic rulebook, ordered by cause and effect: hierarchy, layout and spacing, typography, colour, depth, imagery, finishing. The existing system wins.": "Rulebook diagnostik 151 aturan, urut sebab-akibat: hierarchy, layout dan spacing, typography, colour, depth, imagery, finishing. Sistem yang sudah ada menang.", "Layer 3: design-taste": "Lapis 3: design-taste", "Concrete bans rejected outright: side-stripe border, gradient text, default glassmorphism, hero-metric template, identical card grid, ghost card, radius 32px or more, \"not just X, it's Y\" copy.": "Ban konkret yang langsung ditolak: side-stripe border, gradient text, glassmorphism default, hero-metric template, grid kartu identik, ghost card, radius 32px ke atas, copy \"not just X, it's Y\".", "From UI documents to visual evidence": "Dari dokumen UI ke bukti visual", "Hero or core flow first. Preview only for material uncertainty, no automatic screenshots.": "Hero atau alur inti dulu. Preview hanya untuk ketidakpastian material, tanpa screenshot otomatis.", "Static and render. Exit 0 clean, 1 findings, 2 cannot run, 3 render failed and is not PASS.": "Static dan render. Exit 0 bersih, 1 ada temuan, 2 tidak jalan, 3 render tidak jalan dan bukan PASS.", "Risk-based: routes, journeys, keyboard and focus, loading, empty, error states, viewports per": "Per risiko: rute, journey, keyboard dan fokus, state loading, kosong, error, viewport sesuai", "Compare the screen with the art direction: the distinctive element is present, composition is intentional, it does not feel like a competitor product.": "Bandingkan layar dengan art direction: elemen pembeda hadir, komposisi disengaja, tidak terasa seperti produk pesaing.", "Class D (new screen or redesign):": "Kelas D (layar baru atau redesign):", "with render, full G5, and": "dengan render, G5 penuh, dan", "with CLS below 0.1 and LCP below 2.5 seconds as targets.": "dengan target CLS di bawah 0,1 serta LCP di bawah 2,5 detik.", "Class C (tweak to existing UI):": "Kelas C (tweak UI yang ada):", "plus G5-fast. Native (E) uses G6b, not browser gates.": "plus G5-fast. Native (E) memakai G6b, bukan gate browser.", "Gate matrix per change class": "Matriks gate per kelas perubahan", "computes the minimum class from the diff; the class may go up, never down. Gates for other affected surfaces still apply, for example backend and web together.": "menghitung kelas minimum dari diff; kelas boleh naik, tidak boleh turun. Gate dari permukaan lain yang terdampak tetap ikut, misalnya backend dan web sekaligus.", "Class": "Kelas", "Trigger": "Pemicu", "Required gates": "Gate wajib", "Docs, comments, config, dependencies only": "Docs, komentar, config, dependensi saja", "G0, G2 (scoped lint, audit when dependencies change), G8, G9": "G0, G2 (lint scoped, audit bila dependensi berubah), G8, G9", "Logic, no visible UI change": "Logika, tanpa perubahan UI terlihat", "G0-G3, G3b for server or schema, G7 as risk requires, G8, G9": "G0-G3, G3b bila server atau schema, G7 sesuai risiko, G8, G9", "Tweak to existing web UI": "Tweak UI web yang sudah ada", "G0-G2, G3 if logic, G4, G5-fast, G7, G8, G9": "G0-G2, G3 bila logika, G4, G5-fast, G7, G8, G9", "New web screen or redesign, shared layout and components": "Layar web baru atau redesign, layout dan komponen bersama", "G0-G2, G3 if logic, G4, G5-full, G6, G7, G8, G9": "G0-G2, G3 bila logika, G4, G5-full, G6, G7, G8, G9", "Verification depth is chosen separately:": "Kedalaman verifikasi dipilih terpisah:", "for words and format,": "untuk kata-kata dan format,", "for isolated CSS, components, or utilities,": "untuk CSS, komponen, atau utility terisolasi,", "for features, APIs, and business logic,": "untuk fitur, API, dan logika bisnis,", "for auth, migrations, shared architecture, and releases.": "untuk auth, migrasi, arsitektur bersama, dan rilis.", "Key commands and scripts": "Perintah dan script kunci", "Every mechanical check runs through the same scripts, so results are deterministic and do not depend on agent memory.": "Semua pemeriksaan mekanis dijalankan lewat script yang sama, sehingga hasilnya deterministik dan tidak bergantung pada ingatan agent.", "When": "Kapan", "Command": "Perintah", "Result": "Hasil", "New session, stack unclear": "Sesi baru, stack belum jelas", "plus one stack file": "plus satu file stack", "Writing planning documents": "Menulis dokumen perencanaan", "per tier, no code": "sesuai tier, tanpa kode", "Multi-file feature": "Fitur multi-file", "explore, clarify, design, slice, verify": "explore, klarifikasi, desain, slice, verifikasi", "Page or UI redesign": "Halaman atau redesign UI", "Audit UI that looks off": "Audit UI yang terlihat salah", "design findings without changing release status": "temuan desain tanpa mengubah status rilis", "Determine diff class": "Menentukan kelas diff", "Check size and structure": "Cek ukuran dan struktur", "FAIL blocks G1, WARN fixed or recorded": "FAIL memblokir G1, WARN dibereskan atau dicatat", "Backend API and DB": "Backend API dan DB", "tests, coverage, HTTP smoke, secret scan": "test, coverage, smoke HTTP, scan secret", "Web design floor": "Design floor web", "static and render, status in": "static dan render, status di", "A11y and performance": "A11y dan performa", "CLS, LCP, critical a11y, console errors": "CLS, LCP, a11y kritis, error console", "Final full verification": "Verifikasi penuh final", "all applicable gates plus review": "semua gate yang berlaku plus review", "Validate report format": "Validasi format laporan", "format PASS, not proof of content": "PASS format, bukan bukti isi", "Sources:": "Sumber:", "How the": "Cara Kerja", "Template OpenCode Works": "Template OpenCode", "From documents in": "Dari dokumen di", "to verified code and interfaces.": "menuju kode dan antarmuka yang terverifikasi.", "Template v1.5.6": "Versi template 1.5.6", "30 December 2026": "30 Desember 2026", "Eight sections": "Delapan bagian", "10 gates + 2 sub-gates": "10 gate + 2 sub-gate", "Primary agent:": "Agent utama:", "(phases 0-7, implementation and final verdict)": "(fase 0-7, implementasi dan verdict akhir)", "routing table only": "hanya tabel routing", "product truth and requirement IDs": "kebenaran produk dan ID requirement", "one owner per procedure": "satu pemilik per prosedur", "DEVELOPMENT, QUALITY_GATE, DESIGN_LAW": "DEVELOPMENT, QUALITY_GATE, DESIGN_LAW", "detected, never assumed": "dideteksi, bukan dikira-kira", "validate command source": "sumber perintah verifikasi", "commands, primary develop, subagents, skills": "perintah, primary develop, subagent, skill", "class A-E": "kelas A-E", "Gate 0 source": "sumber Gate 0", "budget 300/500": "budget 300/500", "Gates G1-G6b": "Gate G1-G6b", "deterministic evidence": "bukti deterministik", "Three reliability upgrades in this patch": "Tiga penguatan keandalan di patch ini", "Independent review": "Review independen", "Gate 7 requires the reviewer to re-run at least one central check or recompute a key value. Security-sensitive changes are never self-reviewed.": "Gate 7 mewajibkan reviewer menjalankan ulang minimal satu cek inti atau menghitung ulang nilai kunci. Perubahan sensitif keamanan tidak boleh di-review sendiri.", "Single-pass qa-api": "qa-api satu kali jalan", "When the coverage command extends the test command, qa-api runs it once for tests and coverage, then overlaps the secret scan with test execution. Missing test counts fall back to a separate test run.": "Jika command coverage memperluas command test, qa-api menjalankannya sekali untuk test dan coverage, lalu menumpang-tindihkan scan secret dengan eksekusi test. Jika hitungan test tidak ada, ia fallback ke run test terpisah.", "Upfront tool readiness": "Kesiapan alat sejak awal", "preflight prints TOOLS: node, git, graphify, chrome. Missing chrome is reported before UI work begins, not discovered at Phase 6.": "preflight mencetak TOOLS: node, git, graphify, chrome. Chrome yang hilang dilaporkan sebelum kerja UI dimulai, bukan baru ketahuan di Fase 6.", "readiness. For broad exploration, query the graph before": "kesiapan. Untuk eksplorasi luas, query graph dulu sebelum", "for unfamiliar areas. Missing chrome in TOOLS is reported now, not discovered at Phase 6.": "untuk area asing. Chrome yang hilang di TOOLS dilaporkan sekarang, bukan baru ketahuan di Fase 6.", "Build, typecheck, lint, and test per stack commands. For a server or schema,": "Build, typecheck, lint, test sesuai perintah stack. Untuk server atau schema,", "is required: tests, at least 70% coverage, real HTTP smoke, and secret scan. When coverage extends the test command it runs once; the secret scan overlaps the test processes.": "wajib: test, coverage minimal 70%, smoke HTTP nyata, scan secret. Jika coverage memperluas command test, ia berjalan sekali; scan secret berjalan bersamaan dengan proses test.", "checks multi-file diffs and sensitive areas: auth, input, network, dependencies. It starts from the diff and evidence files and independently re-runs at least one central check; security-sensitive changes are never self-reviewed. The final report uses the Gate 8 format:": "memeriksa diff multi-file dan area sensitif: auth, input, jaringan, dependensi. Ia mulai dari diff dan file bukti lalu menjalankan ulang minimal satu cek inti secara independen; perubahan sensitif keamanan tidak boleh di-review sendiri. Laporan akhir memakai format Gate 8:", "How much checking each change gets": "Seberapa banyak pemeriksaan untuk tiap perubahan", "You never type a gate number by hand.": "Anda tidak perlu mengetik nomor gate sendiri.", "reads the real diff and picks the smallest change class; the class can go up, never down. Each class buys a clear level of verification, and every affected surface still counts.": "membaca diff nyata dan memilih kelas perubahan terkecil; kelas boleh naik, tidak boleh turun. Tiap kelas memberi tingkat verifikasi yang jelas, dan setiap permukaan yang terdampak tetap dihitung.", "What changed": "Yang berubah", "What you get": "Yang Anda dapatkan", "Docs, comments, config, or dependencies only": "Hanya docs, komentar, config, atau dependensi", "Scoped lint, dependency audit if dependencies changed, report format check, CI": "Lint terarah, audit dependensi jika dependensi berubah, cek format laporan, CI", "Logic changed, no visible UI change": "Logika berubah, tidak ada perubahan UI terlihat", "Automated tests and coverage, API smoke when a server or schema is touched, review when risk calls for it, report check, CI": "Test otomatis dan coverage, smoke API jika server atau schema tersentuh, review sesuai risiko, cek laporan, CI", "Small tweak to an existing web screen": "Perubahan kecil pada layar web yang sudah ada", "Build and tests as needed, design linter, quick browser and visual check, review as needed, report check, CI": "Build dan test sesuai kebutuhan, linter desain, cek browser dan visual singkat, review sesuai kebutuhan, cek laporan, CI", "New or redesigned web screen, shared layout or components": "Layar web baru atau redesign, layout atau komponen bersama", "Build and tests as needed, design linter, full browser and visual journeys, accessibility and performance checks, review, report check, CI": "Build dan test sesuai kebutuhan, linter desain, perjalanan browser dan visual lengkap, cek aksesibilitas dan performa, review, cek laporan, CI", "Native mobile UI (React Native, Expo, Flutter)": "UI mobile native (React Native, Expo, Flutter)", "Tests, real device or emulator screenshots, review, report check, CI": "Test, screenshot perangkat atau emulator nyata, review, cek laporan, CI", "Depth of checks": "Kedalaman pemeriksaan", "is separate from the change class:": "terpisah dari kelas perubahan:", "words and formatting,": "kata-kata dan format,", "isolated CSS, component, or utility,": "CSS, komponen, atau utility terisolasi,", "feature, API, or business logic,": "fitur, API, atau logika bisnis,", "auth, migrations, shared architecture, or release. Higher risk means deeper checks, not a different workflow.": "auth, migrasi, arsitektur bersama, atau rilis. Risiko lebih tinggi berarti pemeriksaan lebih dalam, bukan alur kerja berbeda.", "The matrix in plain language": "Matriks dalam bahasa sederhana", "Always needed": "Selalu perlu", "Depends on the diff": "Tergantung diff", "Not needed": "Tidak perlu", "API checks (G3b) are still required whenever the diff touches a backend, whatever the class.": "Cek API (G3b) tetap wajib setiap diff menyentuh backend, kelas apa pun.", "Docs": "Docs", "Size": "Ukuran", "Build": "Build", "Tests": "Test", "API": "API", "Design": "Desain", "Visual": "Visual", "A11y / perf": "A11y / performa", "Device": "Perangkat", "Review": "Review", "Handoff": "Handoff", "CI": "CI", "GitHub repository": "Repositori GitHub"};
+  var titleMap = { en: "How the SOP Template Works - Visual Documentation", id: "Cara Kerja SOP Template OpenCode - Dokumentasi Visual" };
+  var treeId = "<b>docs/</b>\n|-- PRD.md\n|-- TRD.md                 tier build\n|-- BACKEND_SCHEMA.md      bila ada data\n|-- DESIGN_BRIEF.md        opsional\n|-- DESIGN.md              kontrak UI\n|-- implementations/\n|   |-- NN-&lt;fitur&gt;.md\n|   `-- tasks/&lt;fitur&gt;/TNN-*.md\n|-- design/patterns/NN-&lt;fitur&gt;.md\n`-- decisions/ADR-NNN-*.md";
+  var navAria = { en: "Table of contents", id: "Daftar isi" };
+  var root = document.querySelector(".sheet");
+  var pre = document.querySelector("pre.tree");
+  var treeEn = pre ? pre.innerHTML : "";
+  var records = [];
+
+  function walkText(node) {
+    var parent = node.parentElement;
+    if (!parent) return;
+    if (parent.closest("script, style, code, pre")) return;
+    var key = node.nodeValue.trim();
+    if (!key || !ID[key]) return;
+    var raw = node.nodeValue;
+    var lead = raw.match(/^\s*/)[0];
+    var trail = raw.match(/\s*$/)[0];
+    records.push({ node: node, en: raw, id: lead + ID[key] + trail });
+  }
+
+  function walk(rootNode) {
+    var walker = document.createTreeWalker(rootNode, NodeFilter.SHOW_TEXT, null);
+    var node = walker.nextNode();
+    while (node) {
+      walkText(node);
+      node = walker.nextNode();
+    }
+  }
+  walk(root);
+
+  function apply(lang) {
+    lang = lang === "id" ? "id" : "en";
+    records.forEach(function (r) { r.node.nodeValue = lang === "id" ? r.id : r.en; });
+    if (pre) pre.innerHTML = lang === "id" ? treeId : treeEn;
+    document.documentElement.lang = lang;
+    document.title = titleMap[lang];
+    var nav = document.querySelector("nav.index");
+    if (nav) nav.setAttribute("aria-label", navAria[lang]);
+    document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang-btn") === lang));
+    });
+    try { localStorage.setItem("sop-doc-lang", lang); } catch (err) {}
+  }
+
+  var saved = "en";
+  try { saved = localStorage.getItem("sop-doc-lang") || "en"; } catch (err) {}
+  apply(saved);
+  document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
+    btn.addEventListener("click", function () { apply(btn.getAttribute("data-lang-btn")); });
+  });
+})();
+</script>
+</body>
+</html>
